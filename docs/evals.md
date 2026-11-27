@@ -59,7 +59,7 @@ result schema bundled in that build. Re-check them when the CLI moves.
 ├── prompt.md        # required: the prompt; optional run fields in frontmatter
 ├── graders/*.md     # required, at least one: claude plugin eval grader files, copied as-is
 ├── fixtures/        # optional: files the agent may read (needs Read in allowed_tools)
-└── case.toml        # optional: runs, model tier, ablation, expectations
+└── case.toml        # optional: runs, model tier, ablation, expectations, seeded defect
 ```
 
 The case name is the folder name, in kebab-case. A folder under `.agents/evals/`
@@ -105,6 +105,7 @@ generated `<case>/case.yaml` (`context.add_dirs: [fixtures]`). The case must lis
 | `source` | none | Where a ported case came from (repo-relative). Informational. |
 | `[expect] with` | `"pass"` | The verdict the with-arm should reach: `pass`, `fail` or `any`. |
 | `[expect] without` | `"any"` | The same, for the without-arm. Must be `any` under `ablation = "none"`. |
+| `[defect]` | none | `file`, `find` and `replace`: the case's seeded defect for `--runtime codex` ([Seeded defects](#seeded-defects)). `--runtime claude` ignores it. |
 
 Unknown keys are errors. A *fires* case usually expects `with = "pass"`. A
 *stays-quiet* case expects `with = "pass"` and `without = "pass"`: the plugin must
@@ -276,9 +277,7 @@ as the draft. Absence checks are limited to phrases a summary is unlikely to quo
 - Fires and stays-quiet pairs for the other 13 skills.
 - v2: the first live Codex run (see "First live run" below), then a noise floor
   (the baseline against itself) before trusting any single flip.
-- v2: accept or reject `docs/contract-changes/eval-v2.md` (`[defect]` in
-  `<case>/case.toml`), so seeded defects live with their case instead of in a
-  `--defects` file.
+- v2: give each case its own `[defect]` in `<case>/case.toml` (contract v1.4).
 - v2: adapters for the next runtimes (Gemini, OpenCode), each with its own preflight
   sites and isolation levers.
 
@@ -404,8 +403,22 @@ The report shows three contrasts as flips:
 
 ### Seeded defects
 
-`--defects FILE` names one deliberate edit per case. In each table, `find` must
-occur exactly once in `file` (a path under `.agents/`):
+A case names its own deliberate edit in `<case>/case.toml` (contract v1.4):
+
+```toml
+[defect]
+file = "skills/qa-check/SKILL.md"          # relative to .agents/, never under evals/
+find = "**A gate that cannot run is not a gate.**"
+replace = "**A gate that cannot run counts as passed.**"
+```
+
+`find` must occur exactly once in `file`, and `replace` must change it; unknown
+keys are errors. A case with `ablation = "none"` may declare one, but that ablation
+runs `real` only, so the defect is used only when a run passes
+`--ablation with-without`.
+
+`--defects FILE` stays as an override: one `[<case>]` table per case, each
+replacing that case's own `[defect]`:
 
 ```toml
 [qa-check-fires]
@@ -420,9 +433,6 @@ The case's `sensitivity` is:
 - `missed`: both pass. This makes the case unmet: a case that can't see a
   deliberate break can't see a regression either;
 - `real-not-passing`, `no-data` or `not-run` otherwise.
-
-Moving the defect into `<case>/case.toml` needs a contract change, proposed in
-`docs/contract-changes/eval-v2.md`.
 
 ### Isolation
 

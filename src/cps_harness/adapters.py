@@ -29,8 +29,7 @@ ROOT_TARGET = "."
 ROOT_TARGET_KINDS = frozenset({"render", "copy"})
 
 #: Contract v1.1 (e): each ``unsupported`` entry is ``<feature>[:<detail>]``.
-#: ``permissions`` (``.agents/permissions.json``) is proposed in
-#: docs/contract-changes/permissions.md.
+#: ``permissions`` (``.agents/permissions.json``) joined in contract v1.4.
 FEATURES = frozenset(
     {
         "instructions",

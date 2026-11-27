@@ -165,6 +165,35 @@ def test_a_missed_seeded_defect_makes_the_case_unmet(repo, fake_codex, sandbox, 
     assert "the seeded defect was not detected" in case["reasons"][0]
 
 
+def case_defect(repo: Path, find: str = "Say hello back.") -> None:
+    """Give greet-fires its own [defect] in case.toml (contract v1.4)."""
+    path = repo / ".agents" / "evals" / "greet-fires" / "case.toml"
+    path.write_text(
+        path.read_text()
+        + f'[defect]\nfile = "skills/greet/SKILL.md"\nfind = "{find}"\n'
+        + f'replace = "{SEEDED_MARKER}"\n'
+    )
+
+
+def test_a_case_level_defect_runs_by_default_without_defects_flag(repo, fake_codex, sandbox):
+    case_defect(repo)
+    assert cps(str(repo), *CODEX, "--case", "greet-fires", "--runs", "1") == 0
+    by = {c["condition"]: c["files"] for c in fake_codex.agent_calls()}
+    assert sorted(by) == ["none", "placebo", "real", "seeded-defect"]
+    assert [p for p in by["real"] if by["seeded-defect"][p] != by["real"][p]] == [
+        ".agents/skills/greet/SKILL.md"
+    ]
+    assert load_report(sandbox)["cases"][0]["sensitivity"] == "detected"
+
+
+def test_a_defects_file_replaces_the_case_level_defect(repo, fake_codex, sandbox, tmp_path):
+    case_defect(repo, find="no such passage")  # would fail if it were used
+    rc = cps(str(repo), *CODEX, "--case", "greet-fires", "--runs", "1",
+             "--defects", str(defects(tmp_path)))  # fmt: skip
+    assert rc == 0
+    assert load_report(sandbox)["cases"][0]["sensitivity"] == "detected"
+
+
 def test_seeded_defect_is_skipped_with_a_note_when_no_defect_exists(repo, fake_codex, sandbox):
     cps(str(repo), *CODEX, "--case", "greet-fires", "--runs", "1")
     case = load_report(sandbox)["cases"][0]

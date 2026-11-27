@@ -81,7 +81,11 @@ def register(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -
         choices=conditions.CONDITIONS,
         help="codex: only these conditions (repeat; default: all four)",
     )
-    p.add_argument("--defects", metavar="FILE", help="codex: TOML of one seeded defect per case")
+    p.add_argument(
+        "--defects",
+        metavar="FILE",
+        help="codex: TOML of one seeded defect per case; replaces a case.toml [defect]",
+    )
     p.add_argument(
         "--key-env",
         metavar="NAME",
@@ -276,15 +280,17 @@ def _cmd_codex(args: argparse.Namespace, repo: Path, cases: list, previous: dict
         )
     if args.timeout is not None and args.timeout <= 0:
         raise CpsError("--timeout must be positive")
-    defects = {}
+    # contract v1.4: a case's own [defect]; a --defects table replaces it for that case
+    defects = {c.name: c.defect for c in cases if c.defect is not None}
     if args.defects:
         try:
-            defects = conditions.load_defects(Path(args.defects))
+            overrides = conditions.load_defects(Path(args.defects))
         except conditions.ConditionError as exc:
             raise CpsError(str(exc)) from exc
-        unknown = sorted(set(defects) - {c.name for c in load_cases(repo / ".agents" / "evals")})
+        unknown = sorted(set(overrides) - {c.name for c in load_cases(repo / ".agents" / "evals")})
         if unknown:
             raise CpsError(f"--defects names unknown case(s): {', '.join(unknown)}")
+        defects.update(overrides)
     stamp = _now().strftime("%Y%m%dT%H%M%SZ")
     out = Path(args.out).absolute() if args.out else state_home() / "cps" / "eval" / stamp
     settings = isolated.Settings(

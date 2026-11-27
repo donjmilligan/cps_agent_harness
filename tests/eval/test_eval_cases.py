@@ -9,6 +9,7 @@ import pytest
 from evalkit import JUDGE, make_case, write
 
 from cps_harness.eval.cases import CaseError, Expect, load_cases, parse_case
+from cps_harness.eval.conditions import Defect
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -36,6 +37,18 @@ def test_defaults_without_case_toml(tmp_path):
     )
     assert case.expect == Expect(with_="pass", without="any")
     assert case.fixtures is None
+    assert case.defect is None
+
+
+DEFECT = (
+    '[defect]\nfile = "skills/greet/SKILL.md"\nfind = "Say hello back."\nreplace = "Say nothing."\n'
+)
+
+
+def test_parses_a_case_defect(tmp_path):
+    case = parse_case(make_case(tmp_path, "seeded", toml='ablation = "none"\n' + DEFECT))
+    assert case.defect == Defect("skills/greet/SKILL.md", "Say hello back.", "Say nothing.")
+    assert case.ablation == "none"  # a defect is allowed beside ablation none
 
 
 def test_load_cases_sorts_and_reads_expectations(repo):
@@ -99,6 +112,51 @@ def test_load_cases_sorts_and_reads_expectations(repo):
             "no without-arm",
         ),
         (lambda d: make_case(d, "bad-toml", toml="runs = \n"), "case.toml"),
+        (lambda d: make_case(d, "defect-not-table", toml='defect = "x"\n'), "must be a table"),
+        (
+            lambda d: make_case(d, "defect-odd-key", toml=DEFECT + 'why = "x"\n'),
+            "unknown [defect] key(s) why",
+        ),
+        (
+            lambda d: make_case(
+                d, "defect-no-find", toml=DEFECT.replace('find = "Say hello back."\n', "")
+            ),
+            "[defect] needs find",
+        ),
+        (
+            lambda d: make_case(d, "defect-int", toml=DEFECT.replace('"Say nothing."', "3")),
+            "must be strings",
+        ),
+        (
+            lambda d: make_case(d, "defect-abs", toml=DEFECT.replace('"skills/', '"/skills/')),
+            "relative to .agents/",
+        ),
+        (
+            lambda d: make_case(
+                d, "defect-prefixed", toml=DEFECT.replace('"skills/', '".agents/skills/')
+            ),
+            "relative to .agents/",
+        ),
+        (
+            lambda d: make_case(d, "defect-climbs", toml=DEFECT.replace('"skills/', '"../skills/')),
+            "relative to .agents/",
+        ),
+        (
+            lambda d: make_case(d, "defect-in-evals", toml=DEFECT.replace('"skills/', '"evals/')),
+            "must not be under evals/",
+        ),
+        (
+            lambda d: make_case(
+                d, "defect-empty-find", toml=DEFECT.replace('"Say hello back."', '""')
+            ),
+            "find is empty",
+        ),
+        (
+            lambda d: make_case(
+                d, "defect-no-change", toml=DEFECT.replace('"Say nothing."', '"Say hello back."')
+            ),
+            "replace must change the file",
+        ),
     ],
 )
 def test_rejects_a_broken_case(tmp_path, build, message):

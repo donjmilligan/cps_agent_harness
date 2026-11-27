@@ -352,7 +352,7 @@
       "runtime": "claude",
       "source": ".agents",
       "sha256": "0f6acd61acaa3c9587ff77b162c3e63b0a263667722a2e84eab9a1b34480845f",
-      "source_sha256": "b6d771da794e792175bc902b54f32fd8c349cc1251addc59af27337df9fa8fe4",
+      "source_sha256": "2cc0decf99d2364a8d43c918cf7693449dcad62b5e58c265132473a0777ece69",
       "runtimes": [
         "claude"
       ]
@@ -1354,7 +1354,7 @@
       "runtime": "gemini",
       "source": ".agents",
       "sha256": "7c5381e82354b8dc70caf3f0da1fa4163adf4e0477eecaeda2c34b1455eccdd6",
-      "source_sha256": "b6d771da794e792175bc902b54f32fd8c349cc1251addc59af27337df9fa8fe4",
+      "source_sha256": "2cc0decf99d2364a8d43c918cf7693449dcad62b5e58c265132473a0777ece69",
       "runtimes": [
         "gemini"
       ],
@@ -2182,7 +2182,7 @@
       "runtime": "grok",
       "source": ".agents",
       "sha256": "20549f7009596244a1e254b14d0bc63c141a33e96b52c5568db4ed20a1070c64",
-      "source_sha256": "b6d771da794e792175bc902b54f32fd8c349cc1251addc59af27337df9fa8fe4",
+      "source_sha256": "2cc0decf99d2364a8d43c918cf7693449dcad62b5e58c265132473a0777ece69",
       "runtimes": [
         "grok"
       ]
@@ -2193,7 +2193,7 @@
       "runtime": "grok",
       "source": ".agents/hooks",
       "sha256": "f7641647b6489d28aaac5df76c6ba4c8da7a4c3ad6d8e99b426813d3a5399fe1",
-      "source_sha256": "04aa8acebdbb7a8b1b8769cb11746a8867f5c82c7866eda2b6e8e69415e3fb96",
+      "source_sha256": "e54aa4b29b3a292dde241f59d0a7bea411e508d889d49189839cc497bb73a390",
       "runtimes": [
         "grok"
       ]

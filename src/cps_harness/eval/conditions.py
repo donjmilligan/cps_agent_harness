@@ -179,7 +179,9 @@ def condition_tree(tree: Tree, condition: str, defect: Defect | None, case: str)
         return placebo(tree)
     if condition == "seeded-defect":
         if defect is None:
-            raise ConditionError(f"{case}: seeded-defect needs a defect (--defects)")
+            raise ConditionError(
+                f"{case}: seeded-defect needs a defect ([defect] in case.toml, or --defects)"
+            )
         return seeded(tree, defect, case)
     raise ConditionError(f"unknown condition {condition!r}")
 

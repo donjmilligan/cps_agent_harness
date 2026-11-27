@@ -12,7 +12,7 @@ The file holds three lists, ``allow``, ``ask`` and ``deny``. Each rule is
 * ``reason`` is required: why the rule exists, for the reviewer and the docs.
 
 This module is the shared helper every renderer reads the file through
-(proposed in docs/contract-changes/permissions.md). It validates the file
+(contract v1.4, docs/adapter-contract.md section 3). It validates the file
 (:func:`validate`), parses it (:func:`load`), and holds the pieces of the mapping
 that are the same for every runtime: the strictness order, the shapes of a Bash
 pattern, and :func:`check_translation`, the guard that a runtime's mapping never

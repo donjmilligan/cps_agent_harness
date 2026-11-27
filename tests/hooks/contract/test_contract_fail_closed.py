@@ -25,7 +25,7 @@ Three failure classes, and what each runtime can express:
      (https://cursor.com/docs/agent/hooks, 2026-11-27). Cursor has a
      per-script ``failClosed``, but it also counts "no output" as a failure,
      and these guards allow with no output; not rendered
-     (docs/contract-changes/hook-hardening.md).
+     (docs/adapter-contract.md v1.4, onFailure known gap).
    - Gemini CLI: non-JSON stdout is "treated as a systemMessage" and the action
      is allowed (.../gemini-cli/blob/main/docs/hooks/index.md, 2026-11-27).
    - Codex: its hooks page (https://learn.chatgpt.com/docs/hooks, 2026-11-27)

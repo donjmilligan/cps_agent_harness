@@ -1,9 +1,10 @@
 # Adapter contract
 
-**Version 1.3** (2026-11-27). v1 was frozen at bootstrap and every wave-1 slice
+**Version 1.4** (2026-11-27). v1 was frozen at bootstrap and every wave-1 slice
 built against it; v1.1 is the integration revision of wave 1, v1.2 that of
-wave 3, and v1.3 adds adopt, revert and the ignore block (see the
-[changelog](#changelog)). To change the contract, report the need to the
+wave 3, v1.3 adds adopt, revert and the ignore block, and v1.4 is the
+integration revision of wave 3b: permissions, hook hardening and eval case
+defects (see the [changelog](#changelog)). To change the contract, report the need to the
 orchestrator. Don't edit it in a slice branch.
 
 ## 1. `.agents/` is the only source of truth
@@ -19,6 +20,7 @@ orchestrator. Don't edit it in a slice branch.
 ├── recipes/<name>.yaml  # goose recipes (other runtimes ignore them)
 ├── checks/<name>.md     # review checks (goose `review`, and qa)
 ├── mcp.json             # MCP servers, in the `{"mcpServers": {...}}` shape
+├── permissions.json     # allow / ask / deny rules (v1.4; docs/permissions.md)
 ├── evals/<case>/        # eval cases for `cps eval` (v1.2); no adapter links or renders them
 └── config/              # project-owned config (see below); cps never touches it
 ```
@@ -43,7 +45,21 @@ folder whose name is kebab-case, holding:
 | `<case>/prompt.md` | yes | The prompt (body). Optional frontmatter, limited to `description`, `tags`, `expected_outcome`, `max_turns`, `timeout_seconds`, `allowed_tools`, `disallowed_tools`, `append_system_prompt`, `env`. Unknown keys are errors. |
 | `<case>/graders/*.md` | yes, at least one | One grader per file, in the `claude plugin eval` grader format: `type` (`regex`, `tool_used`, `tool_order`, `file_exists`, `llm`, `baseline`), optional `weight`, optional `arm` (`with-only`, `both`), plus the type's options. Copied byte for byte. |
 | `<case>/fixtures/` | no | Files the agent may read during a run. The case must list `Read` in `allowed_tools`. |
-| `<case>/case.toml` | no | `runs` (1 to 50, default 3), `model` (a tier: `fast`, `balanced` or `deep`, default `balanced`; never `inherit` or a vendor ID), `ablation` (`with-without` or `none`), `source` (provenance), and `[expect]` with `with` and `without`, each `pass`, `fail` or `any`. Unknown keys are errors. |
+| `<case>/case.toml` | no | `runs` (1 to 50, default 3), `model` (a tier: `fast`, `balanced` or `deep`, default `balanced`; never `inherit` or a vendor ID), `ablation` (`with-without` or `none`), `source` (provenance), `[expect]` with `with` and `without`, each `pass`, `fail` or `any`, and (v1.4) `[defect]`, below. Unknown keys are errors. |
+
+**`[defect]`** (v1.4) is the case's own seeded defect, a positive control for
+the isolated runner (`cps eval --runtime codex`, condition `seeded-defect`):
+
+| Key | Required | Meaning |
+|---|---|---|
+| `file` | yes | A path relative to `.agents/`, not under `evals/`. |
+| `find` | yes | Text that must occur exactly once in `file`. |
+| `replace` | yes | Its replacement. It must change the file. |
+
+Unknown `[defect]` keys are errors. `cps eval --runtime claude` ignores the
+table. `--defects FILE` stays as an override: its `[<case>]` table replaces that
+case's `[defect]`. `cps eval` reads it (`src/cps_harness/eval/cases.py`), so a
+default codex run includes the condition for every case that declares one.
 
 **`cps-include`.** A body line `{{cps-include: <repo-relative path>}}` in a
 case's `<case>/prompt.md` is replaced by that file's text when `cps eval` runs. The
@@ -51,6 +67,27 @@ path must resolve to a file inside the repo; anything else is an error. It
 lets a case quote source data kept outside `.agents/` (which every runtime
 loads and the leak scan reads), so `.agents/` never holds ID-shaped data.
 Only `cps eval` expands it.
+
+### `.agents/permissions.json` (v1.4)
+
+`{"allow": [...], "ask": [...], "deny": [...]}`, any of the three, and nothing
+else. Each list holds rules `{"tool": ..., "match": ..., "reason": ...}` with
+exactly those keys:
+
+- `tool` (required) is a Claude Code tool name (`Bash`, `Read`, `Edit`,
+  `Write`, `WebFetch`) or an MCP tool written `<server>__<tool>`
+  (`<server>__*` for a whole server), never `mcp__...`;
+- `match` (optional) is the argument pattern in Claude Code's syntax: a Bash
+  command with `*`, a gitignore-style path (no leading `/` or `~`, no `..`;
+  `!` carves an exception in `ask` and `deny`), or `domain:<host>`. An MCP rule
+  has none;
+- `reason` (required) is one line, at most 300 characters.
+
+Evaluation is deny, then ask, then allow. The same `tool` and `match` may appear
+once in the file. `cps` refuses a file that breaks the schema: renderers report
+an error and write nothing from it, and the `cps doctor` lint reports
+`permissions-json`. The full schema and the per-runtime table are in
+`docs/permissions.md`.
 
 ### `.agents/mcp.json` (v1.2)
 
@@ -107,10 +144,32 @@ A matcher names an MCP tool (v1.2) in one of two ways:
 A matcher such as `mcp__(slack|clickup)__` hides the server names and is not
 mapped: in a plugin it never fires.
 
-An entry may carry extra keys, for example `"onFailure": "block"` (v1.1). A
-renderer whose runtime understands a key passes it through (the Claude
-renderer copies every extra key onto the handler); every other renderer
-ignores it.
+A tool matcher (v1.4) is either a plain list of names (`Bash|Read`) or an
+anchored regex over a closed set of names, built only from name characters,
+`|`, groups and `?` (`^(Bash|Read)$`). Either kind may list another runtime's
+spelling of the shell tool (`Shell`, `run_shell_command`, `shell`,
+`developer__shell`) next to `Bash`, so that a hook script can check a payload
+against the same pattern. A renderer maps the set to its runtime's names,
+every shell spelling to that runtime's shell tool, through the shared
+`cps_harness.hookmap.tool_names`, and writes it in its runtime's matcher
+syntax. Any other regex (an MCP pattern, `.`, `*`, a character class) passes
+through unchanged. The shell tool per runtime is
+`cps_harness.hookmap.SHELL_TOOLS`: `Bash` for Claude Code and Codex, `Shell`
+for Cursor, `run_shell_command` for Gemini CLI, `shell` (`developer__shell`)
+for goose. The Qwen, Vibe, Windsurf/Devin and Kiro renderers do not map regex
+matchers yet (`.agents/hooks/README.md`).
+
+An entry may carry extra keys (v1.1). A renderer whose runtime understands a
+key passes it through (the Claude renderer copies every extra key onto the
+handler); every other renderer ignores it.
+
+`onFailure` (v1.4) is a named optional key: `"continue"` or `"block"`. It says
+what the runtime does when the hook itself fails (crashes, times out). Every
+guard entry carries `"block"` ("block on crash only"); a guard that runs and
+allows still exits 0 with no output. The Claude renderer passes it through.
+**Known gap:** Cursor's per-script `failClosed` is not written for it, because
+Cursor counts "no output" as a failure too, and no output is how these guards
+allow; mapping it would block every allowed call.
 
 **checks/*.md** (v1.1)
 
@@ -154,12 +213,15 @@ target = ".cursor/skills-cursor"
 Each entry is `<feature>[:<detail>]`.
 
 - `feature` is one of `instructions`, `agents`, `skills`, `commands`, `rules`,
-  `hooks`, `mcp`, `recipes`, `checks`.
+  `hooks`, `mcp`, `recipes`, `checks`, and (v1.4) `permissions`.
 - `detail` is optional. It is a contract hook event name (`hooks:PreCompact`),
   `global` or `project` (the scope that lacks the feature), or a short
   lowercase token naming the lossy part (`agents:model`, `rules:on-request`,
   `commands:$ARGUMENTS`). For `hooks`, only an event name, `global` or
-  `project` is allowed.
+  `project` is allowed. For `permissions` (v1.4) the details in use are `global`,
+  `project`, `ask`, `negation`, `wildcards`, `files`, `webfetch` and `mcp`; a bare
+  `permissions` means the runtime gets no rendered rules at all, and the TOML
+  header says whether a mechanism exists that cps doesn't render yet.
 
 `cps` refuses an adapter whose `unsupported` breaks this vocabulary
 (`tests/core/test_contract_v11.py`).
@@ -273,6 +335,13 @@ merged into `.claude/settings.json`: a merge owns a whole hook event, so a
 team's own handlers for that event would collide and block cps's, and other
 runtimes that read `.claude/settings.json` would run merged hooks twice. Global
 Claude hooks stay `hooks:global` until a merge can own single handlers.
+The project permissions (v1.4) go in the same file for the same reason (a merge
+would own a whole `permissions.deny` list), so its render entry sources the
+whole `.agents` folder. Claude Code applies both only when launched with
+`claude --settings .claude/settings.cps.json`; its list keys, such as
+`permissions.allow`, combine with the project files' lists rather than replace
+them (`docs/permissions.md`). Global Claude permissions stay
+`permissions:global`.
 
 Targets (v1.1):
 
@@ -307,7 +376,9 @@ Targets (v1.1):
 
 Sources (v1.1): `source = ".agents"`, the whole folder, is allowed for a
 renderer that reads several parts of it at once (`.gemini/settings.json`,
-`.qwen/settings.json`, `.opencode/opencode.json`, the goose plugin). Staleness for
+`.qwen/settings.json`, `.opencode/opencode.json`, the goose plugin, and (v1.4)
+`.claude/settings.cps.json` and `.grok/config.toml`, which hold hooks or MCP
+servers beside the permission rules). Staleness for
 a folder source hashes every file under it except the project-owned
 `.agents/config/` and (v1.2) the eval cases in `.agents/evals/`, so any other
 change under `.agents/` marks such a render stale. No entry may source
@@ -363,10 +434,26 @@ values through `env_vars`, maps `Authorization: Bearer ${VAR}` to
 entry returns at most one file. A renderer must never invent a transport
 fallback that runs unpinned code (such as `npx -y mcp-remote@latest`).
 
+A renderer whose runtime sends a hook payload another runtime also sends
+(v1.4; Codex sends Claude Code's shape) writes `CPS_HOOK_RUNTIME=<runtime>`
+before each hook command, so the scripts answer in that runtime's protocol. The
+Codex renderer does; a Claude-shaped `"ask"` is a silent allow in Codex.
+
+A renderer that writes permissions (v1.4) **never writes a rule at a less
+strict level than its source** (`allow` < `ask` < `deny`). It may write a
+broader match for an ask or a deny; it never widens an allow. A rule it can't
+express is dropped with a reason, named in a comment where the format has one.
+A runtime with no ask level leaves an ask to its default prompt and drops every
+allow of the same tool or MCP server. Every mapping passes through
+`permissions.check_translation`, and the adapter lists each lossy part under
+`unsupported`.
+
 Renderers find each other by module name only. **There is no shared
 registry.** A renderer must not import another renderer. Shared helpers go in
-`src/cps_harness/frontmatter.py`, which ships at bootstrap, and (v1.2)
-`src/cps_harness/mcp.py`. A module that is not a renderer and that no adapter
+`src/cps_harness/frontmatter.py`, which ships at bootstrap, (v1.2)
+`src/cps_harness/mcp.py`, and (v1.4) `src/cps_harness/permissions.py`
+(parsing, validation, the strictness order, `check_translation`) and
+`src/cps_harness/hookmap.py` (matcher translation). A module that is not a renderer and that no adapter
 names (`cps_harness.plugin`, `cps_harness.eval`) may import a renderer's public
 functions, so that it reuses a runtime's mapping instead of forking it.
 
@@ -495,6 +582,34 @@ kept.
   `tests/fixtures/agents_tree/` (shipped at bootstrap).
 
 ## Changelog
+
+### v1.4 (2026-11-27, integration of wave 3b)
+
+Decided by the orchestrator when wave 3b merged. The three proposals
+(permissions, hook hardening, eval v2) were accepted with the rulings below,
+and the three proposal files were removed.
+
+- **(a) `.agents/permissions.json`** (§1): allow / ask / deny rules of
+  `{tool, match, reason}`, validated by every renderer and the
+  `permissions-json` lint. `permissions` joins the `unsupported` vocabulary
+  (§2). The strictness rule and `cps_harness.permissions` as a shared helper
+  (§3). The Claude entry for `.claude/settings.cps.json` and the Grok project
+  entry for `.grok/config.toml` source `.agents` (§2 Sources). Ruling: Claude
+  stays on `.claude/settings.cps.json` and never targets `.claude/settings.json`;
+  the rules and hooks apply under `claude --settings .claude/settings.cps.json`,
+  whose lists combine with the project files' (Claude Code settings docs,
+  checked 2026-11-27). Amp, Cline and AGENTS.md have no file-based mechanism;
+  Roo, Mistral Vibe and Windsurf (Devin) have one that is not yet rendered; all
+  six list `permissions` as unsupported.
+- **(b) Hook matchers** (§1): plain lists or closed anchored regexes, mapped
+  through `cps_harness.hookmap.tool_names`, shared like the other helpers (§3).
+- **(c) `CPS_HOOK_RUNTIME`** (§3): a renderer may pin the runtime for its hook
+  scripts; Codex does.
+- **(d) `onFailure`** (§1): a named optional key, `"block"` on every guard.
+  Ruling: it is not mapped to Cursor's `failClosed`, which treats no output as a
+  failure; recorded as a known gap.
+- **(e) `[defect]` in `<case>/case.toml`** (§1): the case's own seeded defect,
+  read by `cps eval`, so `--defects` is an optional override.
 
 ### v1.3 (2026-11-27, adopt, revert and the ignore block)
 

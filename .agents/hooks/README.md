@@ -70,7 +70,7 @@ unchanged. It matches Qwen's `run_shell_command`, so the guards run there
 against a payload no fixture models yet; it matches neither Vibe's `bash`,
 Devin's `exec` nor Kiro's `shell` tag, so they do not run there. Wiring one
 properly means a payload fixture under `tests/hooks/contract/fixtures/` first
-(`docs/contract-changes/hook-hardening.md`).
+(`docs/adapter-contract.md` v1.4, §1 hook matchers).
 
 `hooklib.py` itself: a quote-aware shell splitter (`&&`, `||`, `;`, `|`, `&`,
 newlines, subshells, `$(...)`, backticks, `$'...'`, heredocs and herestrings,

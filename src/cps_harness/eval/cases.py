@@ -18,10 +18,11 @@ from __future__ import annotations
 import re
 import tomllib
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from cps_harness import frontmatter
+from cps_harness.eval.conditions import Defect
 
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
@@ -64,7 +65,9 @@ GRADER_ARMS = frozenset({"with-only", "both"})
 TIERS = frozenset({"fast", "balanced", "deep"})
 ABLATIONS = frozenset({"with-without", "none"})
 VERDICTS = frozenset({"pass", "fail", "any"})
-CASE_KEYS = frozenset({"runs", "model", "ablation", "source", "expect"})
+CASE_KEYS = frozenset({"runs", "model", "ablation", "source", "expect", "defect"})
+#: contract v1.4: the case's own seeded defect (docs/evals.md, "Seeded defects")
+DEFECT_KEYS = ("file", "find", "replace")
 EXPECT_KEYS = frozenset({"with", "without"})
 
 DEFAULT_RUNS = 3
@@ -104,6 +107,7 @@ class Case:
     source: str | None = None
     expect: Expect = field(default_factory=Expect)
     includes: tuple[str, ...] = ()
+    defect: Defect | None = None
 
 
 def _rel(path: Path, root: Path) -> str:
@@ -231,6 +235,7 @@ def parse_case(path: Path, root: Path | None = None, repo: Path | None = None) -
             raise CaseError(f"{toml_where}: expect.{arm} must be pass, fail or any")
     if ablation == "none" and expect.without != "any":
         raise CaseError(f"{toml_where}: ablation none has no without-arm to expect")
+    defect = _parse_defect(data.get("defect"), toml_where)
 
     return Case(
         name=name,
@@ -245,7 +250,41 @@ def parse_case(path: Path, root: Path | None = None, repo: Path | None = None) -
         source=source,
         expect=expect,
         includes=includes,
+        defect=defect,
     )
+
+
+def _parse_defect(raw: Any, where: str) -> Defect | None:
+    """``[defect]``: ``file`` (a path under ``.agents/``, not under ``evals/``),
+    ``find`` and ``replace``. That ``find`` occurs exactly once in ``file`` is
+    checked when the condition is built (``conditions.seeded``)."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise CaseError(f"{where}: [defect] must be a table")
+    unknown = sorted(set(raw) - set(DEFECT_KEYS))
+    if unknown:
+        raise CaseError(f"{where}: unknown [defect] key(s) {', '.join(unknown)}")
+    missing = [key for key in DEFECT_KEYS if key not in raw]
+    if missing:
+        raise CaseError(f"{where}: [defect] needs {', '.join(missing)}")
+    if not all(isinstance(raw[key], str) for key in DEFECT_KEYS):
+        raise CaseError(f"{where}: [defect] file, find and replace must be strings")
+    rel = PurePosixPath(raw["file"])
+    if (
+        not raw["file"]
+        or rel.is_absolute()
+        or raw["file"].startswith(("~", ".agents/"))
+        or ".." in rel.parts
+    ):
+        raise CaseError(f"{where}: [defect] file must be a path relative to .agents/")
+    if rel.parts[0] == "evals":
+        raise CaseError(f"{where}: [defect] file must not be under evals/")
+    if not raw["find"]:
+        raise CaseError(f"{where}: [defect] find is empty")
+    if raw["find"] == raw["replace"]:
+        raise CaseError(f"{where}: [defect] replace must change the file")
+    return Defect(raw["file"], raw["find"], raw["replace"])
 
 
 def is_case_dir(path: Path) -> bool:

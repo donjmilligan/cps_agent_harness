@@ -7,7 +7,8 @@ each adapter that can't express a part of it lists that part under
 `unsupported`. It replaces the `permissions` lists that projects kept by hand
 in `.claude/settings.json`.
 
-The contract wording is a proposal: `docs/contract-changes/permissions.md`.
+The contract wording is `docs/adapter-contract.md` v1.4 (§1 `.agents/permissions.json`,
+§2 `unsupported`, §3 the strictness rule).
 
 > **Claude Code applies these permissions, and the cps hooks, only when it is
 > launched with `claude --settings .claude/settings.cps.json`.** cps never

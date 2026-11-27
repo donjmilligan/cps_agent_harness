@@ -91,7 +91,8 @@ def plan(cases: list[Case], s: Settings) -> list[CasePlan]:
         if "seeded-defect" in wanted and case.name not in s.defects:
             if s.explicit_conditions:
                 problems.append(
-                    f"{case.name}: --condition seeded-defect needs a defect (--defects)"
+                    f"{case.name}: --condition seeded-defect needs a defect "
+                    "([defect] in case.toml, or --defects)"
                 )
             else:
                 wanted.remove("seeded-defect")

@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "<REPO>/.agents/hooks/guard.py",
+            "command": ".agents/hooks/guard.py",
             "timeout": 10
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "<REPO>/.agents/hooks/session_start.py",
+            "command": ".agents/hooks/session_start.py",
             "timeout": 10
           }
         ]

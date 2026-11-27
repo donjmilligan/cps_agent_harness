@@ -14,9 +14,11 @@
 #   skills        none needed in a project: Qwen reads .agents/skills natively (but a
 #                 same-named skill in .qwen/skills wins). Global: ~/.qwen/skills link.
 #   mcp, hooks    rendered into .qwen/settings.json. Qwen uses Claude's event names and
-#                 seconds for timeouts; tool matchers are translated to Qwen names.
+#                 seconds for timeouts; tool matchers are translated to Qwen names. Hook
+#                 commands are repo-relative (.agents/hooks/<script>, contract v1.1).
 # Not supported:
 #   rules:on-request  Qwen has no "on request" rule; such a rule becomes a baseline rule.
+#   agents:model      tiers `balanced` and `deep` have no Qwen value; they inherit.
 #   global settings   ~/.qwen/settings.json holds auth and model choice; cps cannot merge
 #                     into it, so global MCP and hooks are left to the user.
 name    = "qwen"
@@ -32,7 +34,7 @@ docs = [
   { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/hooks.md", checked = "2026-11-27" },
   { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md", checked = "2026-11-27" },
 ]
-unsupported = ["rules:on-request", "agents:model:balanced", "agents:model:deep", "global:mcp", "global:hooks"]
+unsupported = ["rules:on-request", "agents:model", "mcp:global", "hooks:global"]
 
 [[project]]
 kind   = "link-file"

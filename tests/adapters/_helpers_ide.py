@@ -38,7 +38,7 @@ EVENTS = frozenset(
         "SessionEnd",
     }
 )
-_TOP_KEYS = {"name", "display", "detect", "docs", "unsupported", "project", "global"}
+_TOP_KEYS = {"name", "display", "detect", "docs", "unsupported", "also_reads", "project", "global"}
 _ENTRY_KEYS = {"kind", "source", "target", "renderer", "when", "mode"}
 _KINDS = {"link-dir", "link-file", "render", "copy"}
 

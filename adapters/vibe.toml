@@ -21,7 +21,7 @@
 #   rules         no rule files.
 #   agents:model  `active_model` wants a model alias from the user's config.
 #   hooks:UserPromptSubmit, hooks:SubagentStop, hooks:PreCompact   no matching event.
-#   global:mcp    ~/.vibe/config.toml holds the user's models and keys.
+#   mcp:global    ~/.vibe/config.toml holds the user's models and keys.
 name    = "vibe"
 display = "Mistral Vibe"
 detect  = [".vibe", "bin:vibe"]
@@ -38,7 +38,7 @@ docs = [
 unsupported = [
   "commands", "rules", "agents:model",
   "hooks:UserPromptSubmit", "hooks:SubagentStop", "hooks:PreCompact",
-  "global:mcp",
+  "mcp:global",
 ]
 
 [[project]]

@@ -28,6 +28,10 @@
 #                 so with the claude adapter installed a hook can run twice.
 #   mcp           .devin/mcp_config.json -> .agents/mcp.json (link, same mcpServers shape).
 #
+# Also reads (`also_reads`, contract v1.1 f): .agents/skills natively, hooks in
+# .claude/settings.json, and .cursor/rules. With the cursor adapter on, a rule
+# reaches Devin twice; `cps doctor` reports it as double-load.
+#
 # Not supported (see `unsupported`): custom subagents (a Subagents tab exists
 # but no file format is documented), the SubagentStop, PreCompact (Devin only
 # has PostCompaction) and Notification hooks, and global hooks/MCP.
@@ -45,6 +49,7 @@ docs = [
   { url = "https://docs.devin.ai/cli/extensibility/hooks/lifecycle-hooks.md", checked = "2026-11-27" },
   { url = "https://docs.devin.ai/cli/extensibility/mcp/configuration.md", checked = "2026-11-27" },
 ]
+also_reads = [".agents/skills", ".claude/settings.json", ".cursor/rules"]
 unsupported = [
   "agents",
   "hooks:SubagentStop",

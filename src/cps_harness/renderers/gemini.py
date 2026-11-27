@@ -125,6 +125,15 @@ def _matcher(matcher: str) -> str:
     return matcher
 
 
+def _hook_command(command: str, ctx: RenderContext) -> str:
+    """Contract v1.1 (a): a project hook names its script under $GEMINI_PROJECT_DIR,
+    which Gemini CLI sets for every hook; a global one uses the absolute path."""
+    path = ctx.source_path(ctx.agents_dir / "hooks" / command)
+    if ctx.scope == "global":
+        return shlex.quote(path)
+    return f'"$GEMINI_PROJECT_DIR"/{shlex.quote(path)}'
+
+
 def _hooks(hooks_json: Path, ctx: RenderContext) -> dict[str, list[dict[str, Any]]]:
     spec = json.loads(hooks_json.read_text(encoding="utf-8"))
     out: dict[str, list[dict[str, Any]]] = {}
@@ -132,7 +141,7 @@ def _hooks(hooks_json: Path, ctx: RenderContext) -> dict[str, list[dict[str, Any
         event = EVENTS.get(hook["event"])
         if event is None:
             continue
-        command = shlex.quote(str(ctx.agents_dir / "hooks" / hook["command"]))
+        command = _hook_command(hook["command"], ctx)
         action: dict[str, Any] = {"type": "command", "command": command}
         if "timeout" in hook:
             action["timeout"] = int(hook["timeout"] * 1000)  # Gemini wants milliseconds

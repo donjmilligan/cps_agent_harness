@@ -104,7 +104,7 @@ def test_hooks_fragment_is_claude_settings_shape_without_header():
     assert pre["hooks"] == [
         {
             "type": "command",
-            "command": '"$CLAUDE_PROJECT_DIR"/.agents/hooks/guard.py',
+            "command": 'python3 "${CLAUDE_PROJECT_DIR}/.agents/hooks/guard.py"',
             "timeout": 10,
         }
     ]

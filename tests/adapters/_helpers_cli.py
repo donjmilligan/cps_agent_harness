@@ -27,7 +27,7 @@ GOLDEN = Path(__file__).resolve().parent / "golden"
 RENDERERS = ROOT / "src" / "cps_harness" / "renderers"
 
 KINDS = frozenset({"link-dir", "link-file", "render", "copy"})
-TOP_KEYS = frozenset({"name", "display", "detect", "docs", "unsupported", "project", "global"})
+TOP_KEYS = frozenset({"name", "display", "detect", "docs", "unsupported", "also_reads", "project", "global"})
 ENTRY_KEYS = frozenset({"kind", "source", "target", "renderer", "when", "mode"})
 CHECKED = "2026-11-27"
 
@@ -103,7 +103,6 @@ def contract_errors(name: str, adapter: dict[str, Any]) -> list[str]:
 
 def render_all(name: str, adapter: dict[str, Any]) -> dict[str, str]:
     """Run every render entry on the fixture. Keys are '<scope>/<target>/<file>'."""
-    ctx = RenderContext(repo_root=FIXTURE, agents_dir=FIXTURE / ".agents", runtime=name)
     out: dict[str, str] = {}
     for scope, entry in entries(adapter):
         if entry["kind"] != "render":
@@ -111,6 +110,9 @@ def render_all(name: str, adapter: dict[str, Any]) -> dict[str, str]:
         src = FIXTURE / entry["source"]
         if not src.exists():
             continue
+        ctx = RenderContext(
+            repo_root=FIXTURE, agents_dir=FIXTURE / ".agents", runtime=name, scope=scope
+        )
         module = importlib.import_module(f"cps_harness.renderers.{entry['renderer']}")
         for rel, text in module.render(src, ctx).items():
             key = f"{scope}/{entry['target']}/{rel}"

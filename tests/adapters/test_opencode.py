@@ -25,7 +25,7 @@ def test_config_uses_v2_mcp_shape_and_lists_always_rules():
         "type": "local",
         "command": ["uv", "run", "harness-coord-mcp"],
     }
-    assert config["instructions"] == ["<REPO>/.agents/rules/secrets.md"]
+    assert config["instructions"] == [".agents/rules/secrets.md"]
 
 
 def test_agent_is_subagent_without_tier_or_tools():

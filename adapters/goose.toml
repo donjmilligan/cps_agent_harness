@@ -32,8 +32,13 @@
 #   skills        project: nothing to do (.agents/skills is goose's first project skill
 #                 folder). global: ~/.config/goose/skills links to the skills folder.
 #   recipes       project: nothing to do (.agents/recipes is read by `goose run
-#                 --recipe` and by summon). global: COPY each item to ~/.agents/recipes
-#                 (install.sh's target).
+#                 --recipe` and by summon). global: COPY each item to
+#                 ~/.config/goose/recipes (<config>/recipes in recipe/local_recipes.rs).
+#                 A skill-backed recipe reads {{recipe_dir}}/../skills/<name>/SKILL.md,
+#                 and recipe_dir is the folder the recipe was loaded from
+#                 (recipe/build_recipe/mod.rs), so recipes and skills must be siblings:
+#                 .agents/{recipes,skills} in a project, ~/.config/goose/{recipes,skills}
+#                 globally. tests/adapters/test_goose.py checks it.
 #   checks        project: nothing to do (.agents/checks). global: COPY each item to
 #                 ~/.config/goose/checks (hard-coded in checks/mod.rs; install.sh's target).
 #   hooks, mcp    global: render a goose plugin to ~/.agents/plugins/cps
@@ -44,8 +49,9 @@
 #   commands      goose slash commands are `slash_commands:` entries in config.yaml,
 #                 which is the user's main config.
 #   rules         no rule files (only nested .goosehints / AGENTS.md).
-#   project:hooks, project:mcp   goose reads project plugins only from
-#                 <repo>/.agents/plugins, inside the source of truth. See the report.
+#   hooks:project, mcp:project   goose reads project plugins only from
+#                 <repo>/.agents/plugins, inside the source of truth, and project
+#                 targets under .agents/ stay forbidden (contract v1.1 k).
 #   hooks:SubagentStop, hooks:Notification, hooks:PreCompact   no goose event.
 #   agents:model, agents:tools   dropped (see agents).
 #
@@ -68,7 +74,7 @@ docs = [
   { url = "https://goose-docs.ai/docs/guides/config-files", checked = "2026-11-27" },
 ]
 unsupported = [
-  "commands", "rules", "project:hooks", "project:mcp",
+  "commands", "rules", "hooks:project", "mcp:project",
   "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
   "agents:model", "agents:tools",
 ]
@@ -96,7 +102,7 @@ when     = "exists"
 [[global]]
 kind   = "copy"
 source = ".agents/recipes"
-target = ".agents/recipes"
+target = ".config/goose/recipes"
 mode   = "dir-per-item"
 when   = "exists"
 

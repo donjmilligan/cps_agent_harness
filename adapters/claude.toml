@@ -10,7 +10,9 @@
 #   rules         .claude/rules (render: globs -> paths; always -> no paths).
 # Supported, project only:
 #   mcp           .mcp.json -> .agents/mcp.json (link). Same {"mcpServers": ...} shape.
-#   hooks         .claude/settings.cps.json (render). Claude Code reads hooks only from
+#   hooks         .claude/settings.cps.json (render). Each command is
+#                 python3 "${CLAUDE_PROJECT_DIR}/.agents/hooks/<script>" (contract v1.1),
+#                 and extra keys such as onFailure pass through. Claude Code reads hooks only from
 #                 settings files, and .claude/settings.json is hand-edited by teams, so
 #                 cps never writes it. Hooks from `claude --settings <file>` merge with
 #                 the hooks in every other settings file, so either run
@@ -19,8 +21,8 @@
 # Not supported:
 #   global mcp    User MCP servers live in ~/.claude.json, which Claude Code owns and
 #                 rewrites. Use `claude mcp add --scope user` instead.
-#   global hooks  ~/.claude/settings.json is user-owned, and RenderContext has no scope,
-#                 so a renderer can't tell a global install apart to write absolute paths.
+#   global hooks  ~/.claude/settings.json is user-owned, and Claude Code reads hooks only
+#                 from settings files, so cps has nowhere of its own to put them.
 #   on-request rules  Claude has no manually attached rules: a rule with neither globs
 #                 nor always: true still loads at launch.
 

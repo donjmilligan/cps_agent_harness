@@ -24,9 +24,10 @@
 #   rules         Codex has no path-scoped instruction files. Its .codex/rules are
 #                 command-execution policy (Starlark prefix_rule), a different concept.
 #   project commands  Custom prompts exist only in ~/.codex/prompts.
-#   global hooks, global mcp  ~/.codex/hooks.json needs absolute script paths that a
-#                 renderer can't know (no scope in RenderContext); ~/.codex/config.toml is
-#                 user-owned.
+#   global mcp    ~/.codex/config.toml is user-owned.
+# Supported since contract v1.1 (RenderContext.scope):
+#   global hooks  ~/.codex/hooks.json (render) with absolute paths to the .agents/hooks
+#                 scripts of the cps checkout.
 
 name = "codex"
 display = "OpenAI Codex CLI"
@@ -45,7 +46,6 @@ unsupported = [
   "hooks:Notification",
   "rules",
   "commands:project",
-  "hooks:global",
   "mcp:global",
 ]
 
@@ -100,5 +100,12 @@ when = "exists"
 kind = "render"
 source = ".agents/agents"
 target = ".codex/agents"
+renderer = "codex"
+when = "exists"
+
+[[global]]
+kind = "render"
+source = ".agents/hooks/hooks.json"
+target = ".codex"
 renderer = "codex"
 when = "exists"

@@ -8,8 +8,12 @@ Categories (docs/adapter-contract.md section 4):
 * dangling - a manifest link that does not resolve;
 * foreign  - a path cps wants that exists and is not cps's;
 * shadowed - one agent, skill or command name in two discovery folders of one
-             runtime;
-* error    - a renderer is missing or failed.
+             runtime (a skill and a command sharing a name is intended, so
+             names are compared within one kind only);
+* error    - a renderer is missing or failed;
+* double-load - a warning, not a failure (exit 0): one source reaches a runtime
+             twice, because another selected adapter writes a path the runtime
+             also reads (``also_reads``, contract v1.1 f).
 """
 
 from __future__ import annotations
@@ -19,11 +23,21 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 
-from cps_harness.adapters import LINK_KINDS, Adapter
-from cps_harness.engine import Plan, Scope, disk_state, ignored, keep_owners, matches_entry
+from cps_harness.adapters import LINK_KINDS, ROOT_TARGET, Adapter
+from cps_harness.engine import (
+    Plan,
+    Scope,
+    disk_state,
+    ignored,
+    is_under,
+    keep_owners,
+    matches_entry,
+)
 from cps_harness.manifest import Manifest
 
-CATEGORIES = ("stale", "edited", "dangling", "foreign", "shadowed", "error")
+CATEGORIES = ("stale", "edited", "dangling", "foreign", "shadowed", "error", "double-load")
+#: Categories that are reported but do not make ``cps doctor`` fail.
+WARNINGS = frozenset({"double-load"})
 NAMED_KINDS = ("agents", "skills", "commands")
 
 
@@ -145,8 +159,8 @@ def shadowed(adapters: list[Adapter], scopes: list[Scope]) -> list[Finding]:
         for scope in scopes:
             for spec in adapter.specs(scope.name):
                 category = _category(spec.source)
-                if category is None:
-                    continue
+                if category is None or spec.target == ROOT_TARGET:
+                    continue  # a file at the root (.roomodes) is not a discovery folder
                 target = scope.base / spec.target
                 folder = scope.show(spec.target)
                 for name in _names_in(target, scope.source_root / spec.source):
@@ -162,6 +176,76 @@ def shadowed(adapters: list[Adapter], scopes: list[Scope]) -> list[Finding]:
                         name,
                         f"{category[:-1]} {name!r} appears in {len(folders)} {adapter.name} "
                         f"folders: {where}",
+                        (adapter.name,),
+                    )
+                )
+    return out
+
+
+def is_failure(finding: Finding) -> bool:
+    return finding.category not in WARNINGS
+
+
+def _overlaps(a: str, b: str) -> bool:
+    return is_under(a, b) or is_under(b, a)
+
+
+def _reads_in(adapter: Adapter, scope: Scope) -> list[str]:
+    """The adapter's ``also_reads`` paths for this scope: ``~/x`` is global, the rest project."""
+    out = []
+    for path in adapter.also_reads:
+        is_home = path.startswith("~/")
+        if is_home == (scope.name == "global"):
+            out.append(path.removeprefix("~/"))
+    return out
+
+
+def double_loads(adapters: list[Adapter], plans: list[Plan]) -> list[Finding]:
+    """One source reaching one runtime by two paths (contract v1.1 f).
+
+    A runtime gets a source through its own entries, through a native read
+    (an ``also_reads`` path under ``.agents/``), or through another selected
+    adapter's output at one of its ``also_reads`` paths. One finding is made
+    per ``also_reads`` path whose content the runtime also gets another way.
+    The runtime's own entries are never compared with each other.
+    """
+    out: list[Finding] = []
+    for plan in plans:
+        scope = plan.scope
+        for adapter in (a for a in adapters if a.name in plan.selected):
+            own: list[tuple[str, str]] = []  # (source, how it arrives)
+            foreign: dict[str, tuple[set[str], set[str]]] = {}  # path -> (sources, writers)
+            for item in plan.items.values():
+                if adapter.name in item.runtimes:
+                    own.append((item.source, scope.show(item.target)))
+            for path in _reads_in(adapter, scope):
+                if path == ".agents" or path.startswith(".agents/"):
+                    own.append((path, f"{scope.show(path)} (read natively)"))
+                    continue
+                for item in plan.items.values():
+                    if adapter.name in item.runtimes or not is_under(item.target, path):
+                        continue
+                    sources, writers = foreign.setdefault(path, (set(), set()))
+                    sources.add(item.source)
+                    writers.update(r for r in item.runtimes if r != adapter.name)
+            for path, (sources, writers) in sorted(foreign.items()):
+                twins = {how for src, how in own for s in sources if _overlaps(src, s)}
+                twins |= {
+                    scope.show(other)
+                    for other, (other_sources, _) in foreign.items()
+                    if other != path
+                    and any(_overlaps(a, b) for a in sources for b in other_sources)
+                }
+                if not twins:
+                    continue
+                out.append(
+                    Finding(
+                        "double-load",
+                        scope.name,
+                        scope.show(path),
+                        f"{adapter.name} also reads this ({', '.join(sorted(writers))} wrote it "
+                        f"from {', '.join(sorted(sources))}) and gets the same source via "
+                        f"{'; '.join(sorted(twins))}",
                         (adapter.name,),
                     )
                 )

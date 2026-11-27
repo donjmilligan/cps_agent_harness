@@ -141,7 +141,8 @@ def _hooks(hooks_json: Path, ctx: RenderContext) -> dict[str, list[dict[str, Any
         event = hook["event"]
         if event not in EVENTS:
             continue
-        command = shlex.quote(str(ctx.agents_dir / "hooks" / hook["command"]))
+        # Contract v1.1 (a): repo-relative in a project, absolute in a global render.
+        command = shlex.quote(ctx.source_path(ctx.agents_dir / "hooks" / hook["command"]))
         action: dict[str, Any] = {"type": "command", "command": command}
         if "timeout" in hook:
             action["timeout"] = hook["timeout"]

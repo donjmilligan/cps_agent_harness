@@ -13,7 +13,10 @@ Ownership rules, ported from goose_harness/install.sh:
   **edited**: it is reported and kept;
 * a manifest path that no adapter wants any more is pruned, if unchanged;
 * nothing is ever written or removed through a folder that resolves inside the
-  ``.agents/`` source tree.
+  ``.agents/`` source tree;
+* a ``render`` or ``copy`` entry may target ``.``, the root itself (contract
+  v1.1 b). Its outputs are files at the root; the engine owns those files
+  through the manifest and never owns, links or prunes the root.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from cps_harness.adapters import LINK_KINDS, Adapter, EntrySpec
+from cps_harness.adapters import LINK_KINDS, ROOT_TARGET, Adapter, EntrySpec
 from cps_harness.context import RenderContext
 from cps_harness.manifest import (
     Entry,
@@ -93,14 +96,21 @@ def walk_files(root: Path) -> list[Path]:
     return out
 
 
+#: ``.agents/config/`` is project-owned (contract v1.1 i): never read, linked or pruned.
+PROJECT_CONFIG = "config"
+
+
 def tree_sha(path: Path) -> str:
-    """sha256 of a file, or of a folder's (relative path, file sha) listing."""
+    """sha256 of a file, or of a folder's (relative path, file sha) listing.
+
+    For the whole ``.agents`` folder, ``config/`` is left out: editing project
+    config does not make a render stale."""
     if path.is_file():
         return sha256_bytes(path.read_bytes())
-    lines = [
-        f"{f.relative_to(path).as_posix()}\0{sha256_bytes(f.read_bytes())}"
-        for f in walk_files(path)
-    ]
+    files = walk_files(path)
+    if path.name == ".agents":
+        files = [f for f in files if f.relative_to(path).parts[0] != PROJECT_CONFIG]
+    lines = [f"{f.relative_to(path).as_posix()}\0{sha256_bytes(f.read_bytes())}" for f in files]
     return sha256_text("\n".join(lines))
 
 
@@ -170,7 +180,9 @@ class Plan:
     items: dict[str, Item] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
-    protected: list[str] = field(default_factory=list)
+    #: (target, source) of entries whose renderer failed: their manifest paths are
+    #: kept, not pruned. A root target (".") protects by source, not by folder.
+    protected: list[tuple[str, str]] = field(default_factory=list)
 
 
 RendererFn = Callable[[Path, RenderContext], dict[PurePosixPath, str]]
@@ -193,7 +205,11 @@ def load_renderer(name: str) -> RendererFn:
 
 
 def check_conflicts(adapters: Iterable[Adapter], scope: str) -> None:
-    """Different entries for one target are a hard error, whatever is selected."""
+    """Different entries for one target are a hard error, whatever is selected,
+    when either is a link: a link owns its whole path. Several render or copy
+    entries may write into one folder (kiro renders rules and commands into
+    .kiro/steering); two of them writing the same file is caught per item in
+    build_plan."""
     by_target: dict[str, list[EntrySpec]] = defaultdict(list)
     for adapter in adapters:
         for spec in adapter.specs(scope):
@@ -201,7 +217,7 @@ def check_conflicts(adapters: Iterable[Adapter], scope: str) -> None:
     for target, specs in sorted(by_target.items()):
         first = specs[0]
         for other in specs[1:]:
-            if other.key != first.key:
+            if other.key != first.key and (first.kind in LINK_KINDS or other.kind in LINK_KINDS):
                 raise ConflictError(
                     f"conflicting [[{scope}]] entries for target {target!r}: "
                     f"{first.adapter} wants '{first.describe()}' ({first.where}) but "
@@ -235,7 +251,7 @@ def _rel(path: Path, root: Path) -> str:
 def _expand(spec: EntrySpec, runtimes: tuple[str, ...], plan: Plan) -> list[Item]:
     scope = plan.scope
     src = scope.source_root / spec.source
-    tgt = PurePosixPath(spec.target)
+    tgt = PurePosixPath(spec.target)  # "." joins to bare names: files at the root
 
     def item(target: PurePosixPath, source: Path, **kw: object) -> Item:
         return Item(
@@ -297,7 +313,11 @@ def _expand(spec: EntrySpec, runtimes: tuple[str, ...], plan: Plan) -> list[Item
     assert spec.renderer is not None
     render = load_renderer(spec.renderer)
     ctx = RenderContext(
-        repo_root=scope.source_root, agents_dir=scope.agents_dir, runtime=runtimes[0]
+        repo_root=scope.source_root,
+        agents_dir=scope.agents_dir,
+        runtime=runtimes[0],
+        scope="global" if scope.name == "global" else "project",
+        target_root=scope.base,
     )
     try:
         outputs = render(src, ctx)
@@ -349,7 +369,7 @@ def build_plan(
             items = _expand(spec, runtimes, plan)
         except RendererError as exc:
             plan.errors.append(f"{spec.where}: {exc}")
-            plan.protected.append(spec.target)
+            plan.protected.append((spec.target, spec.source))
             continue
         for it in items:
             if it.target in plan.items:
@@ -493,9 +513,19 @@ def remove_empty_dirs(scope: Scope, manifest: Manifest, report: Report, *, dry_r
             manifest.dirs.discard(d)
 
 
+def is_protected(plan: Plan, entry: Entry) -> bool:
+    for target, source in plan.protected:
+        if target == ROOT_TARGET:
+            if entry.source == source:
+                return True
+        elif is_under(entry.target, target):
+            return True
+    return False
+
+
 def keep_owners(plan: Plan, entry: Entry) -> list[str] | None:
     """None if the entry should be pruned; else the runtimes that still own it."""
-    if any(is_under(entry.target, p) for p in plan.protected):
+    if is_protected(plan, entry):
         return entry.runtimes
     remaining = [r for r in entry.runtimes if r not in plan.selected]
     if any(r in plan.known for r in remaining):

@@ -14,11 +14,34 @@ KINDS = ("link-dir", "link-file", "render", "copy")
 LINK_KINDS = frozenset({"link-dir", "link-file"})
 SCOPES = ("project", "global")
 
-_TOP_KEYS = frozenset({"name", "display", "detect", "docs", "unsupported", *SCOPES})
+_TOP_KEYS = frozenset({"name", "display", "detect", "docs", "unsupported", "also_reads", *SCOPES})
 _REQUIRED_TOP = ("name", "display")
 _ENTRY_KEYS = frozenset({"kind", "source", "target", "renderer", "when", "mode"})
 _REQUIRED_ENTRY = ("kind", "source", "target")
 _RENDERER_NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+#: The repo root (project) or $HOME (global) as a file-style target (contract v1.1 b).
+ROOT_TARGET = "."
+ROOT_TARGET_KINDS = frozenset({"render", "copy"})
+
+#: Contract v1.1 (e): each ``unsupported`` entry is ``<feature>[:<detail>]``.
+FEATURES = frozenset(
+    {"instructions", "agents", "skills", "commands", "rules", "hooks", "mcp", "recipes", "checks"}
+)
+HOOK_EVENTS = frozenset(
+    {
+        "PreToolUse",
+        "PostToolUse",
+        "UserPromptSubmit",
+        "SessionStart",
+        "Stop",
+        "SubagentStop",
+        "Notification",
+        "PreCompact",
+        "SessionEnd",
+    }
+)
+_DETAIL_TOKEN = re.compile(r"^(\$ARGUMENTS|[a-z][a-z0-9-]{0,23})$")
 
 
 class AdapterError(Exception):
@@ -74,13 +97,15 @@ class Adapter:
     detect: tuple[str, ...] = ()
     docs: tuple[dict[str, Any], ...] = ()
     unsupported: tuple[str, ...] = ()
+    also_reads: tuple[str, ...] = ()
     entries: dict[str, tuple[EntrySpec, ...]] = field(default_factory=dict)
 
     def specs(self, scope: str) -> tuple[EntrySpec, ...]:
         return self.entries.get(scope, ())
 
 
-def _clean_rel(value: Any, where: str, key: str) -> str:
+def _clean_rel(value: Any, where: str, key: str, *, root_ok: bool = False) -> str:
+    """A relative POSIX path. ``root_ok`` also allows ``.`` (the root itself)."""
     if not isinstance(value, str) or not value.strip():
         raise AdapterError(f"{where}: '{key}' must be a non-empty string")
     if value.startswith(("/", "~")) or "\\" in value:
@@ -88,10 +113,32 @@ def _clean_rel(value: Any, where: str, key: str) -> str:
     parts = PurePosixPath(value).parts
     if ".." in parts:
         raise AdapterError(f"{where}: '{key}' must not contain '..', got {value!r}")
+    if not parts and root_ok:
+        return ROOT_TARGET
     clean = PurePosixPath(*parts).as_posix()
     if clean in {"", "."}:
-        raise AdapterError(f"{where}: '{key}' must name a path below the root, got {value!r}")
+        hint = " ('.' is allowed only as the target of render and copy)" if key == "target" else ""
+        raise AdapterError(f"{where}: '{key}' must name a path below the root, got {value!r}{hint}")
     return clean
+
+
+def unsupported_error(item: str) -> str | None:
+    """Why ``item`` breaks the contract v1.1 vocabulary, or None if it is valid."""
+    feature, sep, detail = item.partition(":")
+    if feature not in FEATURES:
+        return f"feature {feature!r} is not one of {', '.join(sorted(FEATURES))}"
+    if not sep:
+        return None
+    if detail in HOOK_EVENTS or detail in {"global", "project"}:
+        return None
+    if feature == "hooks":
+        return f"hooks detail {detail!r} must be a contract event name, global or project"
+    if not _DETAIL_TOKEN.match(detail):
+        return (
+            f"detail {detail!r} must be a contract hook event, global, project, "
+            "or a short lowercase token"
+        )
+    return None
 
 
 def _parse_entry(raw: Any, adapter: str, scope: str, index: int) -> EntrySpec:
@@ -110,8 +157,12 @@ def _parse_entry(raw: Any, adapter: str, scope: str, index: int) -> EntrySpec:
     if kind not in KINDS:
         raise AdapterError(f"{where}: unknown kind {kind!r}; expected one of {', '.join(KINDS)}")
     source = _clean_rel(raw["source"], where, "source")
-    target = _clean_rel(raw["target"], where, "target")
-    if scope == "project" and PurePosixPath(target).parts[0] == ".agents":
+    if source == ".agents/config" or source.startswith(".agents/config/"):
+        raise AdapterError(
+            f"{where}: source {source!r} is project-owned config; cps never reads it"
+        )
+    target = _clean_rel(raw["target"], where, "target", root_ok=kind in ROOT_TARGET_KINDS)
+    if scope == "project" and target != ROOT_TARGET and PurePosixPath(target).parts[0] == ".agents":
         raise AdapterError(f"{where}: target {target!r} is inside .agents/, the source tree")
 
     renderer = raw.get("renderer")
@@ -165,6 +216,14 @@ def parse_adapter(path: Path) -> Adapter:
     docs = raw.get("docs", [])
     if not isinstance(docs, list) or not all(isinstance(d, dict) and "url" in d for d in docs):
         raise AdapterError(f"{where}: 'docs' must be a list of tables with a 'url'")
+    unsupported = _str_list(raw, "unsupported", where)
+    for item in unsupported:
+        if problem := unsupported_error(item):
+            raise AdapterError(f"{where}: unsupported entry {item!r}: {problem}")
+    also_reads = _str_list(raw, "also_reads", where)
+    for item in also_reads:
+        rel = item.removeprefix("~/")
+        _clean_rel(rel, where, "also_reads")
     entries: dict[str, tuple[EntrySpec, ...]] = {}
     for scope in SCOPES:
         tables = raw.get(scope, [])
@@ -177,7 +236,8 @@ def parse_adapter(path: Path) -> Adapter:
         path=path,
         detect=_str_list(raw, "detect", where),
         docs=tuple(docs),
-        unsupported=_str_list(raw, "unsupported", where),
+        unsupported=unsupported,
+        also_reads=also_reads,
         entries=entries,
     )
 

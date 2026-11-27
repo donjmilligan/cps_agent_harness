@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
@@ -128,11 +129,9 @@ def _agent(path: Path, ctx: RenderContext) -> str:
 
 def _hook_command(command: str, ctx: RenderContext) -> str:
     """Command actions run in the project root."""
-    hooks_dir = ctx.agents_dir / "hooks"
-    try:
-        return (hooks_dir.relative_to(ctx.repo_root) / command).as_posix()
-    except ValueError:
-        return (hooks_dir / command).as_posix()
+    # Contract v1.1 (a): repo-relative in a project, absolute in a global render.
+    path = ctx.source_path(ctx.agents_dir / "hooks" / command)
+    return shlex.quote(path) if ctx.scope == "global" else path
 
 
 def _matchers(matcher: str | None) -> list[str | None]:

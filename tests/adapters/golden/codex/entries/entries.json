@@ -26,6 +26,13 @@
       "source": ".agents/agents",
       "target": ".codex/agents",
       "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "codex",
+      "source": ".agents/hooks/hooks.json",
+      "target": ".codex",
+      "when": "exists"
     }
   ],
   "project": [

@@ -14,7 +14,8 @@
 #   commands      .agents/commands -> .roo/commands (link). Roo reads the same
 #                 `description` and `argument-hint` frontmatter; no $ARGUMENTS.
 #                 global: ~/.roo/commands (link).
-#   agents        .agents/agents -> .roomodes (render, YAML customModes). One mode
+#   agents        .agents/agents -> .roomodes (render with target ".", the repo root:
+#                 a file-style target, contract v1.1 b; YAML customModes). One mode
 #                 per agent: slug=name, roleDefinition=body, whenToUse=description,
 #                 groups from tools (Read/Grep/Glob->read, Edit/MultiEdit/Write/
 #                 NotebookEdit->edit, Bash->command, mcp__*->mcp; no tools -> all four).

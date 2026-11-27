@@ -89,7 +89,7 @@ def _config(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
     rules = src / "rules"
     if rules.is_dir():
         always = [
-            str(ctx.agents_dir / "rules" / path.name)
+            ctx.source_path(ctx.agents_dir / "rules" / path.name)  # v1.1 (a)
             for path, meta, _ in _markdown_items(rules)
             if meta.get("always") is True
         ]

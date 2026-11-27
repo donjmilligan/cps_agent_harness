@@ -12,7 +12,8 @@
 #                 wins over .gemini/skills). Global: ~/.gemini/skills links to the skills.
 #   mcp, hooks    rendered into .gemini/settings.json (`mcpServers` without "type";
 #                 `hooks` with Gemini event names and timeouts in milliseconds). Hook
-#                 commands are absolute paths to .agents/hooks scripts.
+#                 commands name the .agents/hooks scripts under "$GEMINI_PROJECT_DIR"
+#                 (contract v1.1: project renders hold no absolute paths).
 # Not supported:
 #   rules              Gemini has no glob-scoped rule files.
 #   hooks:SubagentStop no Gemini event.
@@ -32,7 +33,7 @@ docs = [
   { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md", checked = "2026-11-27" },
   { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/file-system.md", checked = "2026-11-27" },
 ]
-unsupported = ["rules", "hooks:SubagentStop", "agents:model", "global:mcp", "global:hooks"]
+unsupported = ["rules", "hooks:SubagentStop", "agents:model", "mcp:global", "hooks:global"]
 
 [[project]]
 kind   = "link-file"

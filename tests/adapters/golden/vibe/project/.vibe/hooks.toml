@@ -4,12 +4,12 @@
 name = "cps-0-pre_tool"
 type = "pre_tool"
 match = "re:bash"
-command = "<REPO>/.agents/hooks/guard.py"
+command = ".agents/hooks/guard.py"
 timeout = 10.0
 strict = true
 
 [[hooks]]
 name = "cps-1-session_start"
 type = "session_start"
-command = "<REPO>/.agents/hooks/session_start.py"
+command = ".agents/hooks/session_start.py"
 timeout = 10.0

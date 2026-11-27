@@ -24,12 +24,15 @@
 #                 project config.toml may hold).
 # Not supported:
 #   agents:model, agents:tools   see above.
-#   global:instructions, global:rules   docs say only "Global rules in ~/.grok/";
+#   instructions:global, rules:global   docs say only "Global rules in ~/.grok/";
 #                         no file or folder name is given.
-#   global:mcp            ~/.grok/config.toml is the user's main config.
-# Shadowing: Grok ALSO reads CLAUDE.md, .claude/rules/, .claude/settings.json hooks,
-# .mcp.json and ~/.claude.json. If the Claude adapter writes those, Grok may load the
-# same rule or run the same hook twice. MCP servers dedupe by name (config.toml wins).
+#   mcp:global            ~/.grok/config.toml is the user's main config.
+# Project hook commands are repo-relative (.agents/hooks/<script>); global ones are
+# absolute (contract v1.1).
+# Also reads (`also_reads`, contract v1.1 f): CLAUDE.md, .claude/rules/,
+# .claude/settings.json hooks, .mcp.json and ~/.claude.json. If the Claude adapter
+# writes those, Grok may load the same rule or run the same hook twice; `cps doctor`
+# reports it as double-load. MCP servers dedupe by name (config.toml wins).
 name    = "grok"
 display = "Grok Build (xAI)"
 detect  = [".grok", "bin:grok"]
@@ -44,7 +47,8 @@ docs = [
   { url = "https://docs.x.ai/build/features/mcp-servers", checked = "2026-11-27" },
   { url = "https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-agent/README.md", checked = "2026-11-27" },
 ]
-unsupported = ["agents:model", "agents:tools", "commands:project", "global:instructions", "global:rules", "global:mcp"]
+also_reads = ["CLAUDE.md", ".claude/rules", ".claude/settings.json", ".mcp.json", "~/.claude.json"]
+unsupported = ["agents:model", "agents:tools", "commands:project", "instructions:global", "rules:global", "mcp:global"]
 
 [[project]]
 kind   = "link-file"

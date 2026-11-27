@@ -47,4 +47,4 @@ def test_settings_hooks_keep_claude_events_and_seconds():
     pre = settings["hooks"]["PreToolUse"][0]
     assert pre["matcher"] == "run_shell_command"
     assert pre["hooks"][0]["timeout"] == 10
-    assert pre["hooks"][0]["command"] == "<REPO>/.agents/hooks/guard.py"
+    assert pre["hooks"][0]["command"] == ".agents/hooks/guard.py"

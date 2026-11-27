@@ -194,33 +194,36 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         raise engine.CpsError(f"no .agents/ folder in {repo}; pass a repo or --global")
     findings: list[doctor.Finding] = []
     scopes: list[engine.Scope] = []
+    plans: list[engine.Plan] = []
     selected: set[str] = set()
     if has_repo:
         scope = _project_scope(repo)
         manifest = Manifest.load(scope.manifest_path)
         chosen, partial = _select(adapters, args, repo, _managed(manifest))
         selected |= chosen
-        findings += doctor.diagnose(
-            engine.build_plan(adapters, scope, chosen, partial=partial), manifest
-        )
+        plan = engine.build_plan(adapters, scope, chosen, partial=partial)
+        findings += doctor.diagnose(plan, manifest)
         scopes.append(scope)
+        plans.append(plan)
     if args.global_:
         manifest = Manifest.load(global_manifest_path())
         scope = _global_scope(_global_source(args, manifest))
         chosen, partial = _select(adapters, args, None, _managed(manifest))
         selected |= chosen
-        findings += doctor.diagnose(
-            engine.build_plan(adapters, scope, chosen, partial=partial), manifest
-        )
+        plan = engine.build_plan(adapters, scope, chosen, partial=partial)
+        findings += doctor.diagnose(plan, manifest)
         scopes.append(scope)
+        plans.append(plan)
     findings += doctor.shadowed([a for a in adapters if a.name in selected], scopes)
+    findings += doctor.double_loads(adapters, plans)
+    failures = [f for f in findings if doctor.is_failure(f)]
 
     if args.json:
         payload = {
             "repo": str(repo) if has_repo else None,
             "global": bool(args.global_),
             "adapters": sorted(selected),
-            "ok": not findings,
+            "ok": not failures,
             "findings": [f.to_dict() for f in findings],
         }
         _out(json.dumps(payload, indent=2))
@@ -231,8 +234,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             _out(f"{f.category:9} {f.scope:8} {where}: {f.detail}{owners}")
         counts = {c: sum(f.category == c for f in findings) for c in doctor.CATEGORIES}
         summary = ", ".join(f"{n} {c}" for c, n in counts.items() if n)
-        _out(f"doctor: {summary}" if findings else "doctor: clean")
-    return 1 if findings else 0
+        if not findings:
+            _out("doctor: clean")
+        elif not failures:
+            _out(f"doctor: clean apart from warnings ({summary})")
+        else:
+            _out(f"doctor: {summary}")
+    return 1 if failures else 0
 
 
 def cmd_adapters(args: argparse.Namespace) -> int:

@@ -103,19 +103,32 @@ def _rules(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
     return out
 
 
+HOOK_KEYS = frozenset({"event", "matcher", "command", "timeout"})
+
+
+def _hook_command(src: Path, entry: dict[str, Any], ctx: RenderContext) -> str:
+    script = ctx.source_path(src.parent / entry["command"])
+    if ctx.scope == "project":
+        script = "${CLAUDE_PROJECT_DIR}/" + script
+    quoted = f'"{script}"'
+    return f"python3 {quoted}" if entry["command"].endswith(".py") else quoted
+
+
 def _hooks(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
     # https://code.claude.com/docs/en/hooks: event -> [{matcher, hooks: [handler]}].
     # Every contract event exists in Claude Code, and matchers use Claude spelling.
+    # Contract v1.1 (a): a project render names scripts under ${CLAUDE_PROJECT_DIR};
+    # a global one (not wired in adapters/claude.toml) would use absolute paths.
+    # Extra keys on an entry (g), such as onFailure, pass through to the handler.
     spec = json.loads(src.read_text(encoding="utf-8"))
-    hooks_dir = _rel(src.parent, ctx)
     events: dict[str, list[dict[str, Any]]] = {}
     for entry in spec.get("hooks", []):
-        handler: dict[str, Any] = {
-            "type": "command",
-            "command": f'"$CLAUDE_PROJECT_DIR"/{hooks_dir}/{entry["command"]}',
-        }
+        handler: dict[str, Any] = {"type": "command", "command": _hook_command(src, entry, ctx)}
         if "timeout" in entry:
             handler["timeout"] = entry["timeout"]
+        for key, value in entry.items():
+            if key not in HOOK_KEYS:
+                handler[key] = value
         group: dict[str, Any] = {}
         if entry.get("matcher"):
             group["matcher"] = entry["matcher"]

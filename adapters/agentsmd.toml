@@ -12,7 +12,7 @@ name = "agentsmd"
 display = "AGENTS.md (generic)"
 detect = ["AGENTS.md", ".agents"]
 docs = [{ url = "https://agents.md/", checked = "2026-11-27" }]
-unsupported = ["agents", "skills", "commands", "rules", "hooks", "mcp", "global"]
+unsupported = ["agents", "skills", "commands", "rules", "hooks", "mcp", "instructions:global"]
 
 [[project]]
 kind = "link-file"

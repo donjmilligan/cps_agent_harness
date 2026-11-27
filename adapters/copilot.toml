@@ -28,9 +28,10 @@
 #   global commands  VS Code keeps user prompt files in a per-OS profile folder.
 #   global hooks  Scripts would need absolute paths (no scope in RenderContext).
 #   global mcp    ~/.copilot/mcp-config.json is user-owned and written by `/mcp add`.
-# Note: VS Code also reads .claude/rules and Copilot CLI reads hooks from
-# .claude/settings.json. With the claude adapter on too, a rule can load twice in
-# VS Code, and a hook merged by hand into .claude/settings.json fires twice in the CLI.
+# Also reads (`also_reads`, contract v1.1 f): .agents/skills natively, .claude/skills,
+# .claude/rules (VS Code) and hooks in .claude/settings.json (Copilot CLI). With the
+# claude adapter on too, a rule or skill can load twice, and a hook merged by hand
+# into .claude/settings.json fires twice in the CLI. `cps doctor` reports double-load.
 
 name = "copilot"
 display = "GitHub Copilot"
@@ -47,6 +48,7 @@ docs = [
   { url = "https://code.visualstudio.com/docs/copilot/customization/prompt-files", checked = "2026-11-27" },
   { url = "https://code.visualstudio.com/docs/agents/reference/mcp-configuration", checked = "2026-11-27" },
 ]
+also_reads = [".agents/skills", ".claude/skills", ".claude/rules", ".claude/settings.json"]
 unsupported = ["agents:model", "commands:global", "hooks:global", "mcp:global"]
 
 [[project]]

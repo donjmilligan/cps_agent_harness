@@ -32,7 +32,7 @@ def test_hooks_keep_claude_shape_and_matcher():
         {
             "matcher": "Bash",
             "hooks": [
-                {"type": "command", "command": "<REPO>/.agents/hooks/guard.py", "timeout": 10}
+                {"type": "command", "command": ".agents/hooks/guard.py", "timeout": 10}
             ],
         }
     ]

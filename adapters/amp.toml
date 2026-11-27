@@ -20,7 +20,7 @@
 #                 AGENTS.md. cps links AGENTS.md as-is, so add `@.agents/rules/*.md` to
 #                 .agents/AGENTS.md yourself if you want them; the contract's `globs`
 #                 key is the same one Amp reads.
-#   global:mcp    ~/.config/amp/settings.json is the user's main settings file.
+#   mcp:global    ~/.config/amp/settings.json is the user's main settings file.
 name    = "amp"
 display = "Amp"
 detect  = [".amp", ".config/amp", "bin:amp"]
@@ -37,7 +37,7 @@ unsupported = [
   "commands", "agents", "rules",
   "hooks:PreToolUse", "hooks:PostToolUse", "hooks:UserPromptSubmit", "hooks:SessionStart",
   "hooks:SessionEnd", "hooks:Stop", "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
-  "global:mcp",
+  "mcp:global",
 ]
 
 [[project]]

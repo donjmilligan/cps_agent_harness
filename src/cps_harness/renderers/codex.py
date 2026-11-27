@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -153,10 +154,11 @@ def _hooks(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         event = entry["event"]
         if event not in HOOK_EVENTS:
             continue  # listed under `unsupported` in adapters/codex.toml
-        handler: dict[str, Any] = {
-            "type": "command",
-            "command": f'"$(git rev-parse --show-toplevel)"/{hooks_dir}/{entry["command"]}',
-        }
+        if ctx.scope == "global":  # contract v1.1 (a): ~/.codex/hooks.json, absolute paths
+            command = shlex.quote(ctx.source_path(src.parent / entry["command"]))
+        else:
+            command = f'"$(git rev-parse --show-toplevel)"/{hooks_dir}/{entry["command"]}'
+        handler: dict[str, Any] = {"type": "command", "command": command}
         if "timeout" in entry:
             handler["timeout"] = entry["timeout"]
         group: dict[str, Any] = {}

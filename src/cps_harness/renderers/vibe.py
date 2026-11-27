@@ -142,7 +142,8 @@ def _hooks(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         kind, match = mapped
         if "matcher" in hook and hook["event"] in TOOL_EVENTS:
             match = _matcher(hook["matcher"])
-        command = shlex.quote(str(ctx.agents_dir / "hooks" / hook["command"]))
+        # Contract v1.1 (a): repo-relative in a project, absolute in a global render.
+        command = shlex.quote(ctx.source_path(ctx.agents_dir / "hooks" / hook["command"]))
         lines += ["", "[[hooks]]", f'name = "cps-{index}-{kind}"', f'type = "{kind}"']
         if match is not None:
             lines.append(f"match = {_str(match)}")

@@ -7,8 +7,9 @@ never make a symlinked file, and must not link skills per item (see goose.toml).
 from __future__ import annotations
 
 import json
+from pathlib import PurePosixPath
 
-from _helpers_cli import check_golden, contract_errors, entries, load, render_all
+from _helpers_cli import ROOT, check_golden, contract_errors, entries, load, render_all
 
 from cps_harness import frontmatter
 
@@ -35,11 +36,27 @@ def test_link_dir_only_for_whole_goose_only_folders():
     assert all("mode" not in e for _, e in links)
 
 
-def test_copies_mirror_install_sh_targets():
+def test_copies_land_in_goose_config_folders():
     copies = {e["source"]: e for _, e in entries(load(NAME)) if e["kind"] == "copy"}
-    assert copies[".agents/recipes"]["target"] == ".agents/recipes"
+    assert copies[".agents/recipes"]["target"] == ".config/goose/recipes"
     assert copies[".agents/checks"]["target"] == ".config/goose/checks"
     assert copies[".agents/recipes"]["mode"] == copies[".agents/checks"]["mode"] == "dir-per-item"
+
+
+def test_recipes_and_skills_are_siblings_in_every_scope():
+    """Skill-backed recipes read {{recipe_dir}}/../skills/<name>/SKILL.md, and
+    recipe_dir is the folder goose loaded the recipe from."""
+    by_source = {}
+    for scope, e in entries(load(NAME)):
+        by_source.setdefault(scope, {})[e["source"]] = e["target"]
+    recipes = PurePosixPath(by_source["global"][".agents/recipes"])
+    skills = PurePosixPath(by_source["global"][".agents/skills"])
+    assert recipes.parent == skills.parent and skills.name == "skills"
+    # Project: goose reads .agents/recipes in place, beside .agents/skills.
+    assert ".agents/recipes" not in by_source["project"]
+    assert ".agents/skills" not in by_source["project"]
+    recipe_text = (ROOT / ".agents" / "recipes" / "fan-out.yaml").read_text(encoding="utf-8")
+    assert "{{recipe_dir}}/../skills/fan-out/SKILL.md" in recipe_text
 
 
 def test_rendered_agents_drop_model_tier():

@@ -23,7 +23,7 @@ FIXTURE = REPO / "tests" / "fixtures" / "agents_tree"
 AGENTS = FIXTURE / ".agents"
 CHECKED = "2026-11-27"
 
-TOP_KEYS = {"name", "display", "detect", "docs", "unsupported", "project", "global"}
+TOP_KEYS = {"name", "display", "detect", "docs", "unsupported", "also_reads", "project", "global"}
 ENTRY_KEYS = {"kind", "source", "target", "renderer", "when", "mode"}
 KINDS = {"link-dir", "link-file", "render", "copy"}
 

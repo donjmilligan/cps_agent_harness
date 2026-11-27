@@ -1,4 +1,5 @@
-"""Regression tests for defects found while porting the vanta-lms client (from the goose harness).
+"""Regression tests for defects found while porting an earlier project's client
+(from the goose harness).
 
 Adapted: the unified client returns raw JSON dicts; "no response" is status 0.
 """

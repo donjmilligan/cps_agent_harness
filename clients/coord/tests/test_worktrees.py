@@ -42,7 +42,7 @@ def test_called_from_a_linked_worktree_still_targets_the_main_checkouts_wt_dir(r
 
 
 def test_refuses_a_target_that_resolves_inside_the_repo(repos: Repos):
-    """The vanta incident: worktrees nested inside the checkout. Here `proj.wt`
+    """The original incident: worktrees nested inside the checkout. Here `proj.wt`
     is a symlink pointing back into the repo, so only symlink resolution sees it."""
     nested = repos.work / "nested-worktrees"
     nested.mkdir()

@@ -157,8 +157,8 @@
       "assignees": [
         {
           "id": 1001,
-          "username": "Don Example",
-          "email": "don@example.com",
+          "username": "Robin Example",
+          "email": "robin@example.com",
           "color": "#7b68ee",
           "initials": "DE",
           "profilePicture": null
@@ -167,8 +167,8 @@
       "watchers": [
         {
           "id": 1001,
-          "username": "Don Example",
-          "email": "don@example.com",
+          "username": "Robin Example",
+          "email": "robin@example.com",
           "color": "#7b68ee",
           "initials": "DE",
           "profilePicture": null

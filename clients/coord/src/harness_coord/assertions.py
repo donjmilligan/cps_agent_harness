@@ -1,6 +1,6 @@
 """Reject Python tests that assert only that something did NOT happen.
 
-Ported from vanta-lms `scripts/verify_test_assertions.py`; the detection rule
+Ported from an earlier project's `scripts/verify_test_assertions.py`; the detection rule
 is unchanged.
 
 ## The bug this makes unreachable

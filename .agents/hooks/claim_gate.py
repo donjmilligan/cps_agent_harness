@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The claim gate: what other agents are already working on.
 
-Ported from the goose harness plugin (itself a port of vanta-lms's
+Ported from the goose harness plugin (itself a port of an earlier project's
 ``claim_gate.py``, made project-agnostic). ``session_start.py`` is the wired
 SessionStart hook and uses this module for its claim section; ``main`` still
 works on its own, answering in whichever protocol the payload asks for.

@@ -102,7 +102,7 @@ def test_whoami_json_shape(monkeypatch, capsys):
     monkeypatch.setenv("CLICKUP_TEAM_ID", "9000001")
     session = FakeSession(
         [
-            FakeResponse(200, {"user": {"id": 1001, "username": "Don Example"}}),
+            FakeResponse(200, {"user": {"id": 1001, "username": "Robin Example"}}),
             FakeResponse(200, {"teams": [{"id": "9000001", "name": "Example Workspace"}]}),
         ]
     )
@@ -112,5 +112,5 @@ def test_whoami_json_shape(monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out) == {
         "source": "clickup",
         "id": "1001",
-        "name": "Don Example",
+        "name": "Robin Example",
     }

@@ -10,8 +10,8 @@
       "comment_text": "Approved, ship it.",
       "user": {
         "id": 1001,
-        "username": "Don Example",
-        "email": "don@example.com",
+        "username": "Robin Example",
+        "email": "robin@example.com",
         "color": "#7b68ee",
         "initials": "DE",
         "profilePicture": null
@@ -27,10 +27,10 @@
       "id": "5001",
       "comment": [
         {
-          "text": "@Don Example can you approve the report numbers?"
+          "text": "@Robin Example can you approve the report numbers?"
         }
       ],
-      "comment_text": "@Don Example can you approve the report numbers?",
+      "comment_text": "@Robin Example can you approve the report numbers?",
       "user": {
         "id": 1002,
         "username": "Alice Example",

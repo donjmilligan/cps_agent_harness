@@ -342,7 +342,7 @@ def _router(routes: Mapping[tuple[str, str], Any]):
     return route
 
 
-ME = {"user": {"id": 1001, "username": "Don Example"}}
+ME = {"user": {"id": 1001, "username": "Robin Example"}}
 TEAMS = {"teams": [{"id": "9000001", "name": "Example Workspace", "members": []}]}
 
 
@@ -364,7 +364,7 @@ def test_inbox_end_to_end_is_read_only_and_uses_the_window(creds, tmp_path, caps
             "comments": [
                 {
                     "id": "1",
-                    "comment_text": "@Don Example please look",
+                    "comment_text": "@Robin Example please look",
                     "user": {"id": 1002, "username": "Alice Example"},
                     "date": "1793800000000",
                     "reply_count": "0",
@@ -410,7 +410,7 @@ def test_whoami_without_team_id_tells_which_to_set(monkeypatch, capsys):
     assert main(["whoami"], session=session) == EXIT_OK
 
     captured = capsys.readouterr()
-    assert "Don Example (id 1001)" in captured.out
+    assert "Robin Example (id 1001)" in captured.out
     assert "CLICKUP_TEAM_ID=9000001" in captured.err
 
 

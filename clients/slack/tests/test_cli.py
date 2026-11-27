@@ -22,7 +22,7 @@ def fake(monkeypatch) -> FakeSession:
                         "url": "https://example.slack.com/",
                         "team": "example",
                         "user": "don",
-                        "user_id": "U000DON",
+                        "user_id": "U000ROBIN",
                     }
                 )
             ],
@@ -31,9 +31,9 @@ def fake(monkeypatch) -> FakeSession:
                     {
                         "ok": True,
                         "user": {
-                            "id": "U000DON",
+                            "id": "U000ROBIN",
                             "name": "don",
-                            "profile": {"display_name": "Don Example"},
+                            "profile": {"display_name": "Robin Example"},
                         },
                     }
                 )
@@ -288,8 +288,8 @@ def test_whoami_json(fake, capsys):
 
     assert json.loads(capsys.readouterr().out) == {
         "source": "slack",
-        "id": "U000DON",
-        "name": "Don Example",
+        "id": "U000ROBIN",
+        "name": "Robin Example",
     }
 
 
@@ -400,7 +400,7 @@ def test_thread_verb_fetches_replies_and_prints_jsonl(monkeypatch, tmp_path, cap
         {
             "auth.test": [
                 FakeResponse(
-                    {"ok": True, "url": "https://example.slack.com/", "user_id": "U000DON"}
+                    {"ok": True, "url": "https://example.slack.com/", "user_id": "U000ROBIN"}
                 )
             ],
             "conversations.info": [
@@ -412,14 +412,14 @@ def test_thread_verb_fetches_replies_and_prints_jsonl(monkeypatch, tmp_path, cap
                         "ok": True,
                         "messages": [
                             {
-                                "user": "U000DON",
+                                "user": "U000ROBIN",
                                 "text": "parent",
                                 "ts": "1793718000.000100",
                                 "thread_ts": "1793718000.000100",
                             },
                             {
                                 "user": "U000BOB",
-                                "text": "<@U000DON> reply",
+                                "text": "<@U000ROBIN> reply",
                                 "ts": "1793797200.000100",
                                 "thread_ts": "1793718000.000100",
                             },
@@ -452,7 +452,7 @@ def test_channel_verb_resolves_a_name(monkeypatch, tmp_path, capsys):
         {
             "auth.test": [
                 FakeResponse(
-                    {"ok": True, "url": "https://example.slack.com/", "user_id": "U000DON"}
+                    {"ok": True, "url": "https://example.slack.com/", "user_id": "U000ROBIN"}
                 )
             ],
             "conversations.list": [
@@ -501,7 +501,7 @@ def test_channel_verb_unknown_name_exits_1(monkeypatch, tmp_path, capsys):
         {
             "auth.test": [
                 FakeResponse(
-                    {"ok": True, "url": "https://example.slack.com/", "user_id": "U000DON"}
+                    {"ok": True, "url": "https://example.slack.com/", "user_id": "U000ROBIN"}
                 )
             ],
             "conversations.list": [FakeResponse({"ok": True, "channels": []})],
@@ -555,7 +555,7 @@ def test_search_verb(monkeypatch, tmp_path, capsys):
         {
             "auth.test": [
                 FakeResponse(
-                    {"ok": True, "url": "https://example.slack.com/", "user_id": "U000DON"}
+                    {"ok": True, "url": "https://example.slack.com/", "user_id": "U000ROBIN"}
                 )
             ],
             "search.messages": [

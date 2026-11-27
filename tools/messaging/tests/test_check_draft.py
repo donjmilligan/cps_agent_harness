@@ -19,7 +19,7 @@ def thread(*overrides: dict[str, object]) -> list[Message]:
 
 
 BASE_THREAD = thread(
-    {"text": f"@Don can you review {PR_URL} today?", "is_mention": True},
+    {"text": f"@Robin can you review {PR_URL} today?", "is_mention": True},
     {"author": {"id": "UFAKEBOB", "name": "Bob Example"}, "text": "+1, cc @carol.example"},
 )
 

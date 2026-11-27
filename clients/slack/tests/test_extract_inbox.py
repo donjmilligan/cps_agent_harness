@@ -75,7 +75,7 @@ def fixture_routes() -> dict[str, list[Any]]:
             _by_param(
                 "user",
                 {
-                    "U000DON": "users.info/U000DON.json",
+                    "U000ROBIN": "users.info/U000ROBIN.json",
                     "U000ALICE": "users.info/U000ALICE.json",
                     "U000BOB": "users.info/U000BOB.json",
                 },
@@ -119,7 +119,7 @@ def test_search_queries_use_my_id_and_padded_after_dates(tmp_path):
 
     queries = [c["params"]["query"] for c in session.calls_to("search.messages")]
     # oldest 2026-11-03T18:00Z: mentions padded back 2 days; my-messages 7d lookback + 1 day.
-    assert queries == ["<@U000DON> after:2026-11-01", "from:<@U000DON> after:2026-10-26"]
+    assert queries == ["<@U000ROBIN> after:2026-11-01", "from:<@U000ROBIN> after:2026-10-26"]
     assert {c["params"]["sort"] for c in session.calls_to("search.messages")} == {"timestamp"}
 
 
@@ -143,12 +143,12 @@ def test_resolves_every_referenced_user_once(tmp_path):
     out, session = run_inbox(tmp_path)
 
     users = [c["params"]["user"] for c in session.calls_to("users.info")]
-    assert sorted(users) == ["U000ALICE", "U000BOB", "U000DON"]
+    assert sorted(users) == ["U000ALICE", "U000BOB", "U000ROBIN"]
     assert len(users) == len(set(users))
     assert sorted(p.name for p in (out / "users.info").iterdir()) == [
         "U000ALICE.json",
         "U000BOB.json",
-        "U000DON.json",
+        "U000ROBIN.json",
     ]
 
 

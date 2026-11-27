@@ -117,7 +117,7 @@ def test_contract_violations_are_rejected(base, path, value):
 
 
 def test_whoami_shape():
-    assert valid(WHOAMI, {"source": "slack", "id": "U0TEST", "name": "Don"})
-    assert not valid(WHOAMI, {"source": "slack", "id": "U0TEST", "name": "Don", "x": 1})
+    assert valid(WHOAMI, {"source": "slack", "id": "U0TEST", "name": "Robin"})
+    assert not valid(WHOAMI, {"source": "slack", "id": "U0TEST", "name": "Robin", "x": 1})
     assert not valid(WHOAMI, {"source": "slack", "id": "U0TEST"})
-    assert not valid(WHOAMI, {"source": "teams", "id": "U0TEST", "name": "Don"})
+    assert not valid(WHOAMI, {"source": "teams", "id": "U0TEST", "name": "Robin"})

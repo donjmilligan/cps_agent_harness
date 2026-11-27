@@ -41,7 +41,7 @@ def slack_message(**over: Any) -> dict[str, Any]:
         "container": {"kind": "channel", "id": "C0TEST", "name": "general"},
         "author": {"id": "U0TEST", "name": "Alex Example"},
         "ts": "2026-11-04T14:03:22Z",
-        "text": "@Don can you review?",
+        "text": "@Robin can you review?",
         "permalink": "https://example.slack.com/archives/C0TEST/p1730729002000100",
         "is_mention": True,
         "is_dm": False,

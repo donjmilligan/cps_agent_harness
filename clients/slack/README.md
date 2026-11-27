@@ -218,7 +218,7 @@ unrestricted: the bot can read any channel it is a member of.
 `find_claims` reads the fan-out claim convention:
 
 ```
-_CLAIM (owner's session, fan-out fo-ggjl, agent 2/7): `harness-slack`_ — new Slack MCP.
+_CLAIM (owner's session, fan-out fo-test, agent 2/7): `harness-slack`_ — new Slack MCP.
     └ _COMPLETION: `harness-slack`_ — feature/harness-slack @ <sha>, evidence.
 ```
 

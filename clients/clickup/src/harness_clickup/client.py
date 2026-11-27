@@ -416,7 +416,7 @@ class ClickUpClient:
         return self._request("PUT", f"{API_V2}/task/{_seg(task_id)}", json_body={"status": status})
 
     # ---------------------------------------------- list/task reads and writes
-    # Ported from the goose harness client (vendored from vanta-lms). These
+    # Ported from the goose harness client (vendored from an earlier project). These
     # back the MCP server's tools; every one returns the API's JSON verbatim.
 
     def get_list(self, list_id: str) -> dict[str, Any]:

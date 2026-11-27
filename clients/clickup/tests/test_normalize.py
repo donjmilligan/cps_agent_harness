@@ -50,7 +50,7 @@ def test_comment_with_tag_mention_awaiting_my_reply(by_id):
         "container": {"kind": "task", "id": "ghi789", "name": "Update onboarding docs"},
         "author": {"id": "1002", "name": "Alice Example"},
         "ts": "2026-11-04T12:15:00Z",
-        "text": "@Don Example the onboarding checklist needs your sign-off.",
+        "text": "@Robin Example the onboarding checklist needs your sign-off.",
         "permalink": "https://app.clickup.com/t/ghi789?comment=5201",
         "is_mention": True,
         "is_dm": False,
@@ -69,12 +69,12 @@ def test_threaded_reply_shares_the_task_thread(by_id):
 
 def test_text_mention_that_i_already_answered(by_id):
     mention = by_id["5001"]
-    assert mention["text"] == "@Don Example can you approve the report numbers?"
+    assert mention["text"] == "@Robin Example can you approve the report numbers?"
     assert mention["is_mention"] is True  # plain-text @name, no tag item
     assert mention["awaiting_reply"] is False  # my 5002 came after it
 
     mine = by_id["5002"]
-    assert mine["author"] == {"id": "1001", "name": "Don Example"}
+    assert mine["author"] == {"id": "1001", "name": "Robin Example"}
     assert (mine["is_mention"], mine["awaiting_reply"]) == (False, False)
     assert mine["ts"] == "2026-11-04T10:00:00Z"
 
@@ -105,7 +105,7 @@ def test_orphan_task_falls_back_to_task_id_and_renders_bare_tag(by_id):
     m = by_id["5401"]
     assert m["container"] == {"kind": "task", "id": "zzz999", "name": "zzz999"}
     # The tag item carries only a user id; the name comes from teams.json.
-    assert m["text"] == "Heads up @Don Example, this one is yours."
+    assert m["text"] == "Heads up @Robin Example, this one is yours."
     assert (m["is_mention"], m["awaiting_reply"]) == (True, True)
 
 
@@ -123,8 +123,8 @@ def test_chat_mention_via_tagged_users_answered_in_thread(by_id):
         "container": {"kind": "chat", "id": "ch-general", "name": "general"},
         "author": {"id": "1002", "name": "Alice Example"},
         "ts": "2026-11-04T13:00:00Z",
-        # Content says only "@Don" -- the mention comes from tagged_users.
-        "text": "@Don can you review the release notes?",
+        # Content says only "@Robin" -- the mention comes from tagged_users.
+        "text": "@Robin can you review the release notes?",
         "permalink": "https://app.clickup.com/9000001/chat/r/ch-general",
         "is_mention": True,
         "is_dm": False,
@@ -168,7 +168,7 @@ def test_my_reply_ends_awaiting(raw_copy):
                 {
                     "id": "5203",
                     "comment_text": "Signed off.",
-                    "user": {"id": 1001, "username": "Don Example"},
+                    "user": {"id": 1001, "username": "Robin Example"},
                     "date": "1793796000000",  # 2026-11-04T12:40:00Z
                 }
             ]
@@ -182,12 +182,12 @@ def test_my_reply_ends_awaiting(raw_copy):
 def test_mentioning_myself_is_not_a_mention(raw_copy):
     page = raw_copy / "comments" / "def456" / "page-000.json"
     data = json.loads(page.read_text(encoding="utf-8"))
-    data["comments"][0]["comment"] = [{"text": "@Don Example note to self"}]
+    data["comments"][0]["comment"] = [{"text": "@Robin Example note to self"}]
     _write(page, data)
 
     by_id = {m.id: m for m in normalize_raw_dir(raw_copy).messages}
 
-    assert by_id["5002"].text == "@Don Example note to self"
+    assert by_id["5002"].text == "@Robin Example note to self"
     assert (by_id["5002"].is_mention, by_id["5002"].awaiting_reply) == (False, False)
 
 
@@ -202,7 +202,7 @@ def test_task_snapshot_is_emitted_whole(raw_copy):
 def test_without_tagged_users_a_bare_first_name_is_not_a_mention(raw_copy):
     (raw_copy / "chat" / "tagged_users" / "m-100.json").unlink()
     by_id = {m.id: m for m in normalize_raw_dir(raw_copy).messages}
-    # "@Don" alone is not my full name; without tagged_users it cannot be trusted.
+    # "@Robin" alone is not my full name; without tagged_users it cannot be trusted.
     assert "m-100" not in by_id
     assert "m-200" in by_id
 

@@ -20,7 +20,7 @@ cited here.
   backed by a skill reads `{{recipe_dir}}/../skills/<name>/SKILL.md` and adds
   only goose mechanics. `tests/workflows/test_recipes.py` fails if it stops
   pointing at its skill or grows past half the skill's length.
-- **Personal and project names were generalised.** "Don" became "the human";
+- **Personal and project names were generalised.** The owner's name became "the human";
   `bin/<cli>` became the CLI name (`slack`, `clickup`, `check-draft`,
   `inbox-rank`), which slice 7 provides; `.claude/<kind>/<name>` paths became
   "the `<name>` skill / agent / rule".

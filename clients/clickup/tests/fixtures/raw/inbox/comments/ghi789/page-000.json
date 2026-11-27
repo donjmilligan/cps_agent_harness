@@ -7,15 +7,15 @@
           "type": "tag",
           "user": {
             "id": 1001,
-            "username": "Don Example"
+            "username": "Robin Example"
           },
-          "text": "@Don Example"
+          "text": "@Robin Example"
         },
         {
           "text": " the onboarding checklist needs your sign-off."
         }
       ],
-      "comment_text": "@Don Example the onboarding checklist needs your sign-off.",
+      "comment_text": "@Robin Example the onboarding checklist needs your sign-off.",
       "user": {
         "id": 1002,
         "username": "Alice Example",

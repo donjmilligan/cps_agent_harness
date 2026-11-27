@@ -4,7 +4,7 @@
     {
       "type": "message",
       "user": "U000ALICE",
-      "text": "<@U000DON> can you confirm the on-call schedule? Q&amp;A is in <#C000GENERAL|general> at 3",
+      "text": "<@U000ROBIN> can you confirm the on-call schedule? Q&amp;A is in <#C000GENERAL|general> at 3",
       "ts": "1793793600.000100"
     }
   ],

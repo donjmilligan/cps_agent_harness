@@ -24,7 +24,7 @@ The CLI prints the same `{"ok": false, ...}` object and exits 1.
 | `worktree_list(repo=".")` | Returns `count` and `worktrees`. Each worktree has `path`, `head`, `branch`, `detached`, `bare`, `locked` and `prunable`. |
 | `gen_hash(length=4)` | Returns a lowercase alphanumeric id built with `secrets`, for example the `{hash}` in a decision-record filename. Never invent one. |
 | `changed_paths(base="origin/main", repo=".")` | Returns `committed` (files changed between merge-base(base, HEAD) and HEAD), `uncommitted` (staged, unstaged and untracked files), and `paths` (the sorted union of both). |
-| `verify_assertions(paths, repo=".")` | Ported from vanta-lms `scripts/verify_test_assertions.py`. Relative `paths` resolve against `repo`, not the server's working directory, so pass the same worktree you gave `changed_paths` and its repo-relative paths work as they are. Absolute paths are used as given. It flags a test that asserts a spy collector is empty when nothing else in the test proves the code ran (see below). It returns `clean`, `files_scanned` (the positive control), `findings`, `parse_errors` and `missing`. |
+| `verify_assertions(paths, repo=".")` | Ported from an earlier project's `scripts/verify_test_assertions.py`. Relative `paths` resolve against `repo`, not the server's working directory, so pass the same worktree you gave `changed_paths` and its repo-relative paths work as they are. Absolute paths are used as given. It flags a test that asserts a spy collector is empty when nothing else in the test proves the code ran (see below). It returns `clean`, `files_scanned` (the positive control), `findings`, `parse_errors` and `missing`. |
 
 ### What `verify_assertions` flags, and why so little
 

@@ -31,7 +31,7 @@ Wave 1 is done: all eight slices merged with `--no-ff` into
 | # | Slice | Depends on | Status |
 |---|---|---|---|
 | 9 | Integration + dogfood (`integration/wave-1`) | 1–8 | done (local branch, not merged to `main`); contract v1.1 |
-| 10 | Remove `imports/` (`chore/remove-imports`) | 5–7, 9 | done (local branch, not merged to `main`) |
+| 10 | Remove `imports/` (`chore/remove-imports`) | 5–7, 9 | done, merged to `main` |
 | 11+ | Top features from FINDINGS (asks owner first) | 8 | waiting |
 
 ## Slice 9 notes (integration)

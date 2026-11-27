@@ -7,10 +7,10 @@ from harness_slack import claims
 NOW = 1_700_000_000.0
 
 CLAIM_SLACK = (
-    "_CLAIM (Don's session, fan-out fo-ggjl, agent 2/7): `harness-slack`_ — new Slack MCP."
+    "_CLAIM (Robin's session, fan-out fo-test, agent 2/7): `harness-slack`_ — new Slack MCP."
 )
 CLAIM_CLICKUP = (
-    "_CLAIM (Don's session, fan-out fo-ggjl, agent 1/7): `harness-clickup`_ — ClickUp MCP."
+    "_CLAIM (Robin's session, fan-out fo-test, agent 1/7): `harness-clickup`_ — ClickUp MCP."
 )
 DONE_SLACK = "_COMPLETION: `harness-slack`_ — feature/harness-slack @ abc1234, 40 passed."
 DONE_CLICKUP = "_COMPLETION: `harness-clickup`_ — feature/harness-clickup @ def5678."
@@ -61,7 +61,7 @@ def test_completion_without_id_in_thread_closes() -> None:
 
 
 def test_claims_posted_as_replies_pair_within_their_thread() -> None:
-    header = msg("1699990000.0", "fan-out fo-ggjl batch header", reply_count=3)
+    header = msg("1699990000.0", "fan-out fo-test batch header", reply_count=3)
     result = _find(
         [[header]],
         {

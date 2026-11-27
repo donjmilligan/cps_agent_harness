@@ -1,5 +1,5 @@
-"""Tests for the assertion scanner, ported from vanta-lms
-`ai_service/tests/gate/test_verify_test_assertions.py`.
+"""Tests for the assertion scanner, ported from an earlier project's
+test suite for the same scanner.
 
 Assertions here name the **specific line and test flagged**, never merely that
 the finding count is non-zero: a checker for vacuous assertions whose own

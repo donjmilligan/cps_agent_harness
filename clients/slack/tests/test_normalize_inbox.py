@@ -73,13 +73,13 @@ def test_dm_where_i_replied_last_is_not_awaiting(by_id):
     assert bob.container.name == "alice, bob, don"
     assert bob.is_dm is True
     assert bob.awaiting_reply is False
-    assert mine.author.id == "U000DON"
+    assert mine.author.id == "U000ROBIN"
     assert mine.awaiting_reply is False
 
 
 def test_my_own_dm_message_is_never_awaiting(by_id):
     mine = by_id["D000ALICE:1793783100.000100"]
-    assert mine.author.name == "Don Example"
+    assert mine.author.name == "Robin Example"
     assert mine.is_dm is True
     assert mine.awaiting_reply is False
 
@@ -91,7 +91,9 @@ def test_channel_mention_awaiting_reply(by_id):
     assert msg.is_mention is True
     assert msg.is_dm is False
     assert msg.awaiting_reply is True
-    assert msg.text == "@Don Example can you confirm the on-call schedule? Q&A is in #general at 3"
+    assert msg.text == (
+        "@Robin Example can you confirm the on-call schedule? Q&A is in #general at 3"
+    )
     assert msg.permalink == "https://example.slack.com/archives/C000GENERAL/p1793793600000100"
 
 
@@ -166,14 +168,14 @@ def test_a_later_reply_from_me_clears_awaiting(inbox_fixture, tmp_path):
     page = raw / "conversations.history" / "D000ALICE" / "page-001.json"
     body = json.loads(page.read_text())
     body["messages"].insert(
-        0, {"type": "message", "user": "U000DON", "text": "Done.", "ts": "1793790000.000200"}
+        0, {"type": "message", "user": "U000ROBIN", "text": "Done.", "ts": "1793790000.000200"}
     )
     page.write_text(json.dumps(body))
 
     by_id = {m.id: m for m in normalize_dir(raw)}
 
     assert by_id["D000ALICE:1793786400.000100"].awaiting_reply is False
-    assert by_id["D000ALICE:1793790000.000200"].author.id == "U000DON"
+    assert by_id["D000ALICE:1793790000.000200"].author.id == "U000ROBIN"
 
 
 def test_window_comes_from_the_manifest(inbox_fixture, tmp_path):
@@ -202,14 +204,14 @@ def test_search_only_reply_gets_thread_id_from_its_permalink(tmp_path):
     raw = tmp_path / "raw"
     (raw / "search.messages" / "query").mkdir(parents=True)
     (raw / "whoami.json").write_text(
-        json.dumps({"ok": True, "url": "https://example.slack.com/", "user_id": "U000DON"})
+        json.dumps({"ok": True, "url": "https://example.slack.com/", "user_id": "U000ROBIN"})
     )
     match = {
         "channel": {"id": "C000GENERAL", "name": "general", "is_mpim": False},
         "user": "U000ALICE",
         "username": "alice",
         "ts": "1793793700.000100",
-        "text": "<@U000DON|don> ping",
+        "text": "<@U000ROBIN|don> ping",
         "permalink": "https://example.slack.com/archives/C000GENERAL/p1793793700000100"
         "?thread_ts=1793793600.000100&cid=C000GENERAL",
     }

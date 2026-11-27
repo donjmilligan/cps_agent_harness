@@ -20,7 +20,7 @@
       "id": "m-100",
       "type": "message",
       "user_id": "1002",
-      "content": "@Don can you review the release notes?",
+      "content": "@Robin can you review the release notes?",
       "date": 1793797200000,
       "parent_channel": "ch-general",
       "resolved": false,

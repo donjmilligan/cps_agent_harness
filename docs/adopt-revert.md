@@ -208,4 +208,4 @@ uses neither is byte for byte what it was before.
   manifest is input, and an id like `../../x` must never become a path.
 - `created` records that cps created the ignore file, so revert may delete it.
 
-The proposal for the contract: `docs/contract-changes/adopt-revert.md`.
+The contract wording is in `docs/adapter-contract.md` (v1.3).

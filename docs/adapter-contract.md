@@ -1,8 +1,9 @@
 # Adapter contract
 
-**Version 1.2** (2026-11-27). v1 was frozen at bootstrap and every wave-1 slice
-built against it; v1.1 is the integration revision of wave 1, and v1.2 that of
-wave 3 (see the [changelog](#changelog)). To change the contract, report the need to the
+**Version 1.3** (2026-11-27). v1 was frozen at bootstrap and every wave-1 slice
+built against it; v1.1 is the integration revision of wave 1, v1.2 that of
+wave 3, and v1.3 adds adopt, revert and the ignore block (see the
+[changelog](#changelog)). To change the contract, report the need to the
 orchestrator. Don't edit it in a slice branch.
 
 ## 1. `.agents/` is the only source of truth
@@ -293,6 +294,16 @@ Targets (v1.1):
   the manifest is reported as **foreign** and left untouched, exactly like a
   link target. (It is adopted quietly only if it already holds the bytes cps
   would write.)
+  A foreign path becomes cps's only through **`cps adopt <path>`** (v1.3),
+  never silently.
+
+  - A path is moved into a backup, and the next sync writes cps's version.
+  - For a merge target, adopt turns each **collision** (or the one named as
+    `<path>#<key>.<name>`) into an owned sub-entry recorded with the user's
+    value hash, so the next sync replaces it. The whole file is copied to the
+    backup first. Adopt refuses an entry that the next sync couldn't replace,
+    such as a TOML inline table.
+  - Adopt prints what it will replace and honours `--dry-run`.
 
 Sources (v1.1): `source = ".agents"`, the whole folder, is allowed for a
 renderer that reads several parts of it at once (`.gemini/settings.json`,
@@ -388,6 +399,22 @@ a digest of `owned`, not of the file. A value's hash is of its canonical JSON
 (sorted keys, no whitespace), so reformatting doesn't count as an edit.
 `owned` is absent from every other kind.
 
+**Backups and `adopted`** (v1.3). `cps adopt` keeps the user's version under
+`$XDG_STATE_HOME/cps/backups/<id>/` (default `~/.local/state/cps/backups/`),
+for both scopes, never under `.agents/`. The manifest records each adoption
+in a top-level list:
+
+`"adopted": [{"target", "backup": "<16 hex digits>", "kind": "file|link|dir|merge", "sha256", "names"?}]`
+
+- `names` (merge only) maps a key spec to the adopted sub-entry names.
+- `backup` is an opaque id, validated on load. A committed manifest never
+  holds an absolute path.
+
+**`ignore`** (v1.3). When cps keeps an ignore block (§4, "Committed output"),
+the manifest records `"ignore": {"mode": "gitignore" | "exclude", "created": <bool>}`.
+
+Both keys are omitted when empty.
+
 `cps doctor` reports:
 
 - **stale**: the source's sha has changed since the last write;
@@ -418,6 +445,46 @@ A fresh clone then works in every runtime without cps installed, and
 (**stale**), or a generated file edited by hand (**edited**). Global installs
 are never committed; their manifest lives in `~/.local/state/cps/`.
 
+#### Ignored output (v1.3, opt-in)
+
+`<repo>/.cps.toml`, a repo-root file beside `<repo>/.cps-lint.toml`, may set
+`ignore = "none" | "gitignore" | "exclude"`. The default is `none`: output is
+committed, as above.
+
+- With `gitignore`, every project sync keeps a block between
+  `# >>> cps managed` and `# <<< cps managed` in `<repo>/.gitignore`.
+- With `exclude`, it keeps the same block in the git common dir's
+  `info/exclude`.
+
+The block lists, as anchored and escaped patterns:
+
+- every non-merge path in the manifest;
+- the manifest itself.
+
+Lines outside the markers are never changed, and a marker without its
+partner is an error. Switching to `none` removes the block. `cps doctor`
+reports a block that doesn't match the manifest as **stale**. The engine
+reads `<repo>/.cps.toml` and nothing else outside `.agents/`. Unknown keys in it
+are errors.
+
+#### Revert (v1.3)
+
+`cps revert [REPO]` and `cps revert --global` remove every manifest path, and
+every owned merge sub-entry, that is unchanged.
+
+- Each one that is **edited** is kept and stays in the manifest.
+- Adopted backups are restored: a path is moved back; a merge sub-entry gets
+  the user's value, and for TOML their text, back in place.
+- The empty folders cps created are removed.
+- In a repo, the ignore block is removed, and so is the ignore file if cps
+  created it and it is now empty.
+- `.agents/` and the user's keys in merge targets are never touched.
+
+A sync that prunes an adopted path, and `cps uninstall`, restore its backup
+the same way. If a backup is missing, cps's version stays in place and stops
+being managed. The path is never left empty. Revert exits 1 when anything was
+kept.
+
 ## 5. Naming and layout in this repo
 
 - Python package `cps_harness` under `src/`. CLI entry point `cps`, from
@@ -428,6 +495,19 @@ are never committed; their manifest lives in `~/.local/state/cps/`.
   `tests/fixtures/agents_tree/` (shipped at bootstrap).
 
 ## Changelog
+
+### v1.3 (2026-11-27, adopt, revert and the ignore block)
+
+Folded from the adopt/revert proposal; the orchestrator accepted all five of its
+decisions:
+
+- Backups live in `$XDG_STATE_HOME/cps/backups/`, never under the committed
+  `.agents/`; the manifest records only an opaque 16-hex id.
+- The ignore setting lives in `<repo>/.cps.toml`, the only file outside
+  `.agents/` the engine reads; the default stays `none`, so output is committed.
+- The manifest itself is listed in the ignore block.
+- Merge targets are never ignored: they are the user's files.
+- `cps revert` exits 1 when anything was kept (`cps uninstall` still exits 0).
 
 ### v1.2 (2026-11-27, integration of wave 3)
 

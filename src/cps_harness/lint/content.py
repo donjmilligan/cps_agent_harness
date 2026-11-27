@@ -254,7 +254,12 @@ def check_skill_links(agents_dir: Path) -> list[Finding]:
                         "scripts",
                     ):
                         continue
-                    if (skill_dir / link).exists() or (md.parent / link).exists():
+                    # A skill may cite its own files or a script the repo ships at its
+                    # root (scripts/revert_to_base.py); stale means neither resolves.
+                    if any(
+                        (base / link).exists()
+                        for base in (skill_dir, md.parent, agents_dir.parent)
+                    ):
                         continue
                     out.append(
                         Finding(

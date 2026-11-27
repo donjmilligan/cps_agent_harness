@@ -1,6 +1,6 @@
 ---
 name: spec-reviewer
-description: Review stage 1 for any built diff - does it do exactly what was asked, nothing missing or extra? Maps each quoted requirement to file:line. Read-only. SPEC_OK or SPEC_GAPS. Quality comes after, in code-reviewer.
+description: Use for any built diff as review stage 1 - does it do exactly what was asked, nothing missing or extra? Maps each quoted requirement to file:line. Read-only. SPEC_OK or SPEC_GAPS. Quality comes after, in code-reviewer.
 tools: [Read, Grep, Glob, Bash]
 ---
 

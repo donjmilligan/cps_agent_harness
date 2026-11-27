@@ -47,6 +47,16 @@ def test_existing_links_pass(tree):
     assert found == [], found
 
 
+def test_repo_root_script_is_a_valid_link_and_missing_one_is_not(tree):
+    body = "Run scripts/revert.py on the branch.\n"
+    agents = tree({"skills/s/SKILL.md": skill("s", CUE, body)})
+    missing = of(run(agents), "skill-link")
+    assert [f.path for f in missing] == [".agents/skills/s/SKILL.md"]  # control: red without it
+    (agents.parent / "scripts").mkdir()
+    (agents.parent / "scripts" / "revert.py").write_text("print('ok')\n", encoding="utf-8")
+    assert of(run(agents), "skill-link") == []  # absence-ok: same tree was red just above
+
+
 @pytest.mark.parametrize(
     "line",
     [

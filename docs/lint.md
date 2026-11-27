@@ -28,17 +28,17 @@ The check id is the finding's `category`, and it is what a suppression names.
 
 | Check | Severity | Fires when |
 |---|---|---|
-| `frontmatter` | error | A file breaks a contract §1 rule. An agent, skill or check has no `name`, a `name` that isn't kebab-case, or a `name` that differs from its file stem or folder. A skill folder has no `SKILL.md`, or a skill `name` is over 64 characters. An agent's `model` isn't a tier, or its `tools` isn't a list. A rule's `globs` isn't a list, or its `always` isn't a bool. `argument-hint` or `severity-default` isn't a string. There is no frontmatter or it doesn't parse, or `AGENTS.md` has frontmatter. |
+| `frontmatter` | error | A file breaks a contract §1 rule. An agent, skill or check has no `name`, a `name` that isn't kebab-case, or a `name` that differs from its file stem or folder. A skill folder has no `<skill>/SKILL.md`, or a skill `name` is over 64 characters. An agent's `model` isn't a tier, or its `tools` isn't a list. A rule's `globs` isn't a list, or its `always` isn't a bool. `argument-hint` or `severity-default` isn't a string. There is no frontmatter or it doesn't parse, or `AGENTS.md` has frontmatter. |
 | `description-missing` | error | `description` is absent, empty or not a string. This covers agents, skills, commands, rules and checks. |
 | `description-length` | error | `description` is over 1024 characters. |
 | `description-cue` | warn | An agent or skill `description` has no routing cue (see below). Commands, rules and checks are picked by name or glob, so they don't need one. |
 | `description-collision` | error ≥ 0.75, warn ≥ 0.5 | Two agent descriptions, or two skill descriptions, are too similar by TF-IDF cosine. Agents are compared only with agents, and skills only with skills. |
-| `skill-link` | error | A skill's Markdown names a `references/…` or `scripts/…` path that doesn't exist in the skill folder. |
+| `skill-link` | error | A skill's Markdown names a `<skill>/references/<file>` or `<skill>/scripts/<file>` path that resolves neither inside the skill folder nor from the repo root (a repo-level `scripts/<tool>` is a valid link). |
 | `model-pin` | error | A dated vendor model ID appears in any text file under `.agents/`. |
 | `codex-size` | error | `.agents/AGENTS.md`, which Codex loads as `AGENTS.md`, is over 32 KiB. |
 
 **Routing cue.** A description has a routing cue when it contains one of the
-following (case-insensitive; `ROUTING_CUE` in `lint/content.py`):
+following (case-insensitive; `ROUTING_CUE` in `src/cps_harness/lint/content.py`):
 
 - a pick verb, optionally followed by "this", "it", "me", "this agent" or
   "this skill", and then a condition word:
@@ -56,7 +56,7 @@ Examples that pass are "Use when a PRD exists", "Trigger before drafting" and
 description tokens. Tokens are lower-cased, stop words are removed, light
 suffixes are stripped, and a few clipped forms are folded (`docs` becomes
 `document`). Weights are TF × `log(1 + n / (1 + df))`, and items are compared
-by plain cosine. This follows agent-skills `scripts/run-evals.js`, which the
+by plain cosine. This follows agent-skills' scripts/run-evals.js, which the
 thresholds came from. Those thresholds were measured on that repo's 26
 skills, not on our agents or skills; see the comments on `COLLISION_ERROR`
 and `COLLISION_WARN`.
@@ -65,7 +65,7 @@ and `COLLISION_WARN`.
 
 - a path preceded by `/` or `.`, such as a URL or `../scripts/x`;
 - a path holding `<`, `>`, `{`, `}`, `*` or `$`, which is a placeholder;
-- the bare folders `scripts/` and `references/`.
+- the bare folders `<skill>/scripts/` and `<skill>/references/`.
 
 A path resolves against the skill folder, then against the folder of the
 Markdown file that names it.
@@ -88,10 +88,10 @@ and neither is `.agents/.cps-manifest.json`.
 | Check | Severity | Fires when |
 |---|---|---|
 | `mcp-unpinned` | error | A server in `.agents/mcp.json` is launched by a package runner with a floating spec. |
-| `mcp-json` | error | `mcp.json` doesn't parse, isn't `{"mcpServers": {...}}`, or has non-string `args`. |
-| `hook-broad-scope` | warn | A `PreToolUse` or `PostToolUse` entry in `hooks.json` has no `matcher`, or a match-all one (`""`, `*`, `.*`, `.+`, `^.*$`). Any `UserPromptSubmit` entry also fires: Claude Code takes no matcher for that event, so it sees every prompt. |
-| `hooks-json` | error | `hooks.json` doesn't parse or isn't `{"hooks": [...]}`. |
-| `vendored-skill` | error | A skill with the `source.json` marker is incomplete (see below). |
+| `mcp-json` | error | `.agents/mcp.json` doesn't parse, isn't `{"mcpServers": {...}}`, or has non-string `args`. |
+| `hook-broad-scope` | warn | A `PreToolUse` or `PostToolUse` entry in `.agents/hooks/hooks.json` has no `matcher`, or a match-all one (`""`, `*`, `.*`, `".+"`, `^.*$`). Any `UserPromptSubmit` entry also fires: Claude Code takes no matcher for that event, so it sees every prompt. |
+| `hooks-json` | error | `.agents/hooks/hooks.json` doesn't parse or isn't `{"hooks": [...]}`. |
+| `vendored-skill` | error | A skill with the `<skill>/source.json` marker is incomplete (see below). |
 
 **Runners checked.** These commands count as package runners:
 
@@ -115,9 +115,9 @@ the spec is `--from`, or the first positional argument, plus every `--with`.
 
 `uv run --project <dir>` runs local code and isn't a runner.
 
-### The vendored-skill marker: `source.json`
+### The vendored-skill marker: `<skill>/source.json`
 
-A skill folder under `.agents/skills/<name>/` that contains `source.json`
+A skill folder under `.agents/skills/<name>/` that contains `<skill>/source.json`
 declares that the skill is third-party content copied in. The lint then
 requires all of these:
 
@@ -135,20 +135,20 @@ requires all of these:
 - `commit` is the full 40-hex sha that was reviewed. It is never a branch,
   a tag or a short sha.
 - `license` is the upstream SPDX id, and it must not be empty.
-- A license file sits beside `source.json`. Any of these names counts,
-  ignoring case: `LICENSE`, `LICENSE.md`, `LICENSE.txt`, `LICENCE`,
-  `LICENCE.md`, `LICENCE.txt`, `COPYING`.
+- A license file sits beside `<skill>/source.json`. Any of these names counts,
+  ignoring case: LICENSE, LICENSE.md, LICENSE.txt, LICENCE,
+  LICENCE.md, LICENCE.txt, COPYING.
 - `path`, `include` and other keys are optional and aren't checked.
 
-The shape is claude-code-templates' `source.json`
+The shape is claude-code-templates' `<skill>/source.json`
 (`cli-tool/src/external-skill.js:1-60`), cited in docs/FINDINGS.md §6. A
 skill without the marker is treated as our own. The lint can't detect a copied
-skill whose `source.json` was left out, so add one whenever you import.
+skill whose `<skill>/source.json` was left out, so add one whenever you import.
 Before you copy, check the license table in docs/FINDINGS.md.
 
-## Suppressions: `.cps-lint.toml`
+## Suppressions: `<repo>/.cps-lint.toml`
 
-When a finding is intended, suppress it in `.cps-lint.toml` at the repo root,
+When a finding is intended, suppress it in `<repo>/.cps-lint.toml` at the repo root,
 beside `.agents/`:
 
 ```toml
@@ -174,13 +174,13 @@ The file lives outside `.agents/` for two reasons:
 
 - **Routing prompts.** FINDINGS #2 lists a further check: positive routing
   prompts must rank their item in the top 3, and negative prompts must not
-  rank it first. `tfidf.py` already has the scoring for it. It still needs a
-  prompt file format (FINDINGS suggests `.agents/evals/routing.yaml`), which
+  rank it first. `src/cps_harness/lint/tfidf.py` already has the scoring for it. It still needs a
+  prompt file format (FINDINGS suggests a routing file under `.agents/evals/<name>`), which
   isn't in the contract §1 layout, and content for it. It needs a contract
   change and content before it can run.
 - **Other runners.** `docker run image:latest` and `pipx run` aren't checked.
   Neither are package invocations inside skill or command Markdown, which run
   agent-invoked and behind permissions (the same scope that
   claude-plugins-community's scanner chose).
-- **`assets/` links.** Links to a skill's `assets/` folder aren't checked.
-  Only `references/` and `scripts/` are, as FINDINGS #2 scoped it.
+- **`<skill>/assets/` links.** Links to a skill's `<skill>/assets/` folder aren't checked.
+  Only `<skill>/references/` and `<skill>/scripts/` are, as FINDINGS #2 scoped it.

@@ -30,9 +30,38 @@ Wave 1 is done: all eight slices merged with `--no-ff` into
 
 | # | Slice | Depends on | Status |
 |---|---|---|---|
-| 9 | Integration + dogfood (`integration/wave-1`) | 1–8 | done (local branch, not merged to `main`); contract v1.1 |
+| 9 | Integration + dogfood (`integration/wave-1`) | 1–8 | done, merged to `main`; contract v1.1 |
 | 10 | Remove `imports/` (`chore/remove-imports`) | 5–7, 9 | done, merged to `main` |
-| 11+ | Top features from FINDINGS (asks owner first) | 8 | waiting |
+| — | Public hygiene: synthetic fixture names, generic port notes (`chore/public-hygiene`, `-2`) | — | done, merged to `main` |
+
+## Wave 3: FINDINGS top 10, plus owner rulings
+
+Every row is merged to `main` (fast-forward only, by the owner's authorisation).
+The contract went to v1.2 (wave 3a), v1.3 (adopt/revert) and v1.4 (wave 3b).
+
+| FINDINGS # | Item | Branch |
+|---|---|---|
+| 1 | `cps eval` v1: A/B instruction evals through `claude plugin eval` | `feature/eval-v1` |
+| 2, 10 | Content and supply-chain lint in `cps doctor` | `feature/doctor-lint` |
+| 3 | Hook contract tests (fixtures for 5 runtimes, guard corpus) | `feature/hook-contract-tests` |
+| 4 | Weakened-test guard (Stop hook, pre-commit, CI) | `feature/weakened-test-guard` |
+| 5 | Revert-to-base proof for bug fixes | `feature/revert-to-base-proof` |
+| 6 | `merge-json` / `merge-toml`, global MCP paths made absolute | `feature/merge-kind` |
+| 7 | Claude Code plugin and marketplace emitter | `feature/plugin-emitter` |
+| 8 | `cps eval --runtime codex`: isolated runner, four conditions, Clopper-Pearson | `feature/eval-v2` |
+| 9 | `cps adopt`, `cps revert`, opt-in ignore block | `feature/adopt-revert` |
+| ruling | Outbound approvals: per-write default, `--session` / `--always` grants | `feature/approval-scope` |
+| ruling | Hook fail mode (block on crash only); deny where a runtime cannot ask; Cursor/Gemini shell matchers | `fix/hook-hardening` |
+| ruling | Runtime-neutral `.agents/permissions.json` | `feature/permissions` |
+
+## Open follow-ups (not started; new scope needs the owner's yes)
+
+- Live checks nobody has run yet: one `cps eval` on Claude (`--case 'qa-check-*' --runs 1`), a Codex smoke run (`codex exec --help` first), one Cursor session (do the guards block every Shell call?), and `claude --settings .claude/settings.cps.json` showing both files' rules in `/permissions`.
+- Renderers for permission mechanisms that exist but aren't rendered: Roo, Vibe, Windsurf/Devin.
+- Hook matchers still unmapped for Qwen, Vibe, Windsurf/Devin and Kiro: each needs a payload fixture first.
+- Cursor `failClosed` is not rendered for `onFailure: block`.
+- The engine reports a byte-identical foreign render as "same … not managed" instead of adopting it quietly, as contract §2 says. Fix one or the other.
+- Deferred from wall3: its ruff rule set and the pyright gate.
 
 ## Slice 9 notes (integration)
 

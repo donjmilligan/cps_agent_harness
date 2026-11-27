@@ -19,6 +19,11 @@ stale and edited then mean the same for that sub-entry as for a file.
              twice, because another selected adapter writes a path the runtime
              also reads (``also_reads``, contract v1.1 f).
 
+In a project, the ignore block (``ignore`` in ``.cps.toml``, docs/adopt-revert.md)
+is checked too: **stale** when it doesn't list exactly what the manifest owns, or
+a block an earlier mode left is still there; **error** when ``.cps.toml`` is
+wrong or a block's markers are broken.
+
 After these file checks, ``cps doctor`` runs the model-free content lint over
 the repo's ``.agents/`` (:func:`lint`, ``cps_harness.lint``, docs/lint.md). Its
 findings are reported apart from these, under ``lint`` in ``--json``; a lint
@@ -36,15 +41,18 @@ from cps_harness import lint as content_lint
 from cps_harness import merge
 from cps_harness.adapters import LINK_KINDS, MERGE_KINDS, ROOT_TARGET, Adapter
 from cps_harness.engine import (
+    CpsError,
     Plan,
     Scope,
     disk_state,
     empty_desired,
+    ignore_mode,
     ignored,
     is_under,
     keep_owners,
     matches_entry,
     merge_prior,
+    plan_ignore,
 )
 from cps_harness.manifest import Entry, Manifest
 
@@ -138,7 +146,10 @@ def diagnose(plan: Plan, manifest: Manifest) -> list[Finding]:
         path = scope.base / target
         state = disk_state(path)
         if state.kind == "missing":
-            why = "deleted since cps wrote it" if entry else "not written yet"
+            if manifest.adoptions(target):
+                why = "adopted (your version is backed up)"
+            else:
+                why = "deleted since cps wrote it" if entry else "not written yet"
             add("stale", target, f"{why}; cps sync writes it", item.runtimes)
             continue
         if entry is None:
@@ -193,6 +204,35 @@ def diagnose(plan: Plan, manifest: Manifest) -> list[Finding]:
                 f"no adapter wants it now (source {entry.source}); sync prunes it",
                 runtimes,
             )
+    if scope.name == "project":
+        out.extend(ignore_findings(scope, manifest))
+    return out
+
+
+def ignore_findings(scope: Scope, manifest: Manifest) -> list[Finding]:
+    """The ignore block against the manifest: what ``cps sync`` would change."""
+    out: list[Finding] = []
+    try:
+        mode = ignore_mode(scope.base)
+    except CpsError as exc:
+        return [Finding("error", scope.name, ".cps.toml", str(exc))]
+    checks: list[tuple[str, bool, str]] = []
+    recorded = manifest.ignore
+    if recorded is not None and recorded.get("mode") != mode:
+        checks.append(
+            (str(recorded.get("mode")), True, f"left by ignore = {recorded.get('mode')!r}")
+        )
+    if mode != "none":
+        checks.append((mode, False, "does not list exactly the paths cps owns"))
+    for check_mode, remove, why in checks:
+        try:
+            edit = plan_ignore(scope, manifest, check_mode, remove=remove)
+        except CpsError as exc:
+            out.append(Finding("error", scope.name, "", str(exc)))
+            continue
+        if edit.new != edit.text:
+            detail = f"the cps managed block {why}; cps sync rewrites it"
+            out.append(Finding("stale", scope.name, edit.shown, detail))
     return out
 
 

@@ -21,13 +21,25 @@ Ownership rules, ported from goose_harness/install.sh:
   the user also owns, never the file (``cps_harness.merge``). A sub-entry the
   user added is never changed or removed; one with a name cps wants is a
   **collision**; a target that does not parse is an error and is not written.
+
+``adopt`` is the one way a foreign path (or a merge collision) becomes cps's:
+the user's version is backed up under the state dir and recorded in the
+manifest, and the next sync writes cps's. ``revert`` undoes everything the
+manifest records: unchanged files, links and owned sub-entries go, adopted
+backups come back, empty folders cps made go, and so does the ignore block
+(docs/adopt-revert.md).
 """
 
 from __future__ import annotations
 
 import contextlib
 import importlib
+import json
 import os
+import re
+import secrets
+import shutil
+import tomllib
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -37,13 +49,16 @@ from cps_harness import mcp, merge
 from cps_harness.adapters import LINK_KINDS, MERGE_KINDS, ROOT_TARGET, Adapter, EntrySpec
 from cps_harness.context import RenderContext
 from cps_harness.manifest import (
+    Adoption,
     Entry,
     Manifest,
     atomic_symlink,
     atomic_write,
+    backups_root,
     sha256_bytes,
     sha256_text,
 )
+from cps_harness.merge.core import sub_entries, value_hash
 
 RENDERER_PACKAGE = "cps_harness.renderers"
 
@@ -458,7 +473,7 @@ class Event:
     detail: str = ""
 
 
-CHANGES = frozenset({"create", "update", "remove"})
+CHANGES = frozenset({"create", "update", "remove", "adopt", "backup", "restore"})
 PROBLEMS = frozenset({"foreign", "edited", "error", "warning", "collision"})
 
 
@@ -649,6 +664,9 @@ def _apply_merge(plan: Plan, manifest: Manifest, item: Item, report: Report, *, 
 
 def _unmerge(scope: Scope, manifest: Manifest, target: str, report: Report, *, dry_run: bool):
     entry = manifest.entries[target]
+    if manifest.adoptions(target):
+        _unmerge_restoring(scope, manifest, target, report, dry_run=dry_run)
+        return
     owned = _merge_into(
         scope,
         manifest,
@@ -675,7 +693,9 @@ def remove_owned(
 ) -> None:
     """Remove a manifest path if it is unchanged; keep and report it if edited.
 
-    For a merge entry: remove cps's clean sub-entries; the file itself stays."""
+    For a merge entry: remove cps's clean sub-entries; the file itself stays.
+    A path cps adopted gets the user's backed-up version back once cps's is
+    gone; if that backup is not on this machine, cps's version stays, as theirs."""
     entry = manifest.entries[target]
     if entry.kind in MERGE_KINDS:
         _unmerge(scope, manifest, target, report, dry_run=dry_run)
@@ -683,13 +703,29 @@ def remove_owned(
     path = scope.base / target
     state = disk_state(path)
     shown = scope.show(target)
+    adoption = next(iter(manifest.adoptions(target)), None)
+    if adoption is not None and not os.path.lexists(backup_payload(adoption)):
+        report.add(
+            "warning",
+            shown,
+            f"backup {adoption.backup} is not on this machine, so your original can't come "
+            "back; left what is there in place and stopped managing it",
+        )
+        del manifest.entries[target]
+        manifest.adopted.remove(adoption)
+        return
     if state.kind == "missing":
         report.add("forget", shown, "already gone")
         del manifest.entries[target]
+        if adoption is not None:
+            _restore_path(scope, manifest, adoption, report, dry_run=dry_run, freed=True)
         return
     if not matches_entry(entry, state):
+        kept = f"; your original stays at {backup_payload(adoption)}" if adoption else ""
         report.add(
-            "edited", shown, "changed since cps wrote it; kept (delete it to let cps manage it)"
+            "edited",
+            shown,
+            f"changed since cps wrote it; kept (delete it to let cps manage it){kept}",
         )
         return
     if problem := _guard(scope, target):
@@ -699,6 +735,8 @@ def remove_owned(
         path.unlink()
     report.add("remove", shown, f"({entry.kind})")
     del manifest.entries[target]
+    if adoption is not None:
+        _restore_path(scope, manifest, adoption, report, dry_run=dry_run, freed=True)
 
 
 def remove_empty_dirs(scope: Scope, manifest: Manifest, report: Report, *, dry_run: bool) -> None:
@@ -808,6 +846,8 @@ def apply(plan: Plan, manifest: Manifest, *, dry_run: bool = False) -> Report:
         report.add("update", shown, _describe(item))
 
     remove_empty_dirs(scope, manifest, report, dry_run=dry_run)
+    if scope.name == "project":
+        sync_ignore(scope, manifest, report, dry_run=dry_run)
     if not dry_run:
         save_manifest(scope, manifest)
     return report
@@ -836,6 +876,712 @@ def uninstall(
     if not dry_run:
         save_manifest(scope, manifest)
     return report
+
+
+# --------------------------------------------------------------------------- adopt
+
+#: The sidecar beside each backup: where it came from, for a human reading the state dir.
+BACKUP_META = ".cps-backup.json"
+
+
+def backup_payload(adoption: Adoption) -> Path:
+    """The backed-up file, link or folder (``<state>/cps/backups/<id>/<name>``)."""
+    return backups_root() / adoption.backup / PurePosixPath(adoption.target).name
+
+
+def _payload_sha(path: Path, kind: str) -> str:
+    if kind == "link":
+        return sha256_text(os.readlink(path))
+    if kind == "dir":  # every file, hidden ones too: this is the user's folder, not a source
+        lines = []
+        for dirpath, dirnames, filenames in os.walk(path):
+            dirnames.sort()
+            for name in sorted(filenames):
+                f = Path(dirpath) / name
+                body = os.readlink(f) if f.is_symlink() else sha256_bytes(f.read_bytes())
+                lines.append(f"{f.relative_to(path).as_posix()}\0{body}")
+        return sha256_text("\n".join(lines))
+    return sha256_bytes(path.read_bytes())
+
+
+def _describe_path(path: Path, kind: str) -> str:
+    if kind == "link":
+        return f"your link -> {os.readlink(path)}"
+    if kind == "dir":
+        count = sum(len(files) for _, _, files in os.walk(path))
+        return f"your folder ({count} file(s))"
+    size = path.stat().st_size
+    return f"your file ({size} bytes, sha256 {_payload_sha(path, kind)[:12]})"
+
+
+def _make_backup(scope: Scope, manifest: Manifest, target: str, kind: str) -> tuple[str, Path]:
+    """A new, empty backup folder with its sidecar. Returns (id, payload path).
+
+    Folders are 0700: an adopted file may hold the user's secrets. For the
+    global scope the state dirs this creates are recorded, so that removing the
+    last of cps's global state removes them again."""
+    root = backups_root()
+    missing = []
+    probe = root.parent
+    while not probe.exists():
+        missing.append(probe)
+        probe = probe.parent
+    if scope.name == "global" and missing:
+        manifest.state_dirs = sorted({*manifest.state_dirs, *(str(p) for p in missing)})
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    while True:
+        backup_id = secrets.token_hex(8)
+        folder = root / backup_id
+        try:
+            folder.mkdir(mode=0o700)
+            break
+        except FileExistsError:
+            continue
+    meta = {
+        "version": 1,
+        "scope": scope.name,
+        "base": str(scope.base),
+        "target": target,
+        "kind": kind,
+    }
+    atomic_write(
+        folder / BACKUP_META,
+        (json.dumps(meta, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+        0o600,
+    )
+    return backup_id, folder / PurePosixPath(target).name
+
+
+def _drop_backup(manifest: Manifest, adoption: Adoption, *, dry_run: bool) -> None:
+    """Forget an adoption whose backup went back (or can't): remove its folder."""
+    manifest.adopted.remove(adoption)
+    if dry_run:
+        return
+    folder = backups_root() / adoption.backup
+    (folder / BACKUP_META).unlink(missing_ok=True)
+    payload = backup_payload(adoption)
+    if adoption.kind == "merge":
+        payload.unlink(missing_ok=True)
+    with contextlib.suppress(OSError):
+        folder.rmdir()
+    root = backups_root()
+    for d in (root, root.parent):  # only ever removed when empty
+        with contextlib.suppress(OSError):
+            d.rmdir()
+
+
+def _not_wanted(plan: Plan, target: str) -> str:
+    scope = plan.scope
+    for parent in (p.as_posix() for p in PurePosixPath(target).parents):
+        if parent in plan.items:
+            return (
+                f"cps wants {scope.show(parent)} itself ({_describe(plan.items[parent])}), "
+                "not a path inside it; adopt that"
+            )
+    inside = [t for t in plan.items if is_under(t, target) and t != target]
+    if inside:
+        return (
+            f"cps wants {len(inside)} path(s) inside it, not the path itself; adopt them "
+            f"one by one (e.g. {scope.show(inside[0])})"
+        )
+    hint = " (a renderer failed; see above)" if plan.errors else ""
+    return f"no selected adapter wants this path{hint}; pick one with --runtime R or --all"
+
+
+def adopt(
+    plan: Plan,
+    manifest: Manifest,
+    target: str,
+    names: Iterable[tuple[str, str]] | None = None,
+    *,
+    dry_run: bool = False,
+) -> Report:
+    """Back up the user's version of ``target`` and make it cps's.
+
+    A path (file, link or folder) is moved into a backup and recorded as cps's;
+    the next sync writes cps's version into the empty place. For a merge target,
+    each **collision** (or only ``names``, as (key spec, name)) becomes an owned
+    sub-entry recorded with the user's value hash, so the next sync replaces it;
+    the whole file is copied to the backup first. Nothing else is touched, and
+    nothing at all with ``dry_run``."""
+    scope = plan.scope
+    report = Report()
+    for message in plan.errors:  # another entry's renderer: not this adoption's failure
+        report.add("warning", "", message)
+    shown = scope.show(target)
+    item = plan.items.get(target)
+    if item is None:
+        report.add("error", shown, _not_wanted(plan, target))
+        return report
+    if problem := _guard(scope, target):
+        report.add("error", shown, problem)
+        return report
+    if item.merge is not None:
+        ok = _adopt_merge(plan, manifest, item, set(names or ()), report, dry_run=dry_run)
+    elif names:
+        report.add("error", shown, "#<key>.<name> picks a sub-entry of a merge target only")
+        return report
+    else:
+        ok = _adopt_path(plan, manifest, item, report, dry_run=dry_run)
+    if ok and not dry_run:
+        save_manifest(scope, manifest)
+    return report
+
+
+def _adopt_path(plan: Plan, manifest: Manifest, item: Item, report: Report, *, dry_run: bool):
+    scope = plan.scope
+    target = item.target
+    shown = scope.show(target)
+    path = scope.base / target
+    state = disk_state(path)
+    entry = manifest.entries.get(target)
+    if pending := manifest.adoptions(target):
+        report.add(
+            "error",
+            shown,
+            f"already adopted (backup {pending[0].backup}); run cps sync to write cps's version",
+        )
+        return False
+    if state.kind == "missing":
+        report.add("error", shown, "nothing there to adopt; cps sync writes it")
+        return False
+    if entry is not None:
+        why = (
+            "is already cps's; nothing to adopt"
+            if matches_entry(entry, state)
+            else "is cps's and was edited since cps wrote it, so it is not foreign; "
+            "delete it to let cps write it again, or edit the source"
+        )
+        report.add("error", shown, why)
+        return False
+    if state.kind == "other":
+        report.add("error", shown, "is not a file, link or folder; cps won't move it")
+        return False
+    if item.link is not None:
+        replacement = f"link -> {item.link}"
+    else:
+        replacement = f"{len(item.data or b'')} bytes from {item.source}"
+    report.add(
+        "adopt",
+        shown,
+        f"({_describe_path(path, state.kind)}; the next cps sync replaces it with {replacement})",
+    )
+    if dry_run:
+        report.add("backup", shown, f"to {backups_root()}/<new id>/{path.name} (moved)")
+        return True
+    sha = _payload_sha(path, state.kind)
+    backup_id, payload = _make_backup(scope, manifest, target, state.kind)
+    shutil.move(str(path), str(payload))
+    report.add("backup", shown, f"to {payload} (moved; cps revert puts it back)")
+    manifest.adopted.append(Adoption(target, backup_id, state.kind, sha))
+    _record(plan, manifest, item)
+    return True
+
+
+_ABSENT = object()
+
+
+def _differs(theirs: object, mine: object) -> str:
+    if isinstance(theirs, dict) and isinstance(mine, dict):
+        keys = sorted(k for k in {*theirs, *mine} if theirs.get(k, _ABSENT) != mine.get(k, _ABSENT))
+        return ", ".join(map(str, keys))
+    return "the whole value"
+
+
+def _adopt_merge(
+    plan: Plan,
+    manifest: Manifest,
+    item: Item,
+    names: set[tuple[str, str]],
+    report: Report,
+    *,
+    dry_run: bool,
+) -> bool:
+    assert item.merge is not None
+    scope = plan.scope
+    target = item.target
+    shown = scope.show(target)
+    path = scope.base / target
+    entry = manifest.entries.get(target)
+    prior, adopt_all = merge_prior(entry, path)
+    try:
+        fp = merge.plan_file(path, item.merge, prior, adopt_all=adopt_all)
+    except (merge.MergeError, OSError) as exc:
+        report.add("error", shown, f"{exc}; nothing adopted")
+        return False
+    status = {(c.key, c.name): c.status for c in fp.changes}
+    chosen = [c for c in fp.changes if c.status == "collision"]
+    if names:
+        for key, name in sorted(names - {(c.key, c.name) for c in chosen}):
+            why = status.get((key, name), "not an entry cps wants here")
+            report.add("error", f"{shown}#{key}.{name}", f"is not a collision ({why})")
+        if any((k, n) not in status or status[k, n] != "collision" for k, n in names):
+            return False
+        chosen = [c for c in chosen if (c.key, c.name) in names]
+    if not chosen:
+        report.add("error", shown, "no collision to adopt; cps sync already manages what it wants")
+        return False
+    assert fp.original is not None  # a collision needs an existing file
+    doc = merge.parse_value(item.merge.fmt, fp.original.decode("utf-8"))
+    current = {c.key: sub_entries(doc, merge.parse_keyspec(c.key)) for c in chosen}
+    new_prior = {k: dict(v) for k, v in prior.items()}
+    for c in chosen:
+        new_prior.setdefault(c.key, {})[c.name] = value_hash(current[c.key][c.name])
+    try:  # the next sync must be able to replace each one, or adopting is a trap
+        trial = merge.plan_file(path, item.merge, new_prior)
+    except merge.MergeError as exc:
+        report.add("error", shown, f"cps sync could not then replace it ({exc}); nothing adopted")
+        return False
+    after = {(c.key, c.name): c.status for c in trial.changes}
+    for c in chosen:
+        assert after[c.key, c.name] == "update", after
+        theirs = current[c.key][c.name]
+        mine = item.merge.values[c.key][c.name]
+        report.add(
+            "adopt",
+            f"{shown}#{c.key}.{c.name}",
+            f"(your entry, sha256 {value_hash(theirs)[:12]}, differs from cps's in "
+            f"{_differs(theirs, mine)}; the next cps sync replaces it with cps's from "
+            f"{item.source})",
+        )
+    if dry_run:
+        report.add("backup", shown, f"to {backups_root()}/<new id>/{path.name} (a copy)")
+        return True
+    backup_id, payload = _make_backup(scope, manifest, target, "merge")
+    atomic_write(payload, fp.original, 0o600)
+    report.add("backup", shown, f"to {payload} (a copy; cps revert puts your entries back)")
+    picked: dict[str, list[str]] = defaultdict(list)
+    for c in chosen:
+        picked[c.key].append(c.name)
+    manifest.adopted.append(
+        Adoption(
+            target,
+            backup_id,
+            "merge",
+            sha256_bytes(fp.original),
+            {k: sorted(v) for k, v in sorted(picked.items())},
+        )
+    )
+    if entry is not None and entry.kind in MERGE_KINDS:
+        entry.owned = new_prior
+        entry.sha256 = merge.owned_digest(new_prior)
+        entry.runtimes = sorted({*entry.runtimes, *item.runtimes})
+    else:
+        _record(plan, manifest, item, new_prior)
+        manifest.entries[target].source_sha256 = None  # not merged yet
+    return True
+
+
+# --------------------------------------------------------------------------- restore
+
+
+def _restore_path(
+    scope: Scope,
+    manifest: Manifest,
+    adoption: Adoption,
+    report: Report,
+    *,
+    dry_run: bool,
+    freed: bool,
+) -> None:
+    """Move a backed-up file, link or folder back to its place, if the place is free."""
+    path = scope.base / adoption.target
+    shown = scope.show(adoption.target)
+    payload = backup_payload(adoption)
+    if not os.path.lexists(payload):
+        report.add("warning", shown, f"backup {adoption.backup} is not on this machine ({payload})")
+        manifest.adopted.remove(adoption)
+        return
+    if not freed and os.path.lexists(path):
+        report.add(
+            "warning", shown, f"is occupied, so your original stays at {payload}; move it by hand"
+        )
+        return
+    if problem := _guard(scope, adoption.target):
+        report.add("error", shown, problem)
+        return
+    if not dry_run:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(payload), str(path))
+    word = "folder" if adoption.kind == "dir" else adoption.kind
+    report.add("restore", shown, f"(your {word}, from backup {adoption.backup})")
+    _drop_backup(manifest, adoption, dry_run=dry_run)
+
+
+def _unmerge_restoring(
+    scope: Scope, manifest: Manifest, target: str, report: Report, *, dry_run: bool
+) -> None:
+    """Unmerge a target with adopted sub-entries: put the user's values back.
+
+    cps's clean sub-entries are removed, as in a plain unmerge; each adopted one
+    that cps wrote and nobody edited since gets the user's value back from the
+    backup (its TOML text exactly as the user wrote it). An edited one is kept,
+    with its backup. Every other key in the file is left alone."""
+    entry = manifest.entries[target]
+    path = scope.base / target
+    shown = scope.show(target)
+    fmt = merge.FORMATS[entry.kind]
+    prior = {k: dict(v) for k, v in (entry.owned or {}).items()}
+    adoptions = manifest.adoptions(target)
+    raws = list(dict.fromkeys([*prior, *(k for a in adoptions for k in a.names or {})]))
+    specs = tuple(merge.parse_keyspec(k) for k in raws)
+    values: dict[str, dict] = {k: {} for k in raws}
+    texts: dict[str, dict[str, str]] = {k: {} for k in raws}
+    origin: dict[tuple[str, str], Adoption] = {}
+    unusable: list[Adoption] = []
+    for a in adoptions:
+        picked = a.names or {}
+        try:
+            text = backup_payload(a).read_text(encoding="utf-8")
+            keys = tuple(merge.parse_keyspec(k) for k in picked)
+            backup = merge.desired_from_text(fmt, text, keys)
+        except (OSError, UnicodeDecodeError, merge.MergeError) as exc:
+            report.add(
+                "warning",
+                shown,
+                f"backup {a.backup} can't be read ({exc}); left cps's version of "
+                f"{_names(picked)} in place and stopped managing it",
+            )
+            for k, ns in picked.items():
+                for n in ns:
+                    prior.get(k, {}).pop(n, None)
+            unusable.append(a)
+            continue
+        for k, ns in picked.items():
+            for n in ns:
+                if n not in backup.values.get(k, {}):
+                    report.add("warning", f"{shown}#{k}.{n}", f"is not in backup {a.backup}")
+                    prior.get(k, {}).pop(n, None)
+                    continue
+                values[k][n] = backup.values[k][n]
+                if n in backup.texts.get(k, {}):
+                    texts[k][n] = backup.texts[k][n]
+                origin[k, n] = a
+    desired = merge.Desired(fmt, specs, values, texts)
+    try:
+        fp = merge.plan_file(path, desired, {k: v for k, v in prior.items() if v})
+        if fp.new_text is not None:
+            if problem := _guard(scope, target):
+                report.add("error", shown, problem)
+                return
+            if not dry_run:
+                _write_merged(scope, path, fp)
+    except (merge.MergeError, OSError) as exc:
+        report.add("error", shown, f"{exc}; not written (cps never resets a file it can't merge)")
+        return
+    edited: set[tuple[str, str]] = set()
+    for change in fp.changes:
+        where = change.target(shown)
+        a = origin.get((change.key, change.name))
+        if change.status == "edited":
+            edited.add((change.key, change.name))
+            kept = f"; your original stays in {backup_payload(a)}" if a else ""
+            report.add("edited", where, f"changed since cps wrote it; kept{kept}")
+        elif a is not None and change.status in {"update", "restore", "ok"}:
+            report.add("restore", where, f"(your entry, from backup {a.backup})")
+        elif a is not None:  # "same" / "collision": the user's value is there already
+            report.add("same", where, "already holds your entry")
+        else:
+            action, detail = MERGE_EVENTS[change.status]
+            report.add(action, where, detail.format(source=entry.source))
+    for a in unusable:
+        _drop_backup(manifest, a, dry_run=dry_run)
+    for a in manifest.adoptions(target):
+        keep = {k: [n for n in ns if (k, n) in edited] for k, ns in (a.names or {}).items()}
+        keep = {k: ns for k, ns in keep.items() if ns}
+        if keep:
+            a.names = keep
+        else:
+            _drop_backup(manifest, a, dry_run=dry_run)
+    owned = {
+        k: {n: h for n, h in names.items() if (k, n) in edited} for k, names in fp.owned.items()
+    }
+    owned = {k: v for k, v in owned.items() if v}
+    if owned:
+        entry.owned = owned
+        entry.sha256 = merge.owned_digest(owned)
+    else:
+        del manifest.entries[target]
+
+
+def _names(picked: dict[str, list[str]]) -> str:
+    return ", ".join(f"{k}.{n}" for k, ns in sorted(picked.items()) for n in ns)
+
+
+# --------------------------------------------------------------------------- revert
+
+
+def revert(scope: Scope, manifest: Manifest, *, dry_run: bool = False) -> Report:
+    """Undo everything the manifest records (docs/adopt-revert.md).
+
+    Every cps-owned file, link and merge sub-entry that is unchanged is removed;
+    edited ones are kept and reported. Adopted backups come back. Empty
+    folders cps created are removed, and in a project so is the ignore block.
+    The user's keys in merge targets, and ``.agents/`` itself, are never touched.
+    What can't be undone stays in the manifest, so running revert again after
+    dealing with it finishes the job."""
+    report = Report()
+    for target in sorted(manifest.entries):
+        remove_owned(scope, manifest, target, report, dry_run=dry_run)
+    for adoption in list(manifest.adopted):  # a backup whose entry is gone already
+        if adoption.target in manifest.entries:
+            continue
+        if adoption.kind == "merge":
+            report.add(
+                "warning",
+                scope.show(adoption.target),
+                f"cps owns nothing in it any more; your original stays at "
+                f"{backup_payload(adoption)}",
+            )
+            continue
+        _restore_path(scope, manifest, adoption, report, dry_run=dry_run, freed=False)
+    remove_empty_dirs(scope, manifest, report, dry_run=dry_run)
+    if scope.name == "project":
+        remove_ignore(scope, manifest, report, dry_run=dry_run)
+    if not dry_run:
+        save_manifest(scope, manifest)
+    return report
+
+
+# --------------------------------------------------------------------------- ignore
+
+#: Repo-root cps settings, beside ``.cps-lint.toml``. Not under ``.agents/``:
+#: changing a setting there would mark every whole-``.agents`` render stale.
+CONFIG_FILE = ".cps.toml"
+CONFIG_KEYS = frozenset({"ignore"})
+IGNORE_MODES = ("none", "gitignore", "exclude")
+BLOCK_START = "# >>> cps managed"
+BLOCK_END = "# <<< cps managed"
+
+
+def read_config(base: Path) -> dict[str, object]:
+    """``<repo>/.cps.toml``; empty if it is absent. Raises CpsError if it is wrong."""
+    path = base / CONFIG_FILE
+    if not path.is_file():
+        return {}
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+        raise CpsError(f"{CONFIG_FILE} does not parse ({exc})") from exc
+    if unknown := sorted(set(data) - CONFIG_KEYS):
+        raise CpsError(f"{CONFIG_FILE}: unknown key(s) {', '.join(unknown)} (known: ignore)")
+    mode = data.get("ignore", "none")
+    if mode not in IGNORE_MODES:
+        raise CpsError(
+            f"{CONFIG_FILE}: ignore = {mode!r}; use one of {', '.join(map(repr, IGNORE_MODES))}"
+        )
+    return data
+
+
+def ignore_mode(base: Path) -> str:
+    return str(read_config(base).get("ignore", "none"))
+
+
+def git_exclude(base: Path) -> tuple[Path, str] | None:
+    """(``info/exclude`` of the git checkout holding ``base``, ``base``'s path in it).
+
+    Read from ``.git`` itself, without running git: a ``.git`` folder, or a
+    ``.git`` file (a worktree or submodule) whose ``gitdir`` may name a
+    ``commondir``. ``info/exclude`` lives in the common dir, so every worktree of
+    a repo shares it. None when there is no checkout, or the git dir named has no
+    ``HEAD`` (cps never writes into something that isn't a git dir)."""
+    probe = base
+    while True:
+        dotgit = probe / ".git"
+        if dotgit.is_dir():
+            common = dotgit
+            break
+        if dotgit.is_file():
+            match = re.match(r"gitdir:\s*(.+)", dotgit.read_text(encoding="utf-8").strip())
+            if not match:
+                return None
+            gitdir = (probe / match[1].strip()).resolve()
+            pointer = gitdir / "commondir"
+            if pointer.is_file():
+                common = (gitdir / pointer.read_text(encoding="utf-8").strip()).resolve()
+            else:
+                common = gitdir
+            break
+        if probe.parent == probe:
+            return None
+        probe = probe.parent
+    if not (common / "HEAD").is_file():
+        return None
+    prefix = base.relative_to(probe).as_posix()
+    return common / "info" / "exclude", "" if prefix == "." else prefix
+
+
+def _ignore_file(scope: Scope, mode: str) -> tuple[Path, str, str]:
+    """(path, how to show it, prefix for the patterns). Raises CpsError."""
+    if mode == "gitignore":
+        return scope.base / ".gitignore", ".gitignore", ""
+    found = git_exclude(scope.base)
+    if found is None:
+        raise CpsError(f'ignore = "exclude" needs a git checkout at {scope.base}; none found')
+    path, prefix = found
+    return path, os.path.relpath(path, scope.base), prefix
+
+
+def ignore_paths(scope: Scope, manifest: Manifest) -> list[str]:
+    """What the block lists: every cps-owned file and link, plus the manifest.
+
+    A merge target is the user's file, so it is never ignored. The manifest
+    describes files that are now local to this checkout, so it is local too."""
+    paths = [t for t, e in manifest.entries.items() if e.kind not in MERGE_KINDS]
+    if paths:
+        paths.append(_rel(manifest.path, scope.base))
+    return sorted(paths)
+
+
+def _pattern(path: str, prefix: str) -> str:
+    """An anchored gitignore pattern for exactly ``path``: ``/CLAUDE.md`` never
+    ignores a ``docs/CLAUDE.md``. Glob characters are escaped, and so are
+    trailing spaces (git drops them otherwise)."""
+    full = f"{prefix}/{path}" if prefix else path
+    escaped = re.sub(r"([\\*?\[])", r"\\\1", full)
+    stripped = escaped.rstrip(" ")
+    return "/" + stripped + "\\ " * (len(escaped) - len(stripped))
+
+
+def block_lines(paths: list[str], mode: str, prefix: str) -> list[str]:
+    return [
+        BLOCK_START,
+        f'# Written by cps sync (ignore = "{mode}" in {CONFIG_FILE}). Edit outside this block.',
+        *(_pattern(p, prefix) for p in paths),
+        BLOCK_END,
+    ]
+
+
+def edit_ignore_text(text: str, block: list[str] | None) -> str:
+    """``text`` with the cps block set to ``block`` (None: removed).
+
+    Every line outside the markers is kept byte for byte. An existing block is
+    replaced where it stands (extra blocks are dropped); a new one is appended.
+    A marker without its partner raises CpsError: cps won't guess where the
+    block ends."""
+    lines = text.splitlines(keepends=True)
+    spans: list[tuple[int, int]] = []
+    start: int | None = None
+    for i, line in enumerate(lines):
+        mark = line.strip()
+        if mark == BLOCK_START:
+            if start is not None:
+                raise CpsError(f"line {i + 1}: a second {BLOCK_START!r} before {BLOCK_END!r}")
+            start = i
+        elif mark == BLOCK_END:
+            if start is None:
+                raise CpsError(f"line {i + 1}: {BLOCK_END!r} without {BLOCK_START!r}")
+            spans.append((start, i))
+            start = None
+    if start is not None:
+        raise CpsError(f"line {start + 1}: {BLOCK_START!r} has no {BLOCK_END!r}")
+    new = [line + "\n" for line in block] if block is not None else []
+    out: list[str] = []
+    index = 0
+    for n, (first, last) in enumerate(spans):
+        out.extend(lines[index:first])
+        if n == 0:
+            out.extend(new)
+        index = last + 1
+    out.extend(lines[index:])
+    if not spans and new:
+        if out and not out[-1].endswith(("\n", "\r")):
+            out[-1] += "\n"
+        out.extend(new)
+    return "".join(out)
+
+
+@dataclass
+class IgnoreEdit:
+    path: Path
+    shown: str
+    exists: bool
+    text: str
+    new: str
+
+
+def plan_ignore(scope: Scope, manifest: Manifest, mode: str, *, remove: bool) -> IgnoreEdit:
+    """What the ignore file for ``mode`` holds and should hold. Raises CpsError."""
+    path, shown, prefix = _ignore_file(scope, mode)
+    if path.is_symlink() or (os.path.lexists(path) and not path.is_file()):
+        raise CpsError(f"{shown} is not a regular file; cps never writes through a link")
+    exists = path.is_file()
+    text = path.read_text(encoding="utf-8") if exists else ""
+    paths = [] if remove else ignore_paths(scope, manifest)
+    block = block_lines(paths, mode, prefix) if paths else None
+    try:
+        new = edit_ignore_text(text, block)
+    except CpsError as exc:
+        raise CpsError(f"{shown}: {exc}; fix the cps managed block by hand") from exc
+    return IgnoreEdit(path, shown, exists, text, new)
+
+
+def _write_ignore(edit: IgnoreEdit, *, created: bool, dry_run: bool) -> str:
+    """Write (or delete) the ignore file; returns the report action."""
+    if created and edit.new == "":
+        if not dry_run:
+            edit.path.unlink(missing_ok=True)
+        return "remove"
+    if not dry_run:
+        edit.path.parent.mkdir(parents=True, exist_ok=True)
+        mode = edit.path.stat().st_mode & 0o777 if edit.exists else 0o644
+        atomic_write(edit.path, edit.new.encode("utf-8"), mode)
+    return "update" if edit.exists else "create"
+
+
+def _strip_ignore(
+    scope: Scope, manifest: Manifest, mode: str, report: Report, *, dry_run: bool
+) -> None:
+    recorded = manifest.ignore or {}
+    created = bool(recorded.get("created")) and recorded.get("mode") == mode
+    try:
+        edit = plan_ignore(scope, manifest, mode, remove=True)
+    except CpsError as exc:
+        if mode == "exclude" and git_exclude(scope.base) is None:
+            return  # no checkout, so no block to strip
+        report.add("error", "", str(exc))
+        return
+    if edit.new != edit.text:
+        action = _write_ignore(edit, created=created, dry_run=dry_run)
+        detail = "(cps created it for its block)" if action == "remove" else "(cps managed block)"
+        report.add("remove" if action == "remove" else "update", edit.shown, detail)
+
+
+def sync_ignore(scope: Scope, manifest: Manifest, report: Report, *, dry_run: bool) -> None:
+    """Keep the ignore block in step with the manifest (``ignore`` in ``.cps.toml``).
+
+    ``none`` (the default: generated files are committed, contract v1.1 j) writes
+    nothing and removes a block an earlier mode left. Called at the end of
+    every project sync, so the block always lists what the manifest owns."""
+    recorded = manifest.ignore
+    try:
+        mode = ignore_mode(scope.base)
+    except CpsError as exc:
+        report.add("error", CONFIG_FILE, str(exc))
+        return
+    if recorded is not None and recorded.get("mode") != mode:
+        _strip_ignore(scope, manifest, str(recorded.get("mode")), report, dry_run=dry_run)
+        manifest.ignore = recorded = None
+    if mode == "none":
+        return
+    try:
+        edit = plan_ignore(scope, manifest, mode, remove=False)
+    except CpsError as exc:
+        report.add("error", "", str(exc))
+        return
+    created = bool(recorded.get("created")) if recorded is not None else not edit.exists
+    if edit.new != edit.text:
+        action = _write_ignore(edit, created=created, dry_run=dry_run)
+        listed = len(ignore_paths(scope, manifest))
+        report.add(action, edit.shown, f"(cps managed block, {listed} path(s))")
+    manifest.ignore = {"mode": mode, "created": created} if edit.new else None
+
+
+def remove_ignore(scope: Scope, manifest: Manifest, report: Report, *, dry_run: bool) -> None:
+    """Take the cps block out of ``.gitignore`` and ``info/exclude``, whatever the mode."""
+    for mode in ("gitignore", "exclude"):
+        _strip_ignore(scope, manifest, mode, report, dry_run=dry_run)
+    manifest.ignore = None
 
 
 AGENTS_FOLDERS = ("agents", "skills", "commands", "rules", "hooks", "recipes", "checks")

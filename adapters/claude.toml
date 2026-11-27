@@ -38,8 +38,10 @@
 #                 WebFetch(domain:...), and <server>__<tool> -> mcp__<server>__<tool>.
 #                 Like the hooks, they apply when Claude Code runs with
 #                 `--settings .claude/settings.cps.json` (or after a manual copy into
-#                 .claude/settings.json). The settings docs say list keys combine across
-#                 files; whether --settings lists combine or override is not spelled out.
+#                 .claude/settings.json). --settings is the "Command line" level of the
+#                 settings stack, and list keys such as permissions.allow combine across
+#                 levels rather than override, so the project's own rules stay in force
+#                 (docs/permissions.md, "Do --settings lists combine").
 #                 Why not merge into .claude/settings.json: docs/permissions.md.
 #                 Docs checked 2026-11-27: code.claude.com/docs/en/permissions and
 #                 /settings ("Lists merge instead of overriding"; deny > ask > allow).

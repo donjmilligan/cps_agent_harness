@@ -9,6 +9,12 @@ in `.claude/settings.json`.
 
 The contract wording is a proposal: `docs/contract-changes/permissions.md`.
 
+> **Claude Code applies these permissions, and the cps hooks, only when it is
+> launched with `claude --settings .claude/settings.cps.json`.** cps never
+> writes `.claude/settings.json`, so a plain `claude` in this repo loads neither.
+> See [Claude Code](#claude-code-why-claudesettingscpsjson-not-claudesettingsjson)
+> below.
+
 ## Schema
 
 ```json
@@ -103,6 +109,12 @@ the lossy parts under `unsupported` (`permissions` or `permissions:<detail>`).
 | Kiro | permission rules (capability, match, effect) in YAML | none | unsupported: the user file (`~/.kiro/settings/permissions.yaml`) is the user's own YAML (cps has no YAML merge), and the workspace file lives outside the repo by design ("A cloned repo cannot inject permission rules"). |
 | OpenCode | V2 `permissions`: ordered `{action, resource, effect}`, last match wins | `.opencode/opencode.json` `permissions` (the project render) | written allow, then ask, then deny. OpenCode's `*` crosses `/`, so a path allow with a single `*` or `?` is dropped. `!` and WebFetch dropped. Global: unsupported. |
 | goose | per-tool levels in Desktop settings or `goose configure` | none | unsupported: no documented file, and the plugin format has no permission field. |
+| Amp | `amp.mcpPermissions` (allow or reject whole MCP servers); tool control by code plugin | none | unsupported: no allow/ask/deny rules for tools, and Amp ignores `amp.mcpPermissions` in workspace settings. |
+| Cline | auto-approve toggles in the settings UI | none | unsupported: "The CLI has no allow or deny list for shell commands"; no documented file. |
+| AGENTS.md | none | none | unsupported: the format is plain Markdown. |
+| Roo Code | `roo-cline.allowedCommands` / `deniedCommands` VS Code settings (prefixes, no ask) | not rendered | unsupported, **mechanism exists, not yet rendered**. |
+| Mistral Vibe | `[tools.<name>] permission` (`always`/`ask`/`never`), bash `allowlist`/`denylist`, in `.vibe/config.toml` | not rendered | unsupported, **mechanism exists, not yet rendered**. |
+| Windsurf (Devin) | `permissions` allow / ask / deny rule strings in `.devin/config.json` | not rendered | unsupported, **mechanism exists, not yet rendered**. |
 
 Doc pages:
 
@@ -116,6 +128,12 @@ Doc pages:
 - Kiro: https://kiro.dev/docs/permissions/
 - OpenCode: https://opencode.ai/docs/permissions/
 - goose: https://goose-docs.ai/docs/guides/managing-tools/tool-permissions
+- Amp: https://ampcode.com/docs/tools, https://ampcode.com/docs/cli/settings
+- Cline: https://docs.cline.bot/cline-cli/cli-reference.md, https://docs.cline.bot/features/auto-approve.md
+- AGENTS.md: https://agents.md/
+- Roo Code: https://roocodeinc.github.io/Roo-Code/features/auto-approving-actions
+- Mistral Vibe: https://docs.mistral.ai/vibe/code/safety-approvals-permissions
+- Windsurf (Devin): https://docs.devin.ai/cli/reference/permissions.md
 
 Global entries render only where the runtime reads a policy file cps can own
 whole (Codex `~/.codex/rules/cps.rules`, Gemini `~/.gemini/policies/cps.toml`).
@@ -131,13 +149,8 @@ Two places could hold the rules:
 1. **`.claude/settings.cps.json`** (chosen). cps already renders the project
    hooks there, and `tests/adapters/test_claude.py` pins that cps never targets
    `.claude/settings.json`. One `claude --settings .claude/settings.cps.json`
-   loads hooks and permissions together. The settings docs say a list key such
-   as `permissions.allow` set "in more than one file" is combined, not
-   overridden, so a team's own rules in `.claude/settings.json` should stay in
-   force beside cps's. The same page also says a `--settings` key "overrides the
-   same key" in the project files; which rule wins for lists passed with
-   `--settings` is not spelled out and was not tested here (a follow-up). The cost: without the flag (or a manual copy of
-   the key) the rules don't apply, exactly as for the hooks.
+   loads hooks and permissions together. The cost: without the flag (or a
+   manual copy of the key) the rules don't apply, exactly as for the hooks.
 2. **merge-json into `.claude/settings.json`**, keys `["permissions"]`. The rules
    would always apply, but a merge owns a whole list: a team that keeps its own
    `permissions.deny` there gets a collision, and cps writes none of its denies.
@@ -149,6 +162,34 @@ already returns the block), recorded as a follow-up.
 
 The entry that writes `.claude/settings.cps.json` now sources the whole `.agents`
 folder (contract v1.1 d), because the file has two parts.
+
+### Do `--settings` lists combine with the project files, or replace them?
+
+**They combine.** Checked 2026-11-27 against
+https://code.claude.com/docs/en/settings ("Settings precedence" and "Lists merge
+instead of overriding") and https://code.claude.com/docs/en/permissions
+("Settings precedence"):
+
+- `--settings <file-or-json>` is the "Command line" level of the one settings
+  stack, above project local, shared project and user, below managed. "A key you
+  set there overrides the same key in your project and user settings files" is
+  the rule for scalar keys.
+- List keys are the stated exception: "When you set the same list key, such as
+  `permissions.allow`, in more than one file, Claude Code combines the lists
+  instead of picking one, so each file can add entries without removing another
+  file's." The page then lists the four keys that do not merge (`fallbackModel`,
+  `modelPicker`, `availableModels`, `modelSettings`); `modelPicker`'s entry names
+  `--settings` as one of the sources it picks a whole value from, so `--settings`
+  is part of that merge, and no `permissions` key is among the exceptions.
+- Permission rules "follow the same settings precedence as all other Claude Code
+  settings", and "If a tool is denied at any level, no other level can allow it".
+
+So a team's own `permissions` in `.claude/settings.json` stay in force beside
+cps's, and even if lists were replaced, a cps `deny` or `ask` could not be undone
+by a lower-level allow. This answer is from the docs, not from a run of Claude
+Code. One consequence for path rules: a `/path` rule in a `--settings` file
+anchors at that file's folder (`.claude/`), but `.agents/permissions.json` never
+holds a leading `/`, so no cps rule is affected.
 
 ## Limits
 

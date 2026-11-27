@@ -15,8 +15,30 @@ from cps_harness import adapters, cli
 from cps_harness import permissions as perms
 
 RENDERING = {t.runtime for t in TARGETS}
+#: Runtimes with a file-based mechanism that cps does not render yet (docs/permissions.md);
+#: their TOML headers say "mechanism exists, not yet rendered".
+NOT_YET_RENDERED = {"roo", "vibe", "windsurf"}
 #: Runtimes with no file-based mechanism a repo can ship (docs/permissions.md).
-NOT_RENDERING = {"copilot", "kiro", "goose"}
+NO_MECHANISM = {"copilot", "kiro", "goose", "amp", "cline", "agentsmd"}
+NOT_RENDERING = NO_MECHANISM | NOT_YET_RENDERED
+
+
+def test_every_adapter_is_classified_for_permissions():
+    on_disk = {p.stem for p in (REPO / "adapters").glob("*.toml")}
+    assert len(on_disk) == 16
+    assert on_disk == RENDERING | NOT_RENDERING
+    assert not RENDERING & NOT_RENDERING
+
+
+@pytest.mark.parametrize("runtime", sorted(NOT_RENDERING))
+def test_unrendered_adapter_header_says_why_with_a_doc_url(runtime):
+    text = (REPO / "adapters" / f"{runtime}.toml").read_text(encoding="utf-8")
+    header = [line for line in text.splitlines() if line.startswith("#")]
+    at = next(i for i, line in enumerate(header) if "permissions" in line)
+    note = " ".join(header[at : at + 8])
+    assert "https://" in note, f"{runtime}: the permissions note names no doc URL"
+    exists = "mechanism exists, not yet rendered" in note
+    assert exists == (runtime in NOT_YET_RENDERED), runtime
 
 
 @pytest.mark.parametrize("runtime", sorted(RENDERING))

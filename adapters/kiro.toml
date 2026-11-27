@@ -34,6 +34,7 @@
 #               under ~/.kiro/workspace-roots/<hash>/; the docs say "A cloned repo cannot
 #               inject permission rules". The user file is the user's own YAML, and cps
 #               has no YAML merge kind, so nothing is rendered.
+#               Docs: https://kiro.dev/docs/permissions/
 
 name    = "kiro"
 display = "Kiro"

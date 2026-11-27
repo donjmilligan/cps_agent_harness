@@ -21,6 +21,11 @@
 #                 .agents/AGENTS.md yourself if you want them; the contract's `globs`
 #                 key is the same one Amp reads.
 #   mcp:global    ~/.config/amp/settings.json is the user's main settings file.
+#   permissions   no file-based allow/ask/deny rules for tools: by default "Amp does not ask
+#                 for approval before running tools", and tool use is controlled by a code
+#                 plugin. amp.mcpPermissions only allows or rejects whole MCP servers, and
+#                 Amp ignores it in workspace settings (user or managed settings only).
+#                 Docs: https://ampcode.com/docs/tools, https://ampcode.com/docs/cli/settings
 name    = "amp"
 display = "Amp"
 detect  = [".amp", ".config/amp", "bin:amp"]
@@ -32,12 +37,13 @@ docs = [
   { url = "https://ampcode.com/docs/customize/plugins", checked = "2026-11-27" },
   { url = "https://ampcode.com/docs/models-and-subagents", checked = "2026-11-27" },
   { url = "https://ampcode.com/news/slashing-custom-commands", checked = "2026-11-27" },
+  { url = "https://ampcode.com/docs/tools", checked = "2026-11-27" },
 ]
 unsupported = [
   "commands", "agents", "rules",
   "hooks:PreToolUse", "hooks:PostToolUse", "hooks:UserPromptSubmit", "hooks:SessionStart",
   "hooks:SessionEnd", "hooks:Stop", "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
-  "mcp:global",
+  "mcp:global", "permissions",
 ]
 
 [[project]]

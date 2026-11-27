@@ -35,6 +35,7 @@
 #                 --available-tools, --excluded-tools). VS Code's terminal auto-approve
 #                 setting can only require approval, never deny, so a deny would become
 #                 an ask: more permissive, so it is not used. See docs/permissions.md.
+#                 Docs: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 # Also reads (`also_reads`, contract v1.1 f): .agents/skills natively, .claude/skills,
 # .claude/rules (VS Code) and hooks in .claude/settings.json (Copilot CLI). With the
 # claude adapter on too, a rule or skill can load twice, and a hook merged by hand

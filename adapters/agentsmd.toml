@@ -7,12 +7,14 @@
 # Not supported: everything else. AGENTS.md is plain Markdown with no frontmatter, and
 # the format defines no agents, skills, commands, rules, hooks or MCP, and no global
 # location (each tool picks its own, e.g. ~/.codex/AGENTS.md in codex.toml).
+# permissions: none. "AGENTS.md is just standard Markdown" (https://agents.md/): the format
+# has no permission, approval or tool-access keys.
 
 name = "agentsmd"
 display = "AGENTS.md (generic)"
 detect = ["AGENTS.md", ".agents"]
 docs = [{ url = "https://agents.md/", checked = "2026-11-27" }]
-unsupported = ["agents", "skills", "commands", "rules", "hooks", "mcp", "instructions:global"]
+unsupported = ["agents", "skills", "commands", "rules", "hooks", "mcp", "instructions:global", "permissions"]
 
 [[project]]
 kind = "link-file"

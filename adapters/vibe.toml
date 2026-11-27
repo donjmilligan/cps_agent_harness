@@ -24,6 +24,10 @@
 #   rules         no rule files.
 #   agents:model  `active_model` wants a model alias from the user's config.
 #   hooks:UserPromptSubmit, hooks:SubagentStop, hooks:PreCompact   no matching event.
+#   permissions   mechanism exists, not yet rendered: [tools.<name>] permission = "always",
+#                 "ask" or "never" in .vibe/config.toml (project, trusted folders only) or
+#                 ~/.vibe/config.toml, plus prefix allowlist / denylist for bash.
+#                 Docs: https://docs.mistral.ai/vibe/code/safety-approvals-permissions
 name    = "vibe"
 display = "Mistral Vibe"
 detect  = [".vibe", "bin:vibe"]
@@ -40,6 +44,7 @@ docs = [
 unsupported = [
   "commands", "rules", "agents:model",
   "hooks:UserPromptSubmit", "hooks:SubagentStop", "hooks:PreCompact",
+  "permissions",
 ]
 
 [[project]]

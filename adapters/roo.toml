@@ -25,6 +25,13 @@
 #
 # Not supported (see `unsupported`): hooks (Roo has none), global modes (they
 # live in VS Code global storage), and global MCP.
+#
+# permissions: mechanism exists, not yet rendered. Roo's auto-approve command lists are the
+# VS Code settings roo-cline.allowedCommands and roo-cline.deniedCommands (command
+# prefixes, longest prefix wins, no ask level). The docs don't say whether a workspace
+# .vscode/settings.json may set them, and that file is the user's, so a render would be
+# a merge-json entry.
+# Docs: https://roocodeinc.github.io/Roo-Code/features/auto-approving-actions
 
 name    = "roo"
 display = "Roo Code"
@@ -36,6 +43,7 @@ docs = [
   { url = "https://roocodeinc.github.io/Roo-Code/features/skills", checked = "2026-11-27" },
   { url = "https://roocodeinc.github.io/Roo-Code/features/mcp/using-mcp-in-roo", checked = "2026-11-27" },
   { url = "https://roocode.com/blog/sunsetting-roo-code-extension-cloud-and-router", checked = "2026-11-27" },
+  { url = "https://roocodeinc.github.io/Roo-Code/features/auto-approving-actions", checked = "2026-11-27" },
 ]
 unsupported = [
   "hooks:PreToolUse",
@@ -53,6 +61,7 @@ unsupported = [
   "agents:global",
   "mcp:global",
   "commands:$ARGUMENTS",
+  "permissions",
 ]
 
 [[project]]

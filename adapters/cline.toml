@@ -21,6 +21,12 @@
 # current docs only document SDK plugin hooks, which are TypeScript), project
 # MCP (Cline reads only ~/.cline/data/settings/cline_mcp_settings.json, which the
 # UI rewrites), and $ARGUMENTS in workflows.
+#
+# permissions: no file-based mechanism. The CLI reference says "The CLI has no allow or
+# deny list for shell commands" (a PreToolUse hook is its answer), and the extension's
+# auto-approve is a settings-UI toggle with no documented file.
+# Docs: https://docs.cline.bot/cline-cli/cli-reference.md,
+#       https://docs.cline.bot/features/auto-approve.md
 
 name    = "cline"
 display = "Cline"
@@ -31,6 +37,8 @@ docs = [
   { url = "https://docs.cline.bot/getting-started/config.md", checked = "2026-11-27" },
   { url = "https://docs.cline.bot/customization/hooks.md", checked = "2026-11-27" },
   { url = "https://docs.cline.bot/mcp/mcp-overview.md", checked = "2026-11-27" },
+  { url = "https://docs.cline.bot/cline-cli/cli-reference.md", checked = "2026-11-27" },
+  { url = "https://docs.cline.bot/features/auto-approve.md", checked = "2026-11-27" },
 ]
 unsupported = [
   "agents",
@@ -46,6 +54,7 @@ unsupported = [
   "mcp:project",
   "rules:on-request",
   "commands:$ARGUMENTS",
+  "permissions",
 ]
 
 [[project]]

@@ -57,6 +57,7 @@
 #   permissions   goose's per-tool levels (Always Allow, Ask Before, Never Allow) are set in
 #                 the Desktop settings or `goose configure`; the docs give no file or
 #                 shape for them, and the plugin format has no permission field.
+#                 Docs: https://goose-docs.ai/docs/guides/managing-tools/tool-permissions
 #
 # Shadowing risks (cps doctor "shadowed"): the first agent name found wins. A same-named
 # agent in .claude/agents is found before .agents/agents, but after .goose/agents. A

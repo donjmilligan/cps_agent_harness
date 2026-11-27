@@ -35,6 +35,12 @@
 # Not supported (see `unsupported`): custom subagents (a Subagents tab exists
 # but no file format is documented), the SubagentStop, PreCompact (Devin only
 # has PostCompaction) and Notification hooks, and global hooks/MCP.
+#
+# permissions: mechanism exists, not yet rendered. The Devin CLI (and Devin Local) read
+# `permissions` {allow, ask, deny} rule strings (Read(src/**), Exec(git),
+# Fetch(domain:...), mcp__server__*) from .devin/config.json and ~/.config/devin/config.json;
+# deny, then ask, then allow.
+# Docs: https://docs.devin.ai/cli/reference/permissions.md
 
 name    = "windsurf"
 display = "Windsurf (Devin Desktop)"
@@ -48,6 +54,7 @@ docs = [
   { url = "https://docs.devin.ai/cli/extensibility/hooks/overview.md", checked = "2026-11-27" },
   { url = "https://docs.devin.ai/cli/extensibility/hooks/lifecycle-hooks.md", checked = "2026-11-27" },
   { url = "https://docs.devin.ai/cli/extensibility/mcp/configuration.md", checked = "2026-11-27" },
+  { url = "https://docs.devin.ai/cli/reference/permissions.md", checked = "2026-11-27" },
 ]
 also_reads = [".agents/skills", ".claude/settings.json", ".cursor/rules"]
 unsupported = [
@@ -58,6 +65,7 @@ unsupported = [
   "hooks:global",
   "mcp:global",
   "commands:$ARGUMENTS",
+  "permissions",
 ]
 
 [[project]]

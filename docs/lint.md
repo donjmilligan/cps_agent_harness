@@ -1,0 +1,119 @@
+# `cps doctor` content lint
+
+`cps doctor` checks install state first (stale, edited, dangling, foreign,
+shadowed, double-load). Then it lints the content of the repo's `.agents/`
+with model-free, deterministic checks (`src/cps_harness/lint/`). Nothing is
+sent to a model, and the same tree always gives the same findings.
+
+```bash
+cps doctor               # file checks, then the lint
+cps doctor --no-lint     # file checks only
+cps doctor --lint-only   # the lint only
+cps doctor --json        # findings, plus a "lint" list: {category, path, message, severity, suppressed}
+```
+
+- An **error** fails the exit code (1).
+- A **warning** is printed, and `doctor` still exits 0. Double-load warnings
+  work the same way.
+- A **suppressed** finding is printed with its reason and never fails.
+
+The lint runs over the repo's `.agents/` only, not over global installs.
+`--no-lint` and `--lint-only` can't be combined.
+
+## Checks
+
+The check id is the finding's `category`, and it is what a suppression names.
+
+### Content (docs/FINDINGS.md, Top 10 #2)
+
+| Check | Severity | Fires when |
+|---|---|---|
+| `frontmatter` | error | A file breaks a contract §1 rule. An agent, skill or check has no `name`, a `name` that isn't kebab-case, or a `name` that differs from its file stem or folder. A skill folder has no `SKILL.md`, or a skill `name` is over 64 characters. An agent's `model` isn't a tier, or its `tools` isn't a list. A rule's `globs` isn't a list, or its `always` isn't a bool. `argument-hint` or `severity-default` isn't a string. There is no frontmatter or it doesn't parse, or `AGENTS.md` has frontmatter. |
+| `description-missing` | error | `description` is absent, empty or not a string. This covers agents, skills, commands, rules and checks. |
+| `description-length` | error | `description` is over 1024 characters. |
+| `description-cue` | warn | An agent or skill `description` has no routing cue (see below). Commands, rules and checks are picked by name or glob, so they don't need one. |
+| `description-collision` | error ≥ 0.75, warn ≥ 0.5 | Two agent descriptions, or two skill descriptions, are too similar by TF-IDF cosine. Agents are compared only with agents, and skills only with skills. |
+| `skill-link` | error | A skill's Markdown names a `references/…` or `scripts/…` path that doesn't exist in the skill folder. |
+| `model-pin` | error | A dated vendor model ID appears in any text file under `.agents/`. |
+| `codex-size` | error | `.agents/AGENTS.md`, which Codex loads as `AGENTS.md`, is over 32 KiB. |
+
+**Routing cue.** A description has a routing cue when it contains one of the
+following (case-insensitive; `ROUTING_CUE` in `lint/content.py`):
+
+- a pick verb, optionally followed by "this", "it", "me", "this agent" or
+  "this skill", and then a condition word:
+  - pick verbs: use, uses, used, trigger, triggers, triggered, invoke,
+    invokes, invoked, pick, choose;
+  - condition words: when, whenever, if, for, to, before, after, on, once,
+    during, while;
+- "only" followed by when, if, after, before or once;
+- "for when".
+
+Examples that pass are "Use when a PRD exists", "Trigger before drafting" and
+"only after spec-reviewer returns". "Reviews code carefully" does not pass.
+
+**Collisions.** Each item's document is its name tokens twice plus its
+description tokens. Tokens are lower-cased, stop words are removed, light
+suffixes are stripped, and a few clipped forms are folded (`docs` becomes
+`document`). Weights are TF × `log(1 + n / (1 + df))`, and items are compared
+by plain cosine. This follows agent-skills `scripts/run-evals.js`, which the
+thresholds came from. Those thresholds were measured on that repo's 26
+skills, not on our agents or skills; see the comments on `COLLISION_ERROR`
+and `COLLISION_WARN`.
+
+**Links.** These don't count as links:
+
+- a path preceded by `/` or `.`, such as a URL or `../scripts/x`;
+- a path holding `<`, `>`, `{`, `}`, `*` or `$`, which is a placeholder;
+- the bare folders `scripts/` and `references/`.
+
+A path resolves against the skill folder, then against the folder of the
+Markdown file that names it.
+
+**Model pins.** A pin is a vendor family prefix (claude, gpt, chatgpt, o1-o9,
+gemini, grok, mistral, codestral, deepseek, llama, qwen) followed by one
+hyphenated part that is a date stamp. The stamp is `YYYYMMDD`, `YYYY-MM-DD`,
+`MM-DD`, or a 4-digit `MMDD` or `YYMM`:
+
+- dated pins: `claude-3-5-sonnet-20241022`, `gpt-4o-2024-08-06`,
+  `gemini-2.5-pro-preview-05-06`, `mistral-large-2411`;
+- not pins: undated aliases such as `claude-sonnet-4-5` and `gpt-5`.
+
+The `frontmatter` check holds agent `model` fields to tiers in any case.
+`.agents/config/` is never read, because it is project-owned (contract v1.1 i),
+and neither is `.agents/.cps-manifest.json`.
+
+## Suppressions: `.cps-lint.toml`
+
+When a finding is intended, suppress it in `.cps-lint.toml` at the repo root,
+beside `.agents/`:
+
+```toml
+[[suppress]]
+check  = "description-cue"                   # a check id from the tables above
+path   = ".agents/agents/spec-reviewer.md"   # repo-relative path; fnmatch globs allowed
+reason = "Routed by its review stage, which the router sees in its name"
+```
+
+- All three keys are required. A missing key, an unknown check or a TOML
+  error is reported as a `suppressions` error.
+- A suppression that matches nothing is reported as a `suppression-unused`
+  warning, so stale ones surface.
+- A suppressed finding is still printed, with its reason.
+
+The file lives outside `.agents/` for two reasons:
+
+- `source = ".agents"` renders hash the whole folder for staleness (contract
+  v1.1 d), so a lint file inside it would mark them stale.
+- `.agents/config/` is project-owned, and cps never reads it.
+
+## Not built (follow-ups)
+
+- **Routing prompts.** FINDINGS #2 lists a further check: positive routing
+  prompts must rank their item in the top 3, and negative prompts must not
+  rank it first. `tfidf.py` already has the scoring for it. It still needs a
+  prompt file format (FINDINGS suggests `.agents/evals/routing.yaml`), which
+  isn't in the contract §1 layout, and content for it. It needs a contract
+  change and content before it can run.
+- **`assets/` links.** Links to a skill's `assets/` folder aren't checked.
+  Only `references/` and `scripts/` are, as FINDINGS #2 scoped it.

@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from cps_harness import __version__, doctor, engine
+from cps_harness import lint as content_lint
 from cps_harness.adapters import (
     Adapter,
     AdapterError,
@@ -194,11 +195,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     has_repo = (repo / ".agents").is_dir()
     if not has_repo and not args.global_:
         raise engine.CpsError(f"no .agents/ folder in {repo}; pass a repo or --global")
+    if not has_repo and args.lint_only:
+        raise engine.CpsError(f"no .agents/ folder in {repo} to lint")
     findings: list[doctor.Finding] = []
     scopes: list[engine.Scope] = []
     plans: list[engine.Plan] = []
     selected: set[str] = set()
-    if has_repo:
+    if has_repo and not args.lint_only:
         scope = _project_scope(repo)
         manifest = Manifest.load(scope.manifest_path)
         chosen, partial = _select(adapters, args, repo, _managed(manifest))
@@ -207,7 +210,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         findings += doctor.diagnose(plan, manifest)
         scopes.append(scope)
         plans.append(plan)
-    if args.global_:
+    if args.global_ and not args.lint_only:
         manifest = Manifest.load(global_manifest_path())
         scope = _global_scope(_global_source(args, manifest))
         chosen, partial = _select(adapters, args, None, _managed(manifest))
@@ -219,15 +222,19 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     findings += doctor.shadowed([a for a in adapters if a.name in selected], scopes)
     findings += doctor.double_loads(adapters, plans)
     failures = [f for f in findings if doctor.is_failure(f)]
+    lint = doctor.lint(repo) if has_repo and not args.no_lint else None
+    lint_failed = lint is not None and content_lint.failed(lint)
 
     if args.json:
         payload = {
             "repo": str(repo) if has_repo else None,
             "global": bool(args.global_),
             "adapters": sorted(selected),
-            "ok": not failures,
+            "ok": not failures and not lint_failed,
             "findings": [f.to_dict() for f in findings],
         }
+        if lint is not None:
+            payload["lint"] = [f.to_dict() for f in lint]
         _out(json.dumps(payload, indent=2))
     else:
         for f in findings:
@@ -236,13 +243,17 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             _out(f"{f.category:9} {f.scope:8} {where}: {f.detail}{owners}")
         counts = {c: sum(f.category == c for f in findings) for c in doctor.CATEGORIES}
         summary = ", ".join(f"{n} {c}" for c, n in counts.items() if n)
-        if not findings:
+        if args.lint_only:
+            _out("doctor: file checks skipped (--lint-only)")
+        elif not findings:
             _out("doctor: clean")
         elif not failures:
             _out(f"doctor: clean apart from warnings ({summary})")
         else:
             _out(f"doctor: {summary}")
-    return 1 if failures else 0
+        for line in content_lint.text_lines(lint) if lint is not None else []:
+            _out(line)
+    return 1 if failures or lint_failed else 0
 
 
 def cmd_adapters(args: argparse.Namespace) -> int:
@@ -308,6 +319,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--global", dest="global_", action="store_true", help="also check global installs"
     )
     p.add_argument("--json", action="store_true", help="machine-readable output")
+    only = p.add_mutually_exclusive_group()
+    only.add_argument("--no-lint", action="store_true", help="skip the content lint")
+    only.add_argument("--lint-only", action="store_true", help="run only the content lint")
     p = add("install", cmd_install, "apply [[global]] entries under $HOME", repo=False)
     p.add_argument(
         "--from", dest="source", metavar="DIR", help="source tree (default: the cps checkout)"

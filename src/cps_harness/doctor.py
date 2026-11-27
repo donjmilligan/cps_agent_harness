@@ -14,6 +14,11 @@ Categories (docs/adapter-contract.md section 4):
 * double-load - a warning, not a failure (exit 0): one source reaches a runtime
              twice, because another selected adapter writes a path the runtime
              also reads (``also_reads``, contract v1.1 f).
+
+After these file checks, ``cps doctor`` runs the model-free content lint over
+the repo's ``.agents/`` (:func:`lint`, ``cps_harness.lint``, docs/lint.md). Its
+findings are reported apart from these, under ``lint`` in ``--json``; a lint
+error fails the exit code, a lint warning does not.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 
+from cps_harness import lint as content_lint
 from cps_harness.adapters import LINK_KINDS, ROOT_TARGET, Adapter
 from cps_harness.engine import (
     Plan,
@@ -251,3 +257,8 @@ def double_loads(adapters: list[Adapter], plans: list[Plan]) -> list[Finding]:
                     )
                 )
     return out
+
+
+def lint(repo: Path) -> list[content_lint.Finding]:
+    """The content lint of ``repo/.agents``, with ``repo/.cps-lint.toml`` suppressions."""
+    return content_lint.run(repo / ".agents")

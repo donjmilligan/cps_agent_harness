@@ -47,6 +47,11 @@
       "event": "Stop",
       "command": "notify.py",
       "timeout": 10
+    },
+    {
+      "event": "Stop",
+      "command": "weakened_tests.py",
+      "timeout": 30
     }
   ]
 }

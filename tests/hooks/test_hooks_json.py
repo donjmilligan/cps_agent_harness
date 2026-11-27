@@ -240,7 +240,7 @@ def test_matcher_works_under_the_rust_regex_subset(entry: dict[str, Any]) -> Non
         ("PostToolUse", "Read", ["untrusted_content.py"]),
         ("PostToolUse", "Write", []),
         ("SessionStart", "startup", ["session_start.py"]),
-        ("Stop", "", ["notify.py"]),
+        ("Stop", "", ["notify.py", "weakened_tests.py"]),
     ],
 )
 def test_hook_wiring(event: str, tool: str, expected: list[str]) -> None:

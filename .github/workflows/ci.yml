@@ -20,12 +20,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # full history: the weakened-test guard needs the merge base
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           python-version: "3.12"
       - run: uv sync --locked
       - run: uv run pytest -q
       - run: uv run ruff check
+      # Weakened tests (docs/FINDINGS.md #4): deleted or skipped tests, looser
+      # assertions, lowered thresholds, raised tolerances, retries, excluded
+      # tests, against the merge base with the PR base (origin/main on a
+      # push). Config changes are annotated as warnings for review. The base
+      # goes through env, never spliced into the script.
+      - name: weakened-test guard
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run python .agents/hooks/weakened_tests.py --base "${BASE:-origin/main}" --format github
       # Drift: the generated files and the manifest are committed (contract
       # v1.1 j). A source edited without `cps sync`, or a generated file
       # edited by hand, fails here. double-load is a warning (exit 0).

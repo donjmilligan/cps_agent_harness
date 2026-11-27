@@ -1,8 +1,8 @@
 """Model-free lint over a ``.agents/`` tree (docs/lint.md).
 
 ``run(agents_dir)`` returns :class:`Finding` objects (category, path, message,
-severity). Content checks are in ``content.py`` (docs/FINDINGS.md Top 10 #2).
-Every check only reads files.
+severity). Content checks are in ``content.py`` (docs/FINDINGS.md Top 10 #2),
+supply-chain checks in ``supply.py`` (#10). Every check only reads files.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from cps_harness.lint import content, suppress
+from cps_harness.lint import content, supply, suppress
 from cps_harness.lint.findings import ERROR, SEVERITIES, WARN, Finding
 from cps_harness.lint.tree import Item, load_items
 
@@ -27,6 +27,11 @@ CHECKS = frozenset(
         "skill-link",
         "model-pin",
         "codex-size",
+        "mcp-unpinned",
+        "mcp-json",
+        "hook-broad-scope",
+        "hooks-json",
+        "vendored-skill",
     }
 )
 
@@ -39,6 +44,9 @@ def _checks(items: list[Item]) -> list[Callable[[Path], list[Finding]]]:
         content.check_skill_links,
         content.check_model_pins,
         content.check_codex_size,
+        supply.check_mcp_launchers,
+        supply.check_broad_hooks,
+        supply.check_vendored_skills,
     ]
 
 

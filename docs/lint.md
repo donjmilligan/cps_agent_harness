@@ -83,6 +83,69 @@ The `frontmatter` check holds agent `model` fields to tiers in any case.
 `.agents/config/` is never read, because it is project-owned (contract v1.1 i),
 and neither is `.agents/.cps-manifest.json`.
 
+### Supply chain (docs/FINDINGS.md, Top 10 #10)
+
+| Check | Severity | Fires when |
+|---|---|---|
+| `mcp-unpinned` | error | A server in `.agents/mcp.json` is launched by a package runner with a floating spec. |
+| `mcp-json` | error | `mcp.json` doesn't parse, isn't `{"mcpServers": {...}}`, or has non-string `args`. |
+| `hook-broad-scope` | warn | A `PreToolUse` or `PostToolUse` entry in `hooks.json` has no `matcher`, or a match-all one (`""`, `*`, `.*`, `.+`, `^.*$`). Any `UserPromptSubmit` entry also fires: Claude Code takes no matcher for that event, so it sees every prompt. |
+| `hooks-json` | error | `hooks.json` doesn't parse or isn't `{"hooks": [...]}`. |
+| `vendored-skill` | error | A skill with the `source.json` marker is incomplete (see below). |
+
+**Runners checked.** These commands count as package runners:
+
+- `npx`, `bunx`, `pnpx`, `pnpm dlx`, `yarn dlx` and `bun x`;
+- `uvx` and `uv tool run`;
+- any of these behind `cmd /c`;
+- a `command` string holding the whole command line.
+
+**What gets checked.** For npm-style runners, the specs come from `-p` /
+`--package`; with no `-p`, the first positional argument is the spec. For uv,
+the spec is `--from`, or the first positional argument, plus every `--with`.
+
+**Pinned or floating.**
+
+- An npm spec is pinned by an exact version (`pkg@1.2.3`).
+- A Python spec is pinned by `==` / `===` or uv's `pkg@1.2.3`.
+- A git spec is pinned only by a full 40-hex commit.
+- A local path (`./x`, `/x`, `file:`) isn't checked.
+- No version, a dist-tag (`@latest`, `@next`), a range (`^1`, `>=1`, `1.x`)
+  or a URL is floating.
+
+`uv run --project <dir>` runs local code and isn't a runner.
+
+### The vendored-skill marker: `source.json`
+
+A skill folder under `.agents/skills/<name>/` that contains `source.json`
+declares that the skill is third-party content copied in. The lint then
+requires all of these:
+
+```json
+{
+  "repo": "owner/name",
+  "commit": "<40 lowercase hex characters>",
+  "license": "MIT",
+  "path": "skills/<name>",
+  "include": ["SKILL.md", "scripts"]
+}
+```
+
+- `repo` is `owner/name` (GitHub) or an `https://` URL.
+- `commit` is the full 40-hex sha that was reviewed. It is never a branch,
+  a tag or a short sha.
+- `license` is the upstream SPDX id, and it must not be empty.
+- A license file sits beside `source.json`. Any of these names counts,
+  ignoring case: `LICENSE`, `LICENSE.md`, `LICENSE.txt`, `LICENCE`,
+  `LICENCE.md`, `LICENCE.txt`, `COPYING`.
+- `path`, `include` and other keys are optional and aren't checked.
+
+The shape is claude-code-templates' `source.json`
+(`cli-tool/src/external-skill.js:1-60`), cited in docs/FINDINGS.md §6. A
+skill without the marker is treated as our own. The lint can't detect a copied
+skill whose `source.json` was left out, so add one whenever you import.
+Before you copy, check the license table in docs/FINDINGS.md.
+
 ## Suppressions: `.cps-lint.toml`
 
 When a finding is intended, suppress it in `.cps-lint.toml` at the repo root,
@@ -115,5 +178,9 @@ The file lives outside `.agents/` for two reasons:
   prompt file format (FINDINGS suggests `.agents/evals/routing.yaml`), which
   isn't in the contract §1 layout, and content for it. It needs a contract
   change and content before it can run.
+- **Other runners.** `docker run image:latest` and `pipx run` aren't checked.
+  Neither are package invocations inside skill or command Markdown, which run
+  agent-invoked and behind permissions (the same scope that
+  claude-plugins-community's scanner chose).
 - **`assets/` links.** Links to a skill's `assets/` folder aren't checked.
   Only `references/` and `scripts/` are, as FINDINGS #2 scoped it.

@@ -19,7 +19,6 @@ docs/voice/VOICE.md
 .agents/config/*
 
 # CI and build files the qa-check skill looks for in the project under test.
-.github/workflows/
 .gitlab-ci.yml
 .circleci/config.yml
 tox.ini

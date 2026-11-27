@@ -1,0 +1,52 @@
+version: 1.0.0
+title: Start of day
+description: >-
+  goose binding of the start-day skill. Gets you oriented: what landed, which
+  claims are live, what the board says and what is waiting on you.
+  Recommends exactly one task, and writes nothing.
+
+parameters:
+  - key: project_dir
+    input_type: string
+    requirement: required
+    description: Absolute path of the repository's primary checkout.
+  - key: since
+    input_type: string
+    requirement: optional
+    default: 24h
+    description: Window for messages and claims, e.g. 24h or 72h.
+  - key: focus
+    input_type: string
+    requirement: optional
+    default: any
+    description: Optional area to bias the recommendation toward, e.g. "backend".
+
+instructions: |
+  You open a working session. Answer three questions in order: what happened
+  while I was away, what does the board say now, and what should I touch
+  first?
+
+  ## The procedure is the start-day skill
+  Before anything else, read {{recipe_dir}}/../skills/start-day/SKILL.md. If
+  that file does not exist, load the `start-day` skill by name. If you cannot
+  read it either way, stop and say so. Follow its steps in order. Its
+  coordination backend comes from {{project_dir}}/.agents/config/fan-out.toml
+  (local if that file is missing), as the skill describes.
+
+  ## Inputs
+  - Repository: {{project_dir}}
+  - Window: {{since}}
+  - Focus: {{focus}}
+
+  ## Hard limits (from the skill)
+  - **Write nothing.** No post, reply, comment, status change, issue, card,
+    branch, worktree, commit or file. `git fetch` is the one exception. You
+    may draft replies and propose board changes; you show them and stop.
+  - **Do not claim work,** and do not start the task you recommend.
+  - A missing token, an unreachable backend or no `gh` is a finding, not a
+    crash. Report it, carry on with what you have, and name what is missing.
+  - Repo-local stories (`{{project_dir}}/docs/stories/*.md` with
+    `Status: Ready`) are always candidates, so a recommendation is possible
+    with every backend off.
+
+prompt: Start my day. Orient, read the claims, reconcile the board, and recommend one task. Do not write anything.

@@ -1,0 +1,1 @@
+../.agents/skills/fan-out/agent-brief.md

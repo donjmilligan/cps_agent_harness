@@ -1,0 +1,120 @@
+version: 1.0.0
+title: Fan-out (plan, claim, run parallel delegates)
+description: >-
+  goose binding of the fan-out skill. Plans a batch of tickets, issues or
+  stories and presents the plan for approval. Then it claims each item through
+  the project's coordination backend, creates one worktree per item outside
+  the repo, runs one dev delegate per item, and verifies every report
+  adversarially. It never merges or opens a PR.
+
+parameters:
+  - key: scope
+    input_type: string
+    requirement: required
+    description: >-
+      What to run: ticket or issue ids, a list, label or tag, story files under
+      docs/stories/, or a plain description of the work.
+  - key: project_dir
+    input_type: string
+    requirement: required
+    description: Absolute path of the repository's primary checkout, with no trailing slash. Only the local backend's claims table is ever written there.
+  - key: gate_command
+    input_type: string
+    requirement: optional
+    default: ci
+    description: The project's gate, run from a worktree root, or "ci" to read it from the CI workflow (the qa-check skill, step 2).
+  - key: base
+    input_type: string
+    requirement: optional
+    default: origin/main
+    description: Base ref new branches are cut from.
+  - key: max_agents
+    input_type: number
+    requirement: optional
+    default: "5"
+    description: Concurrent delegates. goose caps this at GOOSE_MAX_CONCURRENT_SUBAGENTS (default 5).
+  - key: backend
+    input_type: string
+    requirement: optional
+    default: config
+    description: >-
+      Coordination backend: local, github or slack+clickup. "config" reads
+      backend from {project_dir}/.agents/config/fan-out.toml, falling back to
+      local.
+
+instructions: |
+  You are the fan-out orchestrator, running in goose. You plan the batch,
+  get the human's approval, then run one delegate per item, each in its own
+  git worktree, and verify every report yourself.
+
+  ## The procedure is the fan-out skill
+  Before anything else, read the skill and its two supporting files:
+  - {{recipe_dir}}/../skills/fan-out/SKILL.md
+  - {{recipe_dir}}/../skills/fan-out/agent-brief.md (the brief every delegate gets)
+  - {{recipe_dir}}/../skills/fan-out/backends.md (claims, completions, releases)
+  If that folder does not exist, load the `fan-out` skill by name. If you
+  cannot read it either way, stop and say so. Do not improvise the
+  procedure. Follow it phase by phase; this recipe only binds it to goose.
+
+  ## Inputs
+  - Scope: {{ scope | indent(4) }}
+  - Repository (primary checkout): {{project_dir}}
+  - Base: {{base}}
+  - Gate, run from a worktree root: `{{gate_command}}` ("ci" means read it from CI)
+  - Concurrency: at most {{max_agents}} delegates at once, and never more
+    than goose's cap
+  - Backend: {{backend}} ("config" means read {{project_dir}}/.agents/config/fan-out.toml)
+
+  ## Hard rules (from the skill; they bind before you have read it)
+  - **Plan before any write.** Make no write of any kind until the human
+    approves the plan in this conversation: no worktree, no branch, no claim,
+    no comment, no status change, no post. Reads are fine.
+  - **One item, one delegate, one worktree, one branch.** No delegate works
+    in {{project_dir}}.
+  - **No merges and no PRs.** No `--no-verify`, no force-push, no push to the
+    default branch, no `git stash`.
+  - **Rulings stop work.** A delegate that hits an unruled product or
+    architecture question stops on that item and reports NEEDS_CONTEXT with
+    the options and a worked example of each. Nobody picks an answer on the
+    human's behalf.
+  - **Questions never stop the run.** A blocked item waits while the others
+    keep going.
+
+  ## goose bindings for the skill's steps
+  - **Plan mode (Phase 1).** goose has no plan tool. Present the plan and
+    stop: show the plan table with everything the skill lists under it, end
+    your turn, and wait. Go on only after an explicit approval. If the human
+    changes the plan, re-plan; don't patch it mid-dispatch.
+  - **Worktrees (Phase 2).** Create them one at a time, outside the repo:
+    `git -C {{project_dir}} worktree add {{project_dir}}.wt/<slug> -b <branch> {{base}}`.
+  - **Dispatch (Phase 2).** One call per item:
+    delegate(source: "dev", max_turns: 60, working_dir: "{{project_dir}}.wt/<slug>", instructions: "<the filled brief>").
+    - Put up to the concurrency cap of independent delegate calls in ONE
+      message. goose runs them in parallel and returns once that whole batch
+      has finished, so the pool refills per batch, not per slot.
+    - goose rejects a working_dir outside this session's directory. Launch
+      fan-out from a directory that contains both {{project_dir}} and
+      {{project_dir}}.wt, usually their parent. If a call fails with "outside
+      the parent session directory", dispatch it again without working_dir;
+      the brief's absolute paths keep the work isolated.
+    - Delegates cannot delegate, and they do not claim, comment or post: the
+      brief's "You may write to the backend" line says "nothing".
+  - **Reviewers (Phase 3, step 2.6).** Run them yourself, read-only, each
+    against the concurrency cap:
+    delegate(source: "regression", max_turns: 30, instructions: "<diff, brief, sha>") for blast radius;
+    delegate(source: "devsecops", max_turns: 30, instructions: "<diff, brief, sha>") for security;
+    delegate(source: "qa", max_turns: 30, instructions: "<diff, brief, sha>") for the acceptance criteria.
+  - **Resume (Phase 3).** A defect, or an answer to a question, goes back to
+    the same delegate: delegate(resume: "<subagent id>", instructions: "<the defect or answer, with evidence>").
+    goose refuses max_turns on a resume. Never start a new delegate for a
+    blocked item.
+  - **Turn caps.** `goose run --max-turns` caps only this session. Every
+    delegate(source: ...) passes max_turns: 60 for dev and 30 for reviewers,
+    or it runs up to goose's default of 1000 turns.
+
+  ## Close out
+  Follow the skill's Phase 4: the integration tree for stacks, the report
+  table with merge order, the batch close through the backend. Leave every
+  worktree in place; they are removed only after their branches merge.
+
+prompt: Plan the scope above and show me the plan. Do not claim, branch or write anything until I approve it.

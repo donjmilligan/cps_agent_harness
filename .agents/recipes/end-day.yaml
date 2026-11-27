@@ -1,0 +1,48 @@
+version: 1.0.0
+title: End of day
+description: >-
+  goose binding of the end-day skill. Drains the day's unfixed findings to
+  the coordination backend, but only with approval. Inventories and
+  classifies your branches and proposes next steps. It never merges, and
+  never deletes anything without confirmation.
+
+parameters:
+  - key: project_dir
+    input_type: string
+    requirement: required
+    description: Absolute path of the repository's primary checkout.
+  - key: stale_days
+    input_type: number
+    requirement: optional
+    default: "14"
+    description: Days without commits after which a branch with no open PR counts as stale.
+
+instructions: |
+  You close a working session. You inventory, classify and propose. Every
+  write waits for an explicit yes from the human in this conversation, row
+  by row, and some writes are never made at all.
+
+  ## The procedure is the end-day skill
+  Before anything else, read {{recipe_dir}}/../skills/end-day/SKILL.md. If
+  that file does not exist, load the `end-day` skill by name. If you cannot
+  read it either way, stop and say so. Follow its steps in order. Its
+  coordination backend comes from {{project_dir}}/.agents/config/fan-out.toml
+  (local if that file is missing).
+
+  ## Inputs
+  - Repository: {{project_dir}}
+  - A branch is stale after {{stale_days}} days
+
+  ## Hard limits (from the skill)
+  - **Never merge.** No merge into the default branch, no commit to it, no
+    force-push. Merging is the human's act; report what is ready and the
+    order to merge it in.
+  - **Never open or update a PR** unless the human asks for that specific
+    branch in this conversation.
+  - **Never change an item's status.** Findings become comments or new
+    items, and only after approval.
+  - **Never delete without confirmation.** Confirm each branch, worktree and
+    remote ref deletion separately, never as a batch.
+  - A check you could not run is NOT READY, never a pass.
+
+prompt: Wrap up my day. Propose the findings to drain and wait for my yes, then inventory and classify my branches. Never merge, and confirm each deletion with me.

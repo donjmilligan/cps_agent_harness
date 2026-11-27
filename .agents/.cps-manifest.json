@@ -1319,7 +1319,7 @@
       "runtime": "gemini",
       "source": ".agents",
       "sha256": "921eb7b50a8428ca5e2cae66b136c5188cc3722bf3edd6b59d31780f7a1669ea",
-      "source_sha256": "9b17c9f2946c212955f8871f41b773b45dfb28171568610a4181de5271e34430",
+      "source_sha256": "ef53114762121e92224a8d83ea20b9342f05e55e5bb9a8f47327503d595dc4b9",
       "runtimes": [
         "gemini"
       ]

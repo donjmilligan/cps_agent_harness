@@ -17,7 +17,7 @@ Inputs (all optional): `repo=<abs path>` (default: the current git repo),
 
 Read `.agents/config/fan-out.toml` in the repo, if it exists, for the
 coordination backend (`local`, `github` or `slack+clickup`). How each backend
-reads claims is in the `fan-out` skill's `backends.md`. With no config, the
+reads claims is in the `fan-out` skill's `../fan-out/backends.md`. With no config, the
 backend is `local`.
 
 ## Hard limits
@@ -54,7 +54,7 @@ work in flight.
 
 ## 2. Read claims
 
-- **The backend's live claims** (`backends.md`, "Read claims"): every claim
+- **The backend's live claims** (`../fan-out/backends.md`, "Read claims"): every claim
   with no completion or release, and who holds it. For `local`, the claims
   table in the plan file.
 - **Git-side claims:** remote branches (`git -C <repo> ls-remote --heads origin`;

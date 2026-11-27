@@ -232,7 +232,7 @@ def test_no_vendor_model_ids_or_private_ids(path: Path):
 def test_agents_md_indexes_every_rule_and_agent():
     text = AGENTS_MD.read_text()
     for stem in EXPECTED_RULES:
-        assert f"`{stem}.md`" in text, stem
+        assert f"`.agents/rules/{stem}.md`" in text, stem
     agents_section = text.split("**Agents**", 1)[1].split("\n## ", 1)[0]
     named = set(re.findall(r"`([a-z][a-z-]*)`", agents_section))
     assert named == EXPECTED_AGENTS

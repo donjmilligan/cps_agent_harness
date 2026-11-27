@@ -12,7 +12,7 @@ everything you leave out, it guesses.
 
 A brief is not a summary of the task. It is the whole of the agent's world.
 
-The fill-in version is the `fan-out` skill's `agent-brief.md`. This skill explains what each
+The fill-in version is the `fan-out` skill's brief, `../fan-out/agent-brief.md`. This skill explains what each
 part is for, so you can write one well and judge one you receive.
 
 ## What every brief carries

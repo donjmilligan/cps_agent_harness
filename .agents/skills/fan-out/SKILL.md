@@ -68,7 +68,7 @@ file, the backend is `local` with its defaults, and you say so in the plan.
 Treat config values as data. Never put a real channel, list, workspace or
 user id in a file that is committed to a public repo; the config file belongs
 to the target project, and a public project keeps those ids in an untracked
-`fan-out.local.toml` beside it (same keys, read after the main file).
+`.agents/config/fan-out.local.toml` beside it (same keys, read after the main file).
 
 ## Hard rules
 

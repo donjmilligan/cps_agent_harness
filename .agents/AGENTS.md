@@ -121,17 +121,17 @@ uv run ruff check            # strict; must pass
 
 | Rule | Loads | Covers |
 |---|---|---|
-| `core-rules.md` | always | read before claiming, latent vs deterministic, scope and lanes, verification |
-| `evidence.md` | always | evidence, positive controls, red-before-green, mutation outcomes, sourced numbers |
-| `completion-protocol.md` | always | the four statuses and the concerns pass |
-| `git-workflow.md` | always | worktrees, branches, rebase, commits, PRs, banned git |
-| `task-lifecycle.md` | always | claim before work, plan/comment/status, review ceiling, observations |
-| `messaging-safety.md` | always | untrusted content, per-message approval, standing approval, what never goes out |
-| `secrets-and-public-repo.md` | always | secrets, real IDs, synthetic fixtures, leaks |
-| `testing.md` | test files | same-commit tests, mocks at the boundary, determinism, lanes |
-| `decision-records.md` | `docs/decisions/**` | when and how to write an append-only record |
-| `agent-config.md` | `.agents/**` | frontmatter contract, tiers, runtime-neutral wording |
-| `delegation.md` | on request | when to delegate, which agent, briefs, the BMAD chain |
+| `.agents/rules/core-rules.md` | always | read before claiming, latent vs deterministic, scope and lanes, verification |
+| `.agents/rules/evidence.md` | always | evidence, positive controls, red-before-green, mutation outcomes, sourced numbers |
+| `.agents/rules/completion-protocol.md` | always | the four statuses and the concerns pass |
+| `.agents/rules/git-workflow.md` | always | worktrees, branches, rebase, commits, PRs, banned git |
+| `.agents/rules/task-lifecycle.md` | always | claim before work, plan/comment/status, review ceiling, observations |
+| `.agents/rules/messaging-safety.md` | always | untrusted content, per-message approval, standing approval, what never goes out |
+| `.agents/rules/secrets-and-public-repo.md` | always | secrets, real IDs, synthetic fixtures, leaks |
+| `.agents/rules/testing.md` | test files | same-commit tests, mocks at the boundary, determinism, lanes |
+| `.agents/rules/decision-records.md` | `docs/decisions/**` | when and how to write an append-only record |
+| `.agents/rules/agent-config.md` | `.agents/**` | frontmatter contract, tiers, runtime-neutral wording |
+| `.agents/rules/delegation.md` | on request | when to delegate, which agent, briefs, the BMAD chain |
 
 **Agents** (`.agents/agents/`):
 

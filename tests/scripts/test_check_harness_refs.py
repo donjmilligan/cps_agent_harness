@@ -166,3 +166,75 @@ def test_legacy_claude_tree_is_not_scanned(tmp_path):
     )
     result = run(root)
     assert result.returncode == 0, result.stdout
+
+
+def test_paths_under_adapter_targets_and_also_reads_may_be_absent(tmp_path):
+    root = tree(
+        tmp_path,
+        {
+            "adapters/x.toml": (
+                'also_reads = [".other/rules", "~/.home-only"]\n'
+                '[[project]]\nkind = "render"\nsource = ".agents/rules"\ntarget = ".x/rules"\n'
+                '[[project]]\nkind = "render"\nsource = ".agents/agents"\ntarget = "."\n'
+            ),
+            ".agents/AGENTS.md": (
+                "`.x/rules/a.md` `.other/rules/b.md` `.home-only/c.md` `.y/rules/d.md`\n"
+            ),
+        },
+    )
+    result = run(root)
+    assert result.returncode == 1
+    missing = result.stdout.split("harness refs:")[0]
+    assert "MISSING .agents/AGENTS.md:1: .home-only/c.md" in missing
+    assert "MISSING .agents/AGENTS.md:1: .y/rules/d.md" in missing
+    assert ".x/rules/a.md" not in missing
+    assert ".other/rules/b.md" not in missing
+    assert "4 missing" not in result.stdout and "2 missing" in result.stdout
+
+
+def test_allow_file_patterns_pass_target_project_paths(tmp_path):
+    root = tree(
+        tmp_path,
+        {
+            "scripts/harness_refs_allow.txt": "# target project\ndocs/prd.md\n.agents/config/*\n",
+            ".agents/AGENTS.md": "`docs/prd.md` `.agents/config/fan-out.toml` `docs/nope.md`\n",
+        },
+    )
+    result = run(root)
+    assert result.returncode == 1
+    assert "MISSING .agents/AGENTS.md:1: docs/nope.md" in result.stdout
+    assert "1 missing" in result.stdout
+
+
+def test_docs_citing_other_repos_are_not_scanned(tmp_path):
+    root = tree(
+        tmp_path,
+        {
+            "docs/FINDINGS.md": "`.claude/settings.md`\n",
+            "docs/decisions/2026-01-01-x.md": "`harness/install.sh`\n",
+            "docs/guide.md": "`docs/gone.md`\n",
+        },
+    )
+    result = run(root)
+    assert result.returncode == 1
+    assert "MISSING docs/guide.md:1: docs/gone.md" in result.stdout
+    assert "settings.md" not in result.stdout
+    assert "install.sh" not in result.stdout
+
+
+def test_a_path_beyond_a_symlink_does_not_hide_gitignored_paths(tmp_path):
+    """git check-ignore aborts the whole batch on such a path; it must be left out."""
+    root = tree(
+        tmp_path,
+        {
+            ".agents/AGENTS.md": "never commit `.env`; see `linked/ghost.md`\n",
+            ".gitignore": ".env\n",
+            "real/x.md": "",
+        },
+    )
+    (root / "linked").symlink_to("real")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    result = run(root)
+    assert result.returncode == 1
+    assert "MISSING .agents/AGENTS.md:1: linked/ghost.md" in result.stdout
+    assert ".env" not in result.stdout.split("harness refs:")[0]

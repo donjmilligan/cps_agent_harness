@@ -22,7 +22,7 @@ orchestrator. Don't edit it in a slice branch.
 ```
 
 `.agents/config/` holds project-owned settings that skills read, such as
-`fan-out.toml`. The engine never reads, links, renders or prunes it, and no
+`.agents/config/fan-out.toml`. The engine never reads, links, renders or prunes it, and no
 adapter entry may name it as a source. Personal overrides go in
 `*.local.toml` beside them, which `.gitignore` excludes
 (`.agents/config/*.local.toml`).
@@ -172,9 +172,10 @@ Targets (v1.1):
   would write.)
 
 Sources (v1.1): `source = ".agents"`, the whole folder, is allowed for a
-renderer that reads several parts of it at once (Gemini's and Qwen's
-`settings.json`, OpenCode's `opencode.json`, the goose plugin). Staleness for
-a folder source hashes every file under it, so any change under `.agents/`
+renderer that reads several parts of it at once (`.gemini/settings.json`,
+`.qwen/settings.json`, `.opencode/opencode.json`, the goose plugin). Staleness for
+a folder source hashes every file under it (except the project-owned
+`.agents/config/`), so any other change under `.agents/`
 marks such a render stale.
 
 ## 3. Renderers
@@ -202,7 +203,7 @@ ships at bootstrap:
 Paths inside rendered output (v1.1):
 
 - **Project renders are committed**, so they hold no absolute path. Hook
-  commands and instruction lists name `.agents/...` repo-relatively, or under
+  commands and instruction lists name files under `.agents/` repo-relatively, or under
   the runtime's project-dir variable where it has one. Claude Code hooks render
   as `python3 "${CLAUDE_PROJECT_DIR}/.agents/hooks/<script>"`, Gemini's as
   `"$GEMINI_PROJECT_DIR"/.agents/hooks/<script>`, and Codex and Copilot resolve

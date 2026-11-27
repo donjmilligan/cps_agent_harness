@@ -78,7 +78,7 @@ wrong project. Create a scratch directory for the implementer too.
 
 ### 3. Write the brief
 
-Fill the `fan-out` skill's `agent-brief.md` completely: goal and why, request verbatim,
+Fill the `fan-out` skill's brief, `../fan-out/agent-brief.md`, completely: goal and why, request verbatim,
 ruled-out paths, absolute paths, owned and do-not-touch lists, contract,
 constraints (public repo, secrets, no outbound sends), the gates, the lifecycle,
 stop conditions and the REPORT BACK block. Guidance:
@@ -191,5 +191,5 @@ The status is the concerns pass's classification, not the best verdict seen.
 - The `fan-out` skill: runs this pipeline for several slices in parallel.
 - The `qa-check` skill: the gate; the `debug` command: when a stage finds a bug that needs root-causing.
 - Agents, where the project defines them: `implementer`, `spec-reviewer`, `code-reviewer`, `regression`, `security-reviewer`, `test-writer`.
-- The `fan-out` skill's `agent-brief.md`; the `subagent-briefs`, `concerns-pass` and `tdd-mutation-check` skills.
+- The `fan-out` skill's brief (`../fan-out/agent-brief.md`); the `subagent-briefs`, `concerns-pass` and `tdd-mutation-check` skills.
 - The `git-workflow` rule, the `task-lifecycle` rule.

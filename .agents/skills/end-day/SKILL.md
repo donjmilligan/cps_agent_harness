@@ -21,7 +21,7 @@ Inputs (all optional): `repo=<abs path>` (default: the current git repo),
 
 Read `.agents/config/fan-out.toml` in the repo, if it exists, for the
 coordination backend. Its write verbs are in the `fan-out` skill's
-`backends.md`.
+`../fan-out/backends.md`.
 
 ## Hard limits
 

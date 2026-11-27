@@ -1,0 +1,43 @@
+# Paths that may be cited without existing in this checkout (scripts/check_harness_refs.py).
+# One fnmatch pattern per line; `#` starts a comment.
+#
+# The shared .agents/ content is installed into other projects, and some of it
+# names files in *that* project. Each pattern says who cites it.
+
+# BMAD documents the analyst, pm, architect, po and sm agents write and read.
+docs/brief.md
+docs/prd.md
+docs/architecture.md
+docs/epics/
+docs/stories/
+
+# The project's voice guide, if one is configured (reply, reply-voice, messaging-safety).
+docs/voice/VOICE.md
+
+# Project-owned config read by the fan-out, start-day, end-day and qa-check skills
+# (contract v1.1 i: cps never ships or reads it).
+.agents/config/*
+
+# CI and build files the qa-check skill looks for in the project under test.
+.github/workflows/
+.gitlab-ci.yml
+.circleci/config.yml
+tox.ini
+noxfile.py
+package.json
+Cargo.toml
+
+# goose's hint file (drift-identifier lists instruction files a project may have).
+.goosehints
+
+# Files a project may keep that the guards name (hooks README, thread-context).
+.env.template
+exports/
+
+# Worked examples, not real paths.
+src/cli.py
+.err
+.wt/
+
+# Roo's custom modes file, rendered at the root by the roo adapter (target ".").
+.roomodes

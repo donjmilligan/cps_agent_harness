@@ -9,9 +9,10 @@ tools" to "the recipe points at its skill, and the skill holds the rule".
 from __future__ import annotations
 
 import ast
+import json
 import re
 import tomllib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 import yaml
@@ -36,13 +37,13 @@ SKILL_BACKED = {"fan-out", "start-day", "end-day", "qa-check"}
 RECIPE_PATHS = sorted(RECIPES_DIR.glob("*.yaml"))
 
 WRITE_TOOLS = {
-    "agent-harness_clickup__create_task",
-    "agent-harness_clickup__add_comment",
-    "agent-harness_clickup__update_task",
-    "agent-harness_clickup__set_status",
-    "agent-harness_slack__post_message",
-    "agent-harness_slack__reply",
-    "agent-harness_coord__worktree_create",
+    "cps_clickup__create_task",
+    "cps_clickup__add_comment",
+    "cps_clickup__update_task",
+    "cps_clickup__set_status",
+    "cps_slack__post_message",
+    "cps_slack__reply",
+    "cps_coord__worktree_create",
 }
 
 
@@ -168,16 +169,16 @@ def test_bmad_plan_delegates_in_order_analyst_pm_architect():
 # The bmad recipes still call MCP tools. Paired with validate_recipe's check
 # that every reference is in the contract.
 REQUIRED_TOOLS = {
-    "bmad-shard": {"agent-harness_clickup__list_tasks", "agent-harness_clickup__create_task"},
+    "bmad-shard": {"cps_clickup__list_tasks", "cps_clickup__create_task"},
     "bmad-story": {
-        "agent-harness_coord__worktree_create",
-        "agent-harness_coord__worktree_list",
-        "agent-harness_coord__claim_signals",
-        "agent-harness_coord__changed_paths",
-        "agent-harness_coord__verify_assertions",
-        "agent-harness_clickup__add_comment",
-        "agent-harness_clickup__set_status",
-        "agent-harness_clickup__list_statuses",
+        "cps_coord__worktree_create",
+        "cps_coord__worktree_list",
+        "cps_coord__claim_signals",
+        "cps_coord__changed_paths",
+        "cps_coord__verify_assertions",
+        "cps_clickup__add_comment",
+        "cps_clickup__set_status",
+        "cps_clickup__list_statuses",
     },
 }
 
@@ -195,13 +196,44 @@ def test_skill_backed_recipes_call_no_mcp_tools(name):
     # They follow the skill's shell commands, so they work without the plugin.
     _, text = load(name)
     assert rs.tool_references(text) == set()
-    assert rs.tool_references("x agent-harness_coord__gen_hash y") == {
-        "agent-harness_coord__gen_hash"
+    assert rs.tool_references("x cps_coord__gen_hash y") == {
+        "cps_coord__gen_hash"
     }
 
 
-VERIFY_REF = "agent-harness_coord__verify_assertions"
-VERIFY_CALL_RE = re.compile(r"agent-harness_coord__verify_assertions\(paths=[^()]*?,\s*repo=")
+VERIFY_REF = "cps_coord__verify_assertions"
+VERIFY_CALL_RE = re.compile(r"cps_coord__verify_assertions\(paths=[^()]*?,\s*repo=")
+
+
+def test_recipe_tool_prefix_is_the_goose_plugin_the_adapter_renders():
+    """The recipes call MCP tools as `<plugin>_<server>__<tool>`. The plugin is
+    the one adapters/goose.toml renders, so its name, its install folder and the
+    recipes' prefix must move together."""
+    from cps_harness.renderers import goose as renderer
+
+    assert renderer.PLUGIN["name"] == renderer.PLUGIN_NAME
+    assert rs.PLUGIN_KEY_PREFIX == f"{renderer.PLUGIN_NAME}_"
+    adapter = tomllib.loads((REPO / "adapters" / "goose.toml").read_text(encoding="utf-8"))
+    plugin_targets = [
+        e["target"] for e in adapter["global"] if e["kind"] == "render" and e["source"] == ".agents"
+    ]
+    assert plugin_targets == [f".agents/plugins/{renderer.PLUGIN_NAME}"]
+    rendered = renderer.render(AGENTS, _plugin_ctx())
+    servers = set(json.loads(rendered[PurePosixPath(".mcp.json")])["mcpServers"])
+    called = set()
+    for path in RECIPE_PATHS:
+        for ref in rs.tool_references(path.read_text(encoding="utf-8")):
+            key = ref.split("__", 1)[0]
+            assert key.startswith(rs.PLUGIN_KEY_PREFIX), f"{path.name}: {ref}"
+            called.add(key.removeprefix(rs.PLUGIN_KEY_PREFIX))
+    assert called, "no recipe calls a plugin tool, so the prefix is untested"
+    assert called <= servers
+
+
+def _plugin_ctx():
+    from cps_harness.context import RenderContext
+
+    return RenderContext(repo_root=REPO, agents_dir=AGENTS, runtime="goose", scope="global")
 
 
 def test_verify_assertions_is_always_called_with_the_worktree_as_repo():
@@ -224,7 +256,7 @@ def test_start_day_writes_nothing():
 
 def test_end_day_never_changes_a_status_or_merges():
     document, text = load("end-day")
-    assert "agent-harness_clickup__set_status" not in text
+    assert "cps_clickup__set_status" not in text
     assert "gh pr merge --" not in text
     for source in (document["instructions"], skill_text("end-day")):
         assert "**Never merge.**" in source
@@ -234,8 +266,8 @@ def test_end_day_never_changes_a_status_or_merges():
 
 def test_bmad_story_status_change_follows_a_comment():
     _, text = load("bmad-story")
-    comments = [m.start() for m in re.finditer(r"agent-harness_clickup__add_comment", text)]
-    statuses = [m.start() for m in re.finditer(r"agent-harness_clickup__set_status", text)]
+    comments = [m.start() for m in re.finditer(r"cps_clickup__add_comment", text)]
+    statuses = [m.start() for m in re.finditer(r"cps_clickup__set_status", text)]
     assert comments and statuses
     assert comments[0] < statuses[0]
     assert "never set done or closed" in text.lower()
@@ -447,7 +479,7 @@ def test_bmad_story_qa_mutation_runs_in_a_throwaway_worktree():
     brief = flat(_step(text, "## Step 3: qa reviews"))
     assert "This is read-only: do not edit or commit" not in brief
     assert (
-        "agent-harness_coord__worktree_create(slug=qa-{{slug}}, branch=qa/{{slug}}, "
+        "cps_coord__worktree_create(slug=qa-{{slug}}, branch=qa/{{slug}}, "
         "base=origin/{{branch}}, repo={{project_dir}})"
     ) in brief
     assert "Never push qa/{{slug}}" in brief
@@ -484,7 +516,7 @@ parameters:
     requirement: required
     description: x
 instructions: |
-  Hello {{who}}. Use agent-harness_coord__gen_hash and delegate(source: "implementer", max_turns: 60).
+  Hello {{who}}. Use cps_coord__gen_hash and delegate(source: "implementer", max_turns: 60).
 """
 
 
@@ -505,11 +537,11 @@ def test_validator_accepts_the_good_fixture():
         ),
         (lambda t: t.replace("Hello {{who}}", "Hello"), "'who' is declared but never used"),
         (
-            lambda t: t.replace("agent-harness_coord__gen_hash", "agent-harness_coord__gen_hashes"),
-            "agent-harness_coord__gen_hashes is not in the MCP",
+            lambda t: t.replace("cps_coord__gen_hash", "cps_coord__gen_hashes"),
+            "cps_coord__gen_hashes is not in the MCP",
         ),
         (
-            lambda t: t.replace("agent-harness_coord__gen_hash", "github__create_pr"),
+            lambda t: t.replace("cps_coord__gen_hash", "github__create_pr"),
             "github__create_pr is not in the MCP",
         ),
         (

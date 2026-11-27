@@ -2,7 +2,7 @@ version: 1.0.0
 title: BMAD story (SM, implementer, QA)
 description: >-
   Builds one story end to end. The sm persona finalises the story file, implementer
-  builds it in its own worktree from agent-harness_coord__worktree_create, and qa reviews.
+  builds it in its own worktree from cps_coord__worktree_create, and qa reviews.
   Retry checks re-run the project gate and harness-coord verify-assertions,
   and the result follows the completion protocol.
 
@@ -67,9 +67,9 @@ instructions: |
     session, and a delegate without a cap runs up to goose's default of 1000
     turns. delegate(resume: ...) takes only instructions; goose refuses it
     with max_turns.
-  - ClickUp writes use agent-harness_clickup__add_comment first, then agent-harness_clickup__set_status.
+  - ClickUp writes use cps_clickup__add_comment first, then cps_clickup__set_status.
     The ceiling is the list's review status, read with
-    agent-harness_clickup__list_statuses. Never set done or closed.
+    cps_clickup__list_statuses. Never set done or closed.
   - Rulings stop work. If the story needs a product or architecture decision
     that no document records, stop with NEEDS_CONTEXT. List the options with
     a worked example of each. Do not pick one.
@@ -78,20 +78,20 @@ instructions: |
     what an earlier attempt left behind rather than recreating it.
 
   ## Step 0: worktree
-  1. agent-harness_coord__worktree_list(repo="{{project_dir}}"). If a worktree at
+  1. cps_coord__worktree_list(repo="{{project_dir}}"). If a worktree at
      {{project_dir}}.wt/{{slug}} on {{branch}} already exists, this is a
      retry: reuse it, and read `git -C {{project_dir}}.wt/{{slug}} log
      --oneline {{base}}..HEAD` to see what the last attempt did.
-  2. Otherwise agent-harness_coord__claim_signals(topic="{{slug}}", repo="{{project_dir}}").
+  2. Otherwise cps_coord__claim_signals(topic="{{slug}}", repo="{{project_dir}}").
      If another branch or worktree matches this story, stop with BLOCKED and
      name it.
-  3. Otherwise agent-harness_coord__worktree_create(slug="{{slug}}", branch="{{branch}}",
+  3. Otherwise cps_coord__worktree_create(slug="{{slug}}", branch="{{branch}}",
      base="{{base}}", repo="{{project_dir}}").
   4. The path it returns must equal {{project_dir}}.wt/{{slug}}, because the
      retry checks hard-code that path. If it differs, stop with BLOCKED and
      report both paths.
-  5. If the task id is not "none": agent-harness_clickup__get_task, then agent-harness_clickup__add_comment
-     with the plan, then agent-harness_clickup__set_status to the list's in-progress status.
+  5. If the task id is not "none": cps_clickup__get_task, then cps_clickup__add_comment
+     with the plan, then cps_clickup__set_status to the list's in-progress status.
 
   ## Step 1: sm finalises the story
   delegate(source: "sm", max_turns: 30, working_dir: "{{project_dir}}.wt/{{slug}}",
@@ -123,9 +123,9 @@ instructions: |
   git push -u origin {{branch}}. Write the tests in the same commit as the code. Watch each new
   test fail for the right reason: break the code, see it go red, restore it.
   Pair every absence assertion with a presence assertion. Run the gate
-  ({{gate_command}}), then agent-harness_coord__changed_paths(base={{base}},
+  ({{gate_command}}), then cps_coord__changed_paths(base={{base}},
   repo={{project_dir}}.wt/{{slug}}), then
-  agent-harness_coord__verify_assertions(paths=<the changed test files, as
+  cps_coord__verify_assertions(paths=<the changed test files, as
   changed_paths returned them>, repo={{project_dir}}.wt/{{slug}}). Commit with an imperative subject under 72 characters,
   then push. No PR, no merge, no --no-verify, no force-push. Report the
   status (DONE, DONE_WITH_CONCERNS, BLOCKED or NEEDS_CONTEXT), the branch @
@@ -141,7 +141,7 @@ instructions: |
   diff {{base}}...HEAD. For each acceptance criterion, name the test that
   proves it or say none does. Flag any test that asserts only an absence
   with nothing proving the code ran. Your mutation runs in a throwaway
-  worktree: agent-harness_coord__worktree_create(slug=qa-{{slug}}, branch=qa/{{slug}}, base=origin/{{branch}}, repo={{project_dir}}).
+  worktree: cps_coord__worktree_create(slug=qa-{{slug}}, branch=qa/{{slug}}, base=origin/{{branch}}, repo={{project_dir}}).
   If it returns path_exists or branch_exists, an earlier qa run left it
   behind: remove it as below, then create it again. In that worktree, run
   the gate unmutated (cd {{project_dir}}.wt/qa-{{slug}} && {{gate_command}}),
@@ -163,9 +163,9 @@ instructions: |
     `git -C {{project_dir}} rev-parse origin/{{branch}}` equals the worktree's
     HEAD. An unpushed head is not DONE.
   - Run the gate once yourself: `cd {{project_dir}}.wt/{{slug}} && {{gate_command}}`.
-  - If the task id is not "none": agent-harness_clickup__add_comment with what shipped,
+  - If the task id is not "none": cps_clickup__add_comment with what shipped,
     the branch @ sha, the gate output and the mutation evidence. Then call
-    agent-harness_clickup__set_status to the review status, but only if the status is DONE.
+    cps_clickup__set_status to the review status, but only if the status is DONE.
     Otherwise leave the status where it is and comment the concerns.
 
   Status meanings:

@@ -16,6 +16,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from cps_harness.renderers import goose as goose_renderer
+
 # crates/goose/src/recipe/mod.rs:43-87 `struct Recipe`. No serde renames or
 # aliases on any field. `version` has `#[serde(default = "default_version")]`
 # (mod.rs:45, default "1.0.0" at mod.rs:28-30), so goose does not require it;
@@ -146,15 +148,12 @@ SIMPLE_VAR_RE = re.compile(
 JINJA_BLOCK_RE = re.compile(r"\{[%#]")
 
 # The MCP interface contract: goose exposes MCP tools as `<extension key>__<tool>`
-# (agents/extension_manager/mod.rs:363). In goose_harness the servers loaded
-# through the `agent-harness` plugin, which names each one
-# `agent-harness:<server>` (plugins/mcp_servers.rs:150); `name_to_key`
-# (config/extensions.rs:22-32) turns that into `agent-harness_<server>`.
-# Only the bmad-shard and bmad-story recipes still call these tools; the
-# skill-backed recipes (fan-out, start-day, end-day, qa-check) use shell
-# commands. If the goose adapter registers the servers from .agents/mcp.json
-# under another key, change PLUGIN_KEY_PREFIX and those two recipes together.
-PLUGIN_KEY_PREFIX = "agent-harness_"
+# (agents/extension_manager/mod.rs:363). The goose adapter renders the servers in
+# .agents/mcp.json into a plugin (~/.agents/plugins/<PLUGIN_NAME>), and goose keys
+# each one `<plugin>_<server>`. PLUGIN_KEY_PREFIX comes from the goose renderer, so
+# renaming the plugin there changes it here; the recipes that call these tools
+# (bmad-shard, bmad-story) must change with it, which test_recipes checks.
+PLUGIN_KEY_PREFIX = goose_renderer.PLUGIN_KEY_PREFIX
 CONTRACT_TOOLS = {
     "coord": {
         "claim_signals",

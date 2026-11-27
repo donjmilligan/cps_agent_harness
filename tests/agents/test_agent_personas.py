@@ -8,7 +8,7 @@ changed in the port:
 - `model` is allowed when it is a tier (docs/adapter-contract.md); the tier
   check is in test_agents_contract.py. A vendor ID is still refused there.
 - MCP tools are cited by their contract name `<server>__<tool>`, without the
-  goose plugin prefix (`agent-harness_`), because each runtime adds its own.
+  goose plugin prefix (`cps_`, the plugin name), because each runtime adds its own.
 - The review-check validators moved out with `.agents/checks/` (not owned
   by this slice).
 
@@ -150,7 +150,7 @@ def test_personas_reference_contract_tools():
 
 
 #: agent-config.md shows how two runtimes prefix one tool; nothing else may.
-PREFIX_EXAMPLES = {"mcp__coord__gen_hash", "agent-harness_coord__gen_hash"}
+PREFIX_EXAMPLES = {"mcp__coord__gen_hash", "cps_coord__gen_hash"}
 
 
 def test_rules_reference_only_contract_tools():
@@ -166,10 +166,10 @@ def test_rules_reference_only_contract_tools():
 
 def test_no_goose_plugin_prefixed_tool_names_in_bodies():
     """Prefixed names only work in one runtime; agent-config.md allows one example."""
-    prefixed = re.compile(r"agent-harness_(?:coord|clickup|slack)__")
+    prefixed = re.compile(r"cps_(?:coord|clickup|slack)__")
     offenders = {p.stem for p in persona_files() if prefixed.search(p.read_text())}
     assert offenders == set()  # absence-ok: the parser test below proves the regex matches
-    assert prefixed.search("agent-harness_coord__gen_hash")
+    assert prefixed.search("cps_coord__gen_hash")
 
 
 def test_personas_call_verify_assertions_with_the_worktree_as_repo():

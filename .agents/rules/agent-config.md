@@ -50,7 +50,7 @@ self-contained.
   ("write the file with your edit tool, for example `Write`").
 - MCP tools are written `<server>__<tool>` (for example `coord__gen_hash`).
   Each runtime adds its own prefix (`mcp__coord__gen_hash` in Claude Code,
-  `agent-harness_coord__gen_hash` in the goose plugin). Where a server may be
+  `cps_coord__gen_hash` in the goose plugin). Where a server may be
   absent, give the plain command that does the same job.
 - No project specifics in shared config: no client or company names, people,
   emails, channel/list/task IDs. Those go in the project's own `.agents/`.

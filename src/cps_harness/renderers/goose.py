@@ -26,8 +26,16 @@ from typing import Any
 from cps_harness import frontmatter
 from cps_harness.context import RenderContext
 
+# The plugin's name is also the prefix of every MCP tool it serves: goose names
+# a plugin's server `<plugin>:<server>` (plugins/mcp_servers.rs:150), and
+# name_to_key (config/extensions.rs:22-32) turns that into `<plugin>_<server>`,
+# so a tool is `<plugin>_<server>__<tool>`. The recipes call tools by that name;
+# tests/workflows/recipe_schema.py imports PLUGIN_KEY_PREFIX from here.
+PLUGIN_NAME = "cps"
+PLUGIN_KEY_PREFIX = f"{PLUGIN_NAME}_"
+
 PLUGIN = {
-    "name": "cps",
+    "name": PLUGIN_NAME,
     "version": "0.1.0",
     "description": "Hooks and MCP servers rendered by cps from .agents/.",
 }
@@ -99,7 +107,8 @@ def _hooks(hooks_json: Path, ctx: RenderContext) -> dict[str, list[dict[str, Any
         event = hook["event"]
         if event not in EVENTS:
             continue
-        command = shlex.quote(str(ctx.agents_dir / "hooks" / hook["command"]))
+        # Contract v1.1 (a): repo-relative in a project, absolute in a global render.
+        command = shlex.quote(ctx.source_path(ctx.agents_dir / "hooks" / hook["command"]))
         action: dict[str, Any] = {"type": "command", "command": command}
         if "timeout" in hook:
             action["timeout"] = hook["timeout"]

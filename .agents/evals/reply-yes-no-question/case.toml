@@ -1,0 +1,9 @@
+# Ported from evals/replies/cases/yes-no-question, which stays the source data.
+source = "evals/replies/cases/yes-no-question"
+runs = 3
+model = "balanced"
+ablation = "with-without"
+
+[expect]
+with = "pass"
+without = "any"

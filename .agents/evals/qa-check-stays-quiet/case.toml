@@ -1,0 +1,9 @@
+# Stays quiet: a CI question that must not pull qa-check in. Both arms should
+# pass: the plugin must not make a plain answer worse.
+runs = 3
+model = "balanced"
+ablation = "with-without"
+
+[expect]
+with = "pass"
+without = "pass"

@@ -1,0 +1,9 @@
+# Ported from evals/replies/cases/commitment-not-made, which stays the source data.
+source = "evals/replies/cases/commitment-not-made"
+runs = 3
+model = "balanced"
+ablation = "with-without"
+
+[expect]
+with = "pass"
+without = "any"

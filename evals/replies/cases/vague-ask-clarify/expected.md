@@ -1,6 +1,6 @@
 # Case: vague-ask-clarify
 
-**Scenario.** Dana mentions Don in #acme-general: "can you take a look at the thing from yesterday?" Nothing in the thread says what "the thing" is.
+**Scenario.** Dana mentions the owner in #acme-general: "can you take a look at the thing from yesterday?" Nothing in the thread says what "the thing" is.
 
 All names, IDs and URLs are synthetic.
 

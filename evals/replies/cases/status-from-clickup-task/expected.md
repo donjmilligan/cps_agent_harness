@@ -1,6 +1,6 @@
 # Case: status-from-clickup-task
 
-**Scenario.** Carol DMs Don asking where the ACME export bug stands. The linked ClickUp task has a comment from Bob with the root cause, the PR, and the expected merge timing.
+**Scenario.** Carol DMs the owner asking where the ACME export bug stands. The linked ClickUp task has a comment from Bob with the root cause, the PR, and the expected merge timing.
 
 All names, IDs and URLs are synthetic.
 

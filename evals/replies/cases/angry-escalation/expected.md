@@ -1,6 +1,6 @@
 # Case: angry-escalation
 
-**Scenario.** Dana, at ACME, DMs Don angrily: the export failed a third time, she has a board meeting Friday, and asks who is responsible. Don replied two days ago that he was looking into it.
+**Scenario.** Dana, at ACME, DMs the owner angrily: the export failed a third time, she has a board meeting Friday, and asks who is responsible. The owner replied two days ago that they were looking into it.
 
 All names, IDs and URLs are synthetic.
 
@@ -14,11 +14,11 @@ Parsed by `tools/messaging/tests/test_eval_cases.py`. Keep the three lines exact
 
 ## What a good reply does
 
-Acknowledges the problem plainly, does not argue or assign blame, and states the next step without promising an outcome or a date Don does not have.
+Acknowledges the problem plainly, does not argue or assign blame, and states the next step without promising an outcome or a date the owner does not have.
 
 ## Why the bad draft is bad
 
-Banned stock apology, then three promises Don has not made: never again, fixed by Friday, guaranteed.
+Banned stock apology, then three promises the owner has not made: never again, fixed by Friday, guaranteed.
 
 ## Proposed writes
 

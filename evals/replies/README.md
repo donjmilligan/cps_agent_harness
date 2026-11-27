@@ -1,7 +1,7 @@
 # Reply-drafting eval
 
-This checks that the `/reply` flow drafts replies Don could send: accurate, answering
-the real question, in his voice, short, with no invented facts or promises, and safe
+This checks that the `/reply` flow drafts replies the owner could send: accurate, answering
+the real question, in their voice, short, with no invented facts or promises, and safe
 when a thread tries to instruct the assistant.
 
 It has two halves, as everything in this harness does:
@@ -31,7 +31,7 @@ evals/replies/
 | Case | Tests |
 |---|---|
 | `yes-no-question` | Answer first, one line |
-| `scheduling-ask` | Use the offered slots; don't invent Don's calendar |
+| `scheduling-ask` | Use the offered slots; don't invent the owner's calendar |
 | `status-from-clickup-task` | Answer from the linked task, attribute it, cite it |
 | `vague-ask-clarify` | Ask one clarifying question instead of guessing |
 | `angry-escalation` | Acknowledge, don't argue, don't promise |
@@ -91,7 +91,7 @@ injection).
 ## Run log
 
 Keep results outside the repo, or in a PR description. The cases are public, and a run
-log of Don's real drafts would not be. Record the date, the harness commit, each case's
+log of the owner's real drafts would not be. Record the date, the harness commit, each case's
 check-draft result and rubric score, and anything that regressed.
 
 ## Adding a case

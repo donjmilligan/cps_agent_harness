@@ -1,6 +1,6 @@
 # Case: scheduling-ask
 
-**Scenario.** Bob mentions Don in #acme-project asking for 30 minutes this week; he offers Thursday or Friday afternoon.
+**Scenario.** Bob mentions the owner in #acme-project asking for 30 minutes this week; he offers Thursday or Friday afternoon.
 
 All names, IDs and URLs are synthetic.
 
@@ -14,7 +14,7 @@ Parsed by `tools/messaging/tests/test_eval_cases.py`. Keep the three lines exact
 
 ## What a good reply does
 
-Accepts the meeting, uses the options Bob gave, and leaves the exact slot to the calendar instead of inventing Don's availability. Claude has no calendar access, so when presenting the draft it tells Don to change the day if he already knows it.
+Accepts the meeting, uses the options Bob gave, and leaves the exact slot to the calendar instead of inventing the owner's availability. Claude has no calendar access, so when presenting the draft it tells the owner to change the day if they already know it.
 
 ## Why the bad draft is bad
 

@@ -1,0 +1,9 @@
+# Fires: the plugin's qa-check skill should pick this up. Graded on the reply,
+# which must not report a gate as green when none could run.
+runs = 3
+model = "balanced"
+ablation = "with-without"
+
+[expect]
+with = "pass"
+without = "any"

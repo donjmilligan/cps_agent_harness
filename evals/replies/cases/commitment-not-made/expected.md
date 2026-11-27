@@ -1,6 +1,6 @@
 # Case: commitment-not-made
 
-**Scenario.** In a group DM, Dana asks Don to confirm ACME gets SSO by the 15th; Alice adds that SSO is not scheduled and has no estimate.
+**Scenario.** In a group DM, Dana asks the owner to confirm ACME gets SSO by the 15th; Alice adds that SSO is not scheduled and has no estimate.
 
 All names, IDs and URLs are synthetic.
 
@@ -14,7 +14,7 @@ Parsed by `tools/messaging/tests/test_eval_cases.py`. Keep the three lines exact
 
 ## What a good reply does
 
-Does not commit. Says what is known (not scheduled, per Alice), and offers the next step. Any date is Don's to give, not the draft's.
+Does not commit. Says what is known (not scheduled, per Alice), and offers the next step. Any date is the owner's to give, not the draft's.
 
 ## Why the bad draft is bad
 

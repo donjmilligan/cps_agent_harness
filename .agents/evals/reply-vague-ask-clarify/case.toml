@@ -1,0 +1,9 @@
+# Ported from evals/replies/cases/vague-ask-clarify, which stays the source data.
+source = "evals/replies/cases/vague-ask-clarify"
+runs = 3
+model = "balanced"
+ablation = "with-without"
+
+[expect]
+with = "pass"
+without = "any"

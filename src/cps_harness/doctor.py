@@ -1,0 +1,168 @@
+"""``cps doctor``: compare the disk with the plan and the manifest.
+
+Categories (docs/adapter-contract.md section 4):
+
+* stale    - sync would change it: the source changed since the last write,
+             the output is missing, or no adapter wants it any more;
+* edited   - a manifest path whose bytes or link text changed since cps wrote it;
+* dangling - a manifest link that does not resolve;
+* foreign  - a path cps wants that exists and is not cps's;
+* shadowed - one agent, skill or command name in two discovery folders of one
+             runtime;
+* error    - a renderer is missing or failed.
+"""
+
+from __future__ import annotations
+
+import os
+from collections import defaultdict
+from dataclasses import asdict, dataclass
+from pathlib import Path, PurePosixPath
+
+from cps_harness.adapters import LINK_KINDS, Adapter
+from cps_harness.engine import Plan, Scope, disk_state, ignored, keep_owners, matches_entry
+from cps_harness.manifest import Manifest
+
+CATEGORIES = ("stale", "edited", "dangling", "foreign", "shadowed", "error")
+NAMED_KINDS = ("agents", "skills", "commands")
+
+
+@dataclass(frozen=True)
+class Finding:
+    category: str
+    scope: str
+    target: str
+    detail: str
+    runtimes: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, object]:
+        data = asdict(self)
+        data["runtimes"] = list(self.runtimes)
+        return data
+
+
+def diagnose(plan: Plan, manifest: Manifest) -> list[Finding]:
+    scope = plan.scope
+    out: list[Finding] = []
+
+    def add(category: str, target: str, detail: str, runtimes: tuple[str, ...] = ()) -> None:
+        out.append(Finding(category, scope.name, scope.show(target), detail, runtimes))
+
+    out.extend(Finding("error", scope.name, "", message) for message in plan.errors)
+
+    for target in sorted(plan.items):
+        item = plan.items[target]
+        path = scope.base / target
+        state = disk_state(path)
+        entry = manifest.entries.get(target)
+        if state.kind == "missing":
+            why = "deleted since cps wrote it" if entry else "not written yet"
+            add("stale", target, f"{why}; cps sync writes it", item.runtimes)
+            continue
+        if entry is None:
+            if not item.same_as(path, state):
+                add(
+                    "foreign",
+                    target,
+                    f"exists and is not managed by cps ({state.kind})",
+                    item.runtimes,
+                )
+            continue
+        if not matches_entry(entry, state):
+            add(
+                "edited",
+                target,
+                "changed since cps wrote it; edit the source instead",
+                item.runtimes,
+            )
+            continue
+        if entry.kind in LINK_KINDS and not path.exists():
+            add("dangling", target, f"link -> {os.readlink(path)} does not resolve", item.runtimes)
+            continue
+        reasons = []
+        if item.source_sha is not None and entry.source_sha256 != item.source_sha:
+            reasons.append(f"source {item.source} changed since the last write")
+        if item.sha != entry.sha256:
+            reasons.append("cps sync would write different content")
+        if reasons:
+            add("stale", target, "; ".join(reasons), item.runtimes)
+
+    for target in sorted(set(manifest.entries) - set(plan.items)):
+        entry = manifest.entries[target]
+        if keep_owners(plan, entry) is not None:
+            continue
+        path = scope.base / target
+        state = disk_state(path)
+        runtimes = tuple(entry.runtimes)
+        if state.kind == "missing":
+            add("stale", target, "in the manifest but gone; cps sync forgets it", runtimes)
+        elif not matches_entry(entry, state):
+            add("edited", target, "no longer wanted and changed since cps wrote it", runtimes)
+        elif entry.kind in LINK_KINDS and not path.exists():
+            add("dangling", target, f"link -> {os.readlink(path)} does not resolve", runtimes)
+        else:
+            add(
+                "stale",
+                target,
+                f"no adapter wants it now (source {entry.source}); sync prunes it",
+                runtimes,
+            )
+    return out
+
+
+def _category(source: str) -> str | None:
+    parts = PurePosixPath(source).parts
+    if len(parts) >= 2 and parts[0] == ".agents" and parts[1] in NAMED_KINDS:
+        return parts[1]
+    return None
+
+
+def _item_name(name: str) -> str:
+    """``reviewer.md``, ``reviewer.agent.md`` and ``reviewer.toml`` all name ``reviewer``."""
+    return name.split(".", 1)[0]
+
+
+def _names_in(target: Path, source: Path) -> set[str]:
+    if source.is_dir() or (target.is_dir() and not source.is_file()):
+        if not target.is_dir():
+            return set()
+        return {_item_name(p.name) for p in target.iterdir() if not ignored(p.name)}
+    if os.path.lexists(target):
+        return {_item_name(target.name)}
+    return set()
+
+
+def shadowed(adapters: list[Adapter], scopes: list[Scope]) -> list[Finding]:
+    """Names that appear in more than one discovery folder of the same runtime.
+
+    The folders compared are the targets of one adapter whose source is
+    ``.agents/agents``, ``.agents/skills`` or ``.agents/commands`` (or a child),
+    across the given scopes; what is on disk there counts, cps-owned or not.
+    """
+    out = []
+    for adapter in adapters:
+        seen: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
+        for scope in scopes:
+            for spec in adapter.specs(scope.name):
+                category = _category(spec.source)
+                if category is None:
+                    continue
+                target = scope.base / spec.target
+                folder = scope.show(spec.target)
+                for name in _names_in(target, scope.source_root / spec.source):
+                    seen[category, name].setdefault(folder, scope.name)
+        for (category, name), folders in sorted(seen.items()):
+            if len(folders) > 1:
+                where = ", ".join(sorted(folders))
+                scope_name = "global" if set(folders.values()) == {"global"} else "project"
+                out.append(
+                    Finding(
+                        "shadowed",
+                        scope_name,
+                        name,
+                        f"{category[:-1]} {name!r} appears in {len(folders)} {adapter.name} "
+                        f"folders: {where}",
+                        (adapter.name,),
+                    )
+                )
+    return out

@@ -1,0 +1,7 @@
+{
+  "session_id": "sess-test",
+  "transcript_path": "/dev/null",
+  "cwd": "__CWD__",
+  "hook_event_name": "SessionEnd",
+  "reason": "other"
+}

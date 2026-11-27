@@ -1326,7 +1326,7 @@
       "runtime": "gemini",
       "source": ".agents",
       "sha256": "960fe357a86de6beb3b538156699444f567f92028daed01359b9e23745e1d42c",
-      "source_sha256": "798aa8aac59c51b091477e050386bd18a2fdc477358d0d412b355a1599698524",
+      "source_sha256": "d9e6bdf8d89d1e602f2660c6cd119e511025834b58b4dc23c37b044b4c6b1903",
       "runtimes": [
         "gemini"
       ],
@@ -2165,7 +2165,7 @@
       "runtime": "grok",
       "source": ".agents/hooks",
       "sha256": "bb1a157b450d7de99a7ce75c1fbb24e93f80dac69b36d2c44a4035564e4b2e09",
-      "source_sha256": "e2bceaf59115bb45240a0a15b790e42d8528c0024cd022b48d23d086d803e2a6",
+      "source_sha256": "1247ec6d775ea0722154cbec29d4b7e064a535e7d7613a80b058b58453d48401",
       "runtimes": [
         "grok"
       ]

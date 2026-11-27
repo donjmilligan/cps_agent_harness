@@ -1,0 +1,17 @@
+{
+  "conversation_id": "conv-test",
+  "generation_id": "gen-test",
+  "model": "example-model",
+  "hook_event_name": "sessionEnd",
+  "cursor_version": "0.0.0",
+  "workspace_roots": [
+    "__CWD__"
+  ],
+  "user_email": null,
+  "transcript_path": null,
+  "session_id": "sess-test",
+  "reason": "completed",
+  "duration_ms": 1000,
+  "is_background_agent": false,
+  "final_status": "completed"
+}

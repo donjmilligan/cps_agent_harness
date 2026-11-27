@@ -1,0 +1,5 @@
+{
+  "event": "SessionEnd",
+  "session_id": "sess-test",
+  "working_dir": "__CWD__"
+}

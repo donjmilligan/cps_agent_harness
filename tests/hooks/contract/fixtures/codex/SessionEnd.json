@@ -1,0 +1,8 @@
+{
+  "session_id": "sess-test",
+  "transcript_path": null,
+  "cwd": "__CWD__",
+  "hook_event_name": "SessionEnd",
+  "model": "example-model",
+  "reason": "other"
+}

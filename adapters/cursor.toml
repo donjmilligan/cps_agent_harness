@@ -1,0 +1,110 @@
+# Cursor adapter (IDE and cursor-agent CLI).
+#
+# Supported:
+#   instructions  AGENTS.md at the repo root. Cursor reads it natively; the file
+#                 itself is linked by the agentsmd adapter, not here.
+#   rules         .agents/rules -> .cursor/rules/<name>.mdc (render).
+#                 always: true          -> alwaysApply: true   ("Always Apply")
+#                 globs: [...]          -> globs: "a, b", alwaysApply: false, no description
+#                                          ("Apply to Specific Files")
+#                 neither               -> description, alwaysApply: false
+#                                          ("Apply Intelligently")
+#   skills        project: none needed, Cursor reads .agents/skills natively.
+#                 global: ~/.cursor/skills -> .agents/skills (link).
+#   agents        .agents/agents -> .cursor/agents (render). model tiers become
+#                 `inherit`; a `tools` list with no write-capable tool
+#                 (Edit/Write/MultiEdit/NotebookEdit/Bash) becomes `readonly: true`.
+#   commands      .agents/commands -> .cursor/commands (render: plain Markdown,
+#                 frontmatter stripped; $ARGUMENTS is left as literal text).
+#   hooks         .agents/hooks/hooks.json -> .cursor/hooks.json (render).
+#                 PreToolUse->preToolUse, PostToolUse->postToolUse,
+#                 UserPromptSubmit->beforeSubmitPrompt, SessionStart->sessionStart,
+#                 SessionEnd->sessionEnd, Stop->stop, SubagentStop->subagentStop,
+#                 PreCompact->preCompact. Matchers: Bash->Shell, Read->Read,
+#                 Edit/MultiEdit/Write/NotebookEdit->Write, Grep/Glob->Grep,
+#                 Task/Agent->Task; other matchers pass through unchanged.
+#                 Hook scripts get Cursor's stdin JSON, not Claude Code's; exit 2
+#                 blocks in both.
+#   mcp           .agents/mcp.json -> .cursor/mcp.json (render: adds the
+#                 documented `type: "stdio"` to command servers).
+#
+# Not supported (see `unsupported`): the Notification hook, user rules (they
+# live in Settings, not on disk), subagent tool lists and model tiers, and
+# global hooks/MCP (the RenderContext can't say where a global hook script
+# lives; see the slice report).
+
+name    = "cursor"
+display = "Cursor"
+detect  = [".cursor", "bin:cursor", "bin:cursor-agent"]
+docs = [
+  { url = "https://cursor.com/docs/context/rules", checked = "2026-11-27" },
+  { url = "https://cursor.com/docs/context/skills", checked = "2026-11-27" },
+  { url = "https://cursor.com/docs/context/subagents", checked = "2026-11-27" },
+  { url = "https://cursor.com/docs/agent/hooks", checked = "2026-11-27" },
+  { url = "https://cursor.com/docs/context/mcp", checked = "2026-11-27" },
+  { url = "https://forum.cursor.com/t/commands-are-not-detected-in-the-global-cursor-directory/150967", checked = "2026-11-27" },
+]
+unsupported = [
+  "hooks:Notification",
+  "hooks:global",
+  "mcp:global",
+  "rules:global",
+  "agents:tools",
+  "agents:model",
+  "commands:$ARGUMENTS",
+]
+
+[[project]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".cursor/rules"
+renderer = "cursor"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".cursor/agents"
+renderer = "cursor"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".cursor/commands"
+renderer = "cursor"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/hooks/hooks.json"
+target   = ".cursor"
+renderer = "cursor"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/mcp.json"
+target   = ".cursor"
+renderer = "cursor"
+when     = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".cursor/skills"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".cursor/agents"
+renderer = "cursor"
+when     = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".cursor/commands"
+renderer = "cursor"
+when     = "exists"

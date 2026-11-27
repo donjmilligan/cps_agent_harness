@@ -1,0 +1,100 @@
+# Roo Code adapter. Roo Code was shut down on 2026-05-15 and its repository is
+# archived; installed extensions keep working but get no fixes. The paths below
+# follow the final docs.
+#
+# Supported:
+#   instructions  AGENTS.md at the repo root, read natively (roo-cline.useAgentRules,
+#                 default true); linked by the agentsmd adapter, not here.
+#   rules         .agents/rules -> .roo/rules/<name>.md (render). Roo has no
+#                 frontmatter and no conditional activation: every rule file is
+#                 always loaded. Lossy: glob rules get a lead line naming their
+#                 globs and on-request rules a lead line naming their description.
+#   skills        project: none needed, .agents/skills is read natively.
+#                 global: ~/.roo/skills -> .agents/skills (link).
+#   commands      .agents/commands -> .roo/commands (link). Roo reads the same
+#                 `description` and `argument-hint` frontmatter; no $ARGUMENTS.
+#                 global: ~/.roo/commands (link).
+#   agents        .agents/agents -> .roomodes (render, YAML customModes). One mode
+#                 per agent: slug=name, roleDefinition=body, whenToUse=description,
+#                 groups from tools (Read/Grep/Glob->read, Edit/MultiEdit/Write/
+#                 NotebookEdit->edit, Bash->command, mcp__*->mcp; no tools -> all four).
+#                 Lossy: a mode is a persona you switch to (or hand a subtask to),
+#                 not a delegated subagent, and model tiers are dropped.
+#   mcp           .roo/mcp.json -> .agents/mcp.json (link, same mcpServers shape).
+#
+# Not supported (see `unsupported`): hooks (Roo has none), global modes (they
+# live in VS Code global storage), and global MCP.
+
+name    = "roo"
+display = "Roo Code"
+detect  = [".roo", ".roomodes", ".roorules"]
+docs = [
+  { url = "https://roocodeinc.github.io/Roo-Code/features/custom-instructions", checked = "2026-11-27" },
+  { url = "https://roocodeinc.github.io/Roo-Code/features/custom-modes", checked = "2026-11-27" },
+  { url = "https://roocodeinc.github.io/Roo-Code/features/slash-commands", checked = "2026-11-27" },
+  { url = "https://roocodeinc.github.io/Roo-Code/features/skills", checked = "2026-11-27" },
+  { url = "https://roocodeinc.github.io/Roo-Code/features/mcp/using-mcp-in-roo", checked = "2026-11-27" },
+  { url = "https://roocode.com/blog/sunsetting-roo-code-extension-cloud-and-router", checked = "2026-11-27" },
+]
+unsupported = [
+  "hooks:PreToolUse",
+  "hooks:PostToolUse",
+  "hooks:UserPromptSubmit",
+  "hooks:SessionStart",
+  "hooks:Stop",
+  "hooks:SubagentStop",
+  "hooks:Notification",
+  "hooks:PreCompact",
+  "hooks:SessionEnd",
+  "rules:globs",
+  "rules:on-request",
+  "agents:model",
+  "agents:global",
+  "mcp:global",
+  "commands:$ARGUMENTS",
+]
+
+[[project]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".roo/rules"
+renderer = "roo"
+when     = "exists"
+
+[[project]]
+kind   = "link-dir"
+source = ".agents/commands"
+target = ".roo/commands"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = "."
+renderer = "roo"
+when     = "exists"
+
+[[project]]
+kind   = "link-file"
+source = ".agents/mcp.json"
+target = ".roo/mcp.json"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".roo/rules"
+renderer = "roo"
+when     = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".roo/skills"
+when   = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/commands"
+target = ".roo/commands"
+when   = "exists"

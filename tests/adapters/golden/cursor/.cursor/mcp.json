@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "coord": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "harness-coord-mcp"
+      ],
+      "env": {}
+    }
+  }
+}

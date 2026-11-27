@@ -1,0 +1,25 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "exec",
+      "hooks": [
+        {
+          "type": "command",
+          "command": ".agents/hooks/guard.py",
+          "timeout": 10
+        }
+      ]
+    }
+  ],
+  "SessionStart": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": ".agents/hooks/session_start.py",
+          "timeout": 10
+        }
+      ]
+    }
+  ]
+}

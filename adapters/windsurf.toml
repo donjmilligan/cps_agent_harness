@@ -1,0 +1,107 @@
+# Windsurf adapter. Windsurf was renamed Devin Desktop on 2026-06-02. Devin
+# Desktop (and the Devin CLI, which shares the harness) prefers `.devin/` and
+# still reads `.windsurf/` as a legacy fallback, so this adapter writes `.devin/`.
+#
+# Supported:
+#   instructions  AGENTS.md at the repo root, read natively as an always-on rule
+#                 (linked by the agentsmd adapter, not here). Global:
+#                 ~/.devin/global_rules.md -> .agents/AGENTS.md (link).
+#   rules         .agents/rules -> .devin/rules/<name>.md (render), `trigger` frontmatter:
+#                 always: true -> trigger: always_on
+#                 globs: [...] -> trigger: glob, globs: "a, b"
+#                 neither      -> trigger: model_decision (description kept)
+#                 `manual` is never produced: the contract has no manual-only rules.
+#                 Multi-glob syntax is not documented; the comma-separated string
+#                 follows the Cursor-compatible form Devin also reads.
+#   skills        project: none needed, .agents/skills is read natively.
+#                 global: ~/.config/devin/skills -> .agents/skills (link).
+#   commands      .agents/commands -> .devin/workflows (link). Workflows are
+#                 Cascade-only, manual (/name), max 12000 chars, no $ARGUMENTS.
+#                 global: ~/.codeium/windsurf/global_workflows (link).
+#   hooks         .agents/hooks/hooks.json -> .devin/hooks.v1.json (render, Claude-style
+#                 nested schema). PreToolUse, PostToolUse, UserPromptSubmit,
+#                 SessionStart, SessionEnd and Stop keep their names. Matchers:
+#                 Bash->exec, Read->read, Edit/MultiEdit->edit, Write->write,
+#                 NotebookEdit->notebook_edit, Grep->grep, Glob->glob,
+#                 WebFetch->webfetch, Task/Agent->run_subagent. Exit 2 blocks.
+#                 Devin also loads hooks from .claude/settings.json by default,
+#                 so with the claude adapter installed a hook can run twice.
+#   mcp           .devin/mcp_config.json -> .agents/mcp.json (link, same mcpServers shape).
+#
+# Not supported (see `unsupported`): custom subagents (a Subagents tab exists
+# but no file format is documented), the SubagentStop, PreCompact (Devin only
+# has PostCompaction) and Notification hooks, and global hooks/MCP.
+
+name    = "windsurf"
+display = "Windsurf (Devin Desktop)"
+detect  = [".devin", ".windsurf", ".windsurfrules", ".codeium/windsurf", "bin:devin", "bin:windsurf"]
+docs = [
+  { url = "https://docs.devin.ai/desktop/devin-desktop-faq.md", checked = "2026-11-27" },
+  { url = "https://docs.devin.ai/desktop/cascade/memories", checked = "2026-11-27" },
+  { url = "https://docs.devin.ai/desktop/cascade/workflows", checked = "2026-11-27" },
+  { url = "https://docs.devin.ai/desktop/devin-local/customizations.md", checked = "2026-11-27" },
+  { url = "https://docs.devin.ai/cli/extensibility/rules.md", checked = "2026-11-27" },
+  { url = "https://docs.devin.ai/cli/extensibility/hooks/overview.md", checked = "2026-11-27" },
+  { url = "https://docs.devin.ai/cli/extensibility/hooks/lifecycle-hooks.md", checked = "2026-11-27" },
+  { url = "https://docs.devin.ai/cli/extensibility/mcp/configuration.md", checked = "2026-11-27" },
+]
+unsupported = [
+  "agents",
+  "hooks:SubagentStop",
+  "hooks:PreCompact",
+  "hooks:Notification",
+  "hooks:global",
+  "mcp:global",
+  "commands:$ARGUMENTS",
+]
+
+[[project]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".devin/rules"
+renderer = "windsurf"
+when     = "exists"
+
+[[project]]
+kind   = "link-dir"
+source = ".agents/commands"
+target = ".devin/workflows"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/hooks/hooks.json"
+target   = ".devin"
+renderer = "windsurf"
+when     = "exists"
+
+[[project]]
+kind   = "link-file"
+source = ".agents/mcp.json"
+target = ".devin/mcp_config.json"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".devin/rules"
+renderer = "windsurf"
+when     = "exists"
+
+[[global]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = ".devin/global_rules.md"
+when   = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".config/devin/skills"
+when   = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/commands"
+target = ".codeium/windsurf/global_workflows"
+when   = "exists"

@@ -148,19 +148,13 @@ def test_dry_run_after_a_source_change_touches_nothing(repo: Path, cps):
 
 def test_foreign_file_is_never_overwritten_and_the_rest_still_syncs(repo: Path, cps):
     (repo / "ALPHA.md").write_text("my own notes\n")
-    foreign_dir = repo / ".alpha" / "skills"
-    foreign_dir.mkdir(parents=True)
-    (foreign_dir / "mine.md").write_text("mine\n")
 
     result = cps("sync", repo, "--all")
 
     assert result.code == 0
     assert (repo / "ALPHA.md").read_text() == "my own notes\n"
     assert not (repo / "ALPHA.md").is_symlink()
-    assert not foreign_dir.is_symlink()
-    assert (foreign_dir / "mine.md").read_text() == "mine\n"
     assert "foreign: ALPHA.md exists and is not managed by cps" in result.err
-    assert "foreign: .alpha/skills" in result.err
     assert "ALPHA.md" not in entries(repo)
     assert (repo / "AGENTS.md").is_symlink()
     assert (repo / ".alpha" / "agents" / "reviewer.txt").is_file()
@@ -168,6 +162,18 @@ def test_foreign_file_is_never_overwritten_and_the_rest_still_syncs(repo: Path, 
     again = cps("sync", repo, "--all")
     assert (repo / "ALPHA.md").read_text() == "my own notes\n"
     assert "foreign: ALPHA.md" in again.err
+
+
+def test_foreign_folder_is_never_replaced_by_a_link(repo: Path, cps):
+    foreign_dir = repo / ".alpha" / "skills"
+    foreign_dir.mkdir(parents=True)
+    (foreign_dir / "mine.md").write_text("mine\n")
+    result = cps("sync", repo, "--all")
+    assert result.code == 0
+    assert not foreign_dir.is_symlink()
+    assert (foreign_dir / "mine.md").read_text() == "mine\n"
+    assert "foreign: .alpha/skills" in result.err
+    assert (repo / "ALPHA.md").is_symlink()
 
 
 def test_foreign_path_holding_the_same_content_is_left_alone_quietly(repo: Path, cps):

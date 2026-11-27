@@ -7,7 +7,9 @@ Exit codes: 0 success; 1 problems found (doctor findings, renderer errors);
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
+import pkgutil
 import sys
 from pathlib import Path
 
@@ -312,7 +314,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add("uninstall", cmd_uninstall, "remove unchanged global paths cps installed", repo=False)
     add("adapters", cmd_adapters, "list adapters and whether each is detected")
+    _register_plugins(sub, common)
     return parser
+
+
+def _register_plugins(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
+    """Load every ``cps_harness.commands.<name>`` module and let it add subcommands."""
+    from cps_harness import commands
+
+    for info in sorted(pkgutil.iter_modules(commands.__path__), key=lambda m: m.name):
+        if info.name.startswith("_"):
+            continue
+        module = importlib.import_module(f"{commands.__name__}.{info.name}")
+        module.register(sub, common)
 
 
 def main(argv: list[str] | None = None) -> int:

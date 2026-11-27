@@ -157,6 +157,7 @@ class Item:
     data: bytes | None = None
     file_mode: int | None = None
     source_sha: str | None = None
+    entry_target: str = ""  # the adapter entry's target (a folder, the file itself, or ".")
 
     @property
     def sha(self) -> str:
@@ -261,6 +262,7 @@ def _expand(spec: EntrySpec, runtimes: tuple[str, ...], plan: Plan) -> list[Item
             source_abs=source.resolve(),
             runtimes=runtimes,
             origin=spec.where,
+            entry_target=spec.target,
             **kw,  # type: ignore[arg-type]
         )
 

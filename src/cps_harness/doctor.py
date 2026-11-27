@@ -217,7 +217,8 @@ def double_loads(adapters: list[Adapter], plans: list[Plan]) -> list[Finding]:
             foreign: dict[str, tuple[set[str], set[str]]] = {}  # path -> (sources, writers)
             for item in plan.items.values():
                 if adapter.name in item.runtimes:
-                    own.append((item.source, scope.show(item.target)))
+                    entry = item.entry_target or item.target
+                    own.append((item.source, scope.show(entry) if entry != "." else "the root"))
             for path in _reads_in(adapter, scope):
                 if path == ".agents" or path.startswith(".agents/"):
                     own.append((path, f"{scope.show(path)} (read natively)"))

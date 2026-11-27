@@ -28,7 +28,7 @@ def _comment(i):
     return {
         "id": str(i),
         "comment_text": f"c{i}",
-        "user": {"username": "don"},
+        "user": {"username": "robin"},
         "date": str(1000 - i),
     }
 
@@ -46,8 +46,8 @@ def test_get_comments_parses_comments():
     comments = [ClickUpComment.from_api(c) for c in client.get_comments("t1")]
 
     assert [(c.id, c.text, c.user, c.date_ms) for c in comments] == [
-        ("1", "c1", "don", 999),
-        ("2", "c2", "don", 998),
+        ("1", "c1", "robin", 999),
+        ("2", "c2", "robin", 998),
     ]
     args, kwargs = session.request.call_args
     assert args == ("GET", "https://api.clickup.com/api/v2/task/t1/comment")

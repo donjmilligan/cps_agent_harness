@@ -59,7 +59,7 @@ def user_display_name(user: dict[str, Any]) -> str:
 
 
 def mpim_readable_name(raw_name: str) -> str:
-    """``mpdm-alice--bob--don-1`` -> ``alice, bob, don`` (Slack's mpim naming)."""
+    """``mpdm-alice--bob--robin-1`` -> ``alice, bob, robin`` (Slack's mpim naming)."""
     name = raw_name
     if name.startswith("mpdm-"):
         name = name[len("mpdm-") :]

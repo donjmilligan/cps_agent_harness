@@ -80,5 +80,5 @@ def test_display_name_preference():
 
 
 def test_mpim_name():
-    assert mpim_readable_name("mpdm-alice--bob--don-1") == "alice, bob, don"
+    assert mpim_readable_name("mpdm-alice--bob--robin-1") == "alice, bob, robin"
     assert mpim_readable_name("project-x") == "project-x"

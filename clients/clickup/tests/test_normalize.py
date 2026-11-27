@@ -92,12 +92,12 @@ def test_structured_tag_is_a_mention_even_when_the_rendered_name_differs(raw_cop
     is still a mention -- the text fallback alone would miss it."""
     page = raw_copy / "comments" / "ghi789" / "page-000.json"
     data = json.loads(page.read_text(encoding="utf-8"))
-    data["comments"][0]["comment"][0]["user"] = {"id": 1001, "username": "don.e"}
+    data["comments"][0]["comment"][0]["user"] = {"id": 1001, "username": "robin.e"}
     _write(page, data)
 
     by_id = {m.id: m for m in normalize_raw_dir(raw_copy).messages}
 
-    assert by_id["5201"].text.startswith("@don.e ")
+    assert by_id["5201"].text.startswith("@robin.e ")
     assert (by_id["5201"].is_mention, by_id["5201"].awaiting_reply) == (True, True)
 
 

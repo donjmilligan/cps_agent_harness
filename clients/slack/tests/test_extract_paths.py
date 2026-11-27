@@ -39,7 +39,7 @@ def test_thread_extract_with_safe_ids_writes_under_the_run_dir(tmp_path):
     """Positive control for the refusal above: the same call with safe ids writes files."""
     client, _, _ = make_client(
         {
-            "auth.test": [FakeResponse({"ok": True, "user_id": "U0DON", "user": "don"})],
+            "auth.test": [FakeResponse({"ok": True, "user_id": "U0DON", "user": "robin"})],
             "users.info": [FakeResponse({"ok": True, "user": {"id": "U0DON"}})],
             "conversations.info": [FakeResponse({"ok": True, "channel": {"id": "C0TEST"}})],
             "conversations.replies": [FakeResponse({"ok": True, "messages": []})],

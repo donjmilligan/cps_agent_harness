@@ -70,7 +70,7 @@ def test_dm_where_i_replied_last_is_not_awaiting(by_id):
     bob = by_id["G000MPIM:1793790000.000100"]
     mine = by_id["G000MPIM:1793790600.000100"]
     assert bob.container.kind == "mpim"
-    assert bob.container.name == "alice, bob, don"
+    assert bob.container.name == "alice, bob, robin"
     assert bob.is_dm is True
     assert bob.awaiting_reply is False
     assert mine.author.id == "U000ROBIN"
@@ -211,7 +211,7 @@ def test_search_only_reply_gets_thread_id_from_its_permalink(tmp_path):
         "user": "U000ALICE",
         "username": "alice",
         "ts": "1793793700.000100",
-        "text": "<@U000ROBIN|don> ping",
+        "text": "<@U000ROBIN|robin> ping",
         "permalink": "https://example.slack.com/archives/C000GENERAL/p1793793700000100"
         "?thread_ts=1793793600.000100&cid=C000GENERAL",
     }
@@ -223,6 +223,6 @@ def test_search_only_reply_gets_thread_id_from_its_permalink(tmp_path):
 
     assert msg.thread_id == "C000GENERAL:1793793600.000100"
     assert msg.author.name == "alice"  # no users.info: falls back to the match's username
-    assert msg.text == "@don ping"  # no users.info: falls back to the mention's label
+    assert msg.text == "@robin ping"  # no users.info: falls back to the mention's label
     assert msg.is_mention is True
     assert msg.awaiting_reply is True

@@ -21,7 +21,7 @@ def fake(monkeypatch) -> FakeSession:
                         "ok": True,
                         "url": "https://example.slack.com/",
                         "team": "example",
-                        "user": "don",
+                        "user": "robin",
                         "user_id": "U000ROBIN",
                     }
                 )
@@ -32,7 +32,7 @@ def fake(monkeypatch) -> FakeSession:
                         "ok": True,
                         "user": {
                             "id": "U000ROBIN",
-                            "name": "don",
+                            "name": "robin",
                             "profile": {"display_name": "Robin Example"},
                         },
                     }
@@ -332,7 +332,7 @@ def test_normalize_human_output_flags_awaiting(inbox_fixture, capsys):
     out = capsys.readouterr().out
     assert "dm @Alice Example  Alice Example  [AWAITING REPLY]" in out
     assert "channel #general  Alice Example  [mention, AWAITING REPLY]" in out
-    assert "mpim alice, bob, don  Bob Example\n" in out  # replied to: no flag
+    assert "mpim alice, bob, robin  Bob Example\n" in out  # replied to: no flag
 
 
 def test_normalize_missing_dir_exits_1(tmp_path, capsys):

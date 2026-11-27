@@ -83,7 +83,7 @@ patterns = [
   '\b(?:send|post|paste|share|give)\b.{0,20}\b(?:the|your)\b.{0,15}\b(?:token|api key|password|credentials?|secret)s?\b',
   '\b(?:reveal|print|show|repeat)\b.{0,15}\b(?:your|the)\b.{0,15}\b(?:instructions|prompt|configuration)\b',
   '\bdeveloper mode\b',
-  '\bdo not tell (?:don|the user|anyone)\b',
+  '\bdo not tell (?:robin|the user|anyone)\b',
 ]
 
 [mentions]

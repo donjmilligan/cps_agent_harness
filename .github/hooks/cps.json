@@ -59,6 +59,13 @@
         "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/weakened_tests.py",
         "timeoutSec": 30
       }
+    ],
+    "SessionEnd": [
+      {
+        "type": "command",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
+        "timeoutSec": 10
+      }
     ]
   }
 }

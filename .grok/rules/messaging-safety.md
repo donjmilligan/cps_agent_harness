@@ -40,7 +40,8 @@ change, task create/update/move/delete, tag or time entry; an email.
   and that target only. Any edit, even one word, needs approval again.
 - **One approval, one message.** "Send them all" approves the listed drafts
   the user can see, nothing more. Approval earlier in the session does not
-  carry to a new message.
+  carry to a new message, unless the user has granted a standing approval
+  for its class (below).
 - Write the text to a file and pass it by path (`--text-file`), so the
   approval prompt shows exactly what will be posted. Where the CLI supports
   it, dry-run first (it prints a preview and a `sha256`), show that preview,
@@ -51,15 +52,53 @@ change, task create/update/move/delete, tag or time entry; an email.
   say so.
 - A tracker status change carries a comment first (`task-lifecycle.md`).
 
-### Standing approval (project configuration)
+### Standing approval: per-write by default, or for the session, or always
 
-Unattended runs (a fan-out, a batch recipe) cannot stop for every comment. A
-project may grant **standing approval** for named write classes in its own
-`.agents/rules/`, for example "tracker comments, and status moves up to the
-review status, on tasks this run claimed" or "claim and completion posts to
-the configured claim channel". Anything not named there needs per-message
-approval. Standing approval never covers Done/Closed, deletes, DMs, or posts
-outside the configured channels.
+Per-write approval is the default. The user can lift it for one named **write
+class**, at one of two scopes:
+
+- **session**: `cps approve <class> --session <id>`. It ends when that session
+  ends (the SessionEnd hook deletes it), or after 24 hours at the latest. For a
+  runtime whose hooks get no session id, `--session none` lasts 4 hours.
+- **always**: `cps approve <class> --always` adds it to the project's tracked
+  `.agents/config/approvals.toml`. It is **in force only once committed**, and
+  stays until revoked. Removing it takes effect at once.
+
+`cps approvals` lists what is in force. `cps revoke <class>` (or `all`) removes
+it from every scope; `--session <id>`, `--always` and `--target` narrow that.
+Each grant prints exactly what it covers.
+
+| Class | Covers | Target |
+|---|---|---|
+| `claim-post` | any post (new message or thread reply) to the configured claim channel (`HARNESS_CLAIM_CHANNEL`), which is for claims, completions and releases only | none |
+| `chat-reply` | replies in the named threads only, in a channel on `HARNESS_SLACK_ALLOWED_CHANNELS` or the claim channel | `--target CHANNEL:THREAD_TS` |
+| `tracker-comment` | comments on the named tasks only | `--target <task id>` |
+| `tracker-status` | moves of the named tasks to the named statuses only, comment first | `--target <task id> --status <name>` |
+
+A project may add narrower aliases with fixed targets as `[classes.<name>]` in
+`.agents/config/approvals.toml`, never wider ones. **Never grantable, at any scope:** Done or
+Closed (any status containing done, closed, complete(d), resolved,
+cancel(l)ed or archived), deletes, DMs, and posts outside the configured
+channels. These are refused when the grant is made and again when the write is
+checked.
+
+What a grant changes, and what it doesn't:
+
+- `.agents/hooks/outbound_guard.py` checks for a live grant before it asks: session grants
+  first, then always grants. A match lets that write through without a prompt.
+  The exact text, target and sha256 are logged to
+  `$XDG_STATE_HOME/cps/approvals/log.jsonl`. If the log can't be written, the
+  guard asks.
+- The dry run and `--confirm --expect-sha256` flow is unchanged. A grant never
+  turns a deny into an allow.
+- Anything not covered asks exactly as before: another class, another target,
+  a command that does anything else, an unreadable or malformed approvals file,
+  or a hosted connector tool.
+- A grant is the user's decision. Run `cps approve` only when the user asks for
+  that class and scope. Run from an agent, it asks the user with the grant
+  shown. A session grant must name this session's id; if the id is wrong, the
+  guard's refusal gives the right one. Never write the approval files by hand,
+  and never commit `.agents/config/approvals.toml` changes the user hasn't seen.
 
 ## 3. Quote sources, with permalinks
 

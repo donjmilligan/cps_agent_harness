@@ -94,6 +94,17 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".agents/hooks/outbound_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

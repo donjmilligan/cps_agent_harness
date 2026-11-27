@@ -230,7 +230,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "e9c97725c09734b8cdd3073b2c8f6388ab875fd748fd7a7dd70190a64739d8a7",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -241,7 +241,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "acc1850ea2e2a44996a1824b70060d975bf003971dbb81979bc3a558a097ed56",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -252,7 +252,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "e1dcb477c0b2bb021db337abc5dd1043a3c860f172b4b9f92079747de667b785",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -263,7 +263,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "2b52c41cffb304ddbcf103d9986f8b83a2bdad13b904c8844bc33dee25788d93",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -274,7 +274,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "f1989fe9a090c1cb3129a14eaf89b4b5f9d453eba8fa4d9c28456abcd9758f5a",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -285,7 +285,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "d08f57da9e3a0f97246996ef939ba1e50019b60ae4244030eb9b373a3dab9076",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -296,7 +296,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "fac5f8027aa0e6a94949925983ca7f059fc4b3567ca523a54dc6d343d9105007",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -306,8 +306,8 @@
       "kind": "render",
       "runtime": "claude",
       "source": ".agents/rules",
-      "sha256": "e9ce171bc3c176d968ca8abfd75a2f78b6639787046f5de493974f133a5df245",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "sha256": "073f912868a02d08062aedc1c026f66362a236633b7e4255cf8c87da0841318c",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -318,7 +318,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "479e488fbf58c7e36e1af4044f81fff26735c2b8393545c810b5b8a5f0c81f5a",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -329,7 +329,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "2a51733c7c7a3d1ff89b3277676eca014021a7ce26cdea5f43404f125f73a53b",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -340,7 +340,7 @@
       "runtime": "claude",
       "source": ".agents/rules",
       "sha256": "aff6e94c63d781bc0bdf0376589154c8fe484df0408cf6bf564b257278ac4dc2",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "claude"
       ]
@@ -350,8 +350,8 @@
       "kind": "render",
       "runtime": "claude",
       "source": ".agents/hooks/hooks.json",
-      "sha256": "6640fcfaaf8f5c3d82e7bd157f6969e7fa5fa2d780cdd07c732e22c123721107",
-      "source_sha256": "efd6c652d5697a077cf1c63910b7b7a483a004b311fb3dd86e189405d6872d57",
+      "sha256": "94efbc2e9669691df0bdf7d7f60fa1cde0198b1093763fac107e643a86536b37",
+      "source_sha256": "13d87e34f1ff851de19ad81dc3f985b9f858f9b98294432bcea8f47e184ca243",
       "runtimes": [
         "claude"
       ]
@@ -570,8 +570,8 @@
       "kind": "render",
       "runtime": "codex",
       "source": ".agents/hooks/hooks.json",
-      "sha256": "badd363eca9ca75cf4a14b63793c6db889de54b7937cdbd952a37e9ff74b4f8c",
-      "source_sha256": "efd6c652d5697a077cf1c63910b7b7a483a004b311fb3dd86e189405d6872d57",
+      "sha256": "148f34b5b2cf034c7a50cddf92b813d49c9ee12fb5bdc8a12956fa40ceba7196",
+      "source_sha256": "13d87e34f1ff851de19ad81dc3f985b9f858f9b98294432bcea8f47e184ca243",
       "runtimes": [
         "codex"
       ]
@@ -878,8 +878,8 @@
       "kind": "render",
       "runtime": "cursor",
       "source": ".agents/hooks/hooks.json",
-      "sha256": "278a68a88d3400045ed4afdc4d08f051b941baca0ef75c5974f5ac494c64b958",
-      "source_sha256": "efd6c652d5697a077cf1c63910b7b7a483a004b311fb3dd86e189405d6872d57",
+      "sha256": "55668b9015509393d7535367bb8539f1be68ce30bd73d7dc082cd5efed68a8c6",
+      "source_sha256": "13d87e34f1ff851de19ad81dc3f985b9f858f9b98294432bcea8f47e184ca243",
       "runtimes": [
         "cursor"
       ]
@@ -901,7 +901,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "36d761ca9c5205c5349b0ff740bd37ee959606951dd541ae042a9c2b5b533d0c",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -912,7 +912,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "d6c0a36004be27cde7c109dd4e61ba2282eecaeb43a9ccba1ac992e6eb0a766b",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -923,7 +923,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "0673033161bc5b75073b37a61391408e7c879917f75fc7c550919e057736e3d8",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -934,7 +934,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "c4673e9c4be3a4cf92209bb51aa949fbae4f2e9a240cbe3f6d78ba16695b2072",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -945,7 +945,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "b1dee1c899883653ac1847a1b5bbc82246f0d08232977faf57d9e8dbfb6c9024",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -956,7 +956,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "3159528d12cea85e3d07b67ffb38e3e46129d56a8cb1c5d819f5957347e7cdfe",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -967,7 +967,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "9676480346140ca44477d5d48295849c2f3ba23295d5a003b9b0d0645e6c94ed",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -977,8 +977,8 @@
       "kind": "render",
       "runtime": "cursor",
       "source": ".agents/rules",
-      "sha256": "5c2967414ee214fbfeeaf2d62d220dfb6699e40c4321b50eac4397e6478443db",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "sha256": "ea191ea8ab73126942db909d1adc9f585a0349b8ca57bd631c247490d1401630",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -989,7 +989,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "05841c2333be9b9b8ad13fa0ed60cbdc42a56b8d69fdfdc6d7d07ef65a0610f7",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -1000,7 +1000,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "6abdc15bd4a657234d79b6a40eeedd00deaa496cff74156cb2f1c17a2417f935",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -1011,7 +1011,7 @@
       "runtime": "cursor",
       "source": ".agents/rules",
       "sha256": "7476791a03cb7b46051555531466c31b47126a54ab61f86ce3ec60e1bed20172",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "cursor"
       ]
@@ -1318,8 +1318,8 @@
       "kind": "render",
       "runtime": "gemini",
       "source": ".agents",
-      "sha256": "0cccce3dc97307069b8443aeaff8df223113f1383bb543f88ddac5450944cce8",
-      "source_sha256": "a3023284353e808c9c6cc16fea1594677a2421af47eeb587f4dbe74708968bd6",
+      "sha256": "88461fb991991637d978241d25466b58bc9c891fa4d7c9e4a53775e634cf6229",
+      "source_sha256": "798aa8aac59c51b091477e050386bd18a2fdc477358d0d412b355a1599698524",
       "runtimes": [
         "gemini"
       ]
@@ -1516,8 +1516,8 @@
       "kind": "render",
       "runtime": "copilot",
       "source": ".agents/hooks/hooks.json",
-      "sha256": "a2ea57de2af5ee14fe5d5eb2a063515b3b850fd16f2889c0514fe5e71b26f8bf",
-      "source_sha256": "efd6c652d5697a077cf1c63910b7b7a483a004b311fb3dd86e189405d6872d57",
+      "sha256": "fba71b3d3ae249df041918c6c942af3b6553e9e798bca66ad2a2bb1d2e587e9e",
+      "source_sha256": "13d87e34f1ff851de19ad81dc3f985b9f858f9b98294432bcea8f47e184ca243",
       "runtimes": [
         "copilot"
       ]
@@ -1528,7 +1528,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "283aaf4123cf0d6d8b0ca4e7fddb4ae423600b0cdb096f43726576270d02a8eb",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1539,7 +1539,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "95759d775c1000982fbf0bb4ccd4d7ce1039d9f5711fd620310df9d604497bcf",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1550,7 +1550,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "c1cb8bb83bd183c0ea0dc857064825c78f6afe872c72bd120971278f59ab5a74",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1561,7 +1561,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "6315b3f86e54a101f1db68c132fab0ecff36ca44b8c1ea6d5dda106cfd4d7057",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1572,7 +1572,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "a4feccf6a0abcaeef96daa5e233eb827483fc91b8866be0df0da6f2294553319",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1583,7 +1583,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "251fbcf6c7007cb5e80aeccb5128e1b6352d7357ff53e6ee9dd3262edf7567b9",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1594,7 +1594,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "b67ac7ba95a7cd2fa3449203d851b4cfc2377f98ac0f8b3cf4bf4935e6a35662",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1604,8 +1604,8 @@
       "kind": "render",
       "runtime": "copilot",
       "source": ".agents/rules",
-      "sha256": "30a7133c864f8f623710891c7bff951a8c9469b68b26307d6fc07ca36eff29b3",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "sha256": "3dceae9302d0721f420e0345977adafacaaad18c8bc316725735898d635ccc15",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1616,7 +1616,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "3dbff1808198ff4e04e1793cdec988fb3d2ec2ca84e6d4b219953334bd9a4374",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1627,7 +1627,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "dc9923713d666521e910e76013c512429ce2cba1df5b71381f2c32f9da87f299",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -1638,7 +1638,7 @@
       "runtime": "copilot",
       "source": ".agents/rules",
       "sha256": "a7d66b5abbe6bf6762d989592e26510339cfc588326a4afbe2ba02c3cf5214ae",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "copilot"
       ]
@@ -2143,8 +2143,8 @@
       "kind": "render",
       "runtime": "grok",
       "source": ".agents/hooks",
-      "sha256": "d0b4d1e466f1470d01d0d8f520f81c392adaf3e95c989ee4298c53d1aba4affb",
-      "source_sha256": "0c12bb9e47307a85f634d1062a0d3f4bd5882b6a1b9224d98247b1595d21cad6",
+      "sha256": "bb1a157b450d7de99a7ce75c1fbb24e93f80dac69b36d2c44a4035564e4b2e09",
+      "source_sha256": "e2bceaf59115bb45240a0a15b790e42d8528c0024cd022b48d23d086d803e2a6",
       "runtimes": [
         "grok"
       ]
@@ -2155,7 +2155,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "9fcbbfbd13e66615430df57bf876cf3184e2c3f1c865fb11d9b338f3904ec2be",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2166,7 +2166,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "d49e592c7f528d79878669dcc6e0adeac1583aad56625834e0c6bbbaeb138d13",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2177,7 +2177,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "72068e343c89d800452829ca4ae33d5d67d79c7a5098e099b4ee04a75917151f",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2188,7 +2188,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "39756b3ce21bcc00b20533032c2f26910737116c8f55aac6c9f1e3a96a0e0a2e",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2199,7 +2199,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "a4feccf6a0abcaeef96daa5e233eb827483fc91b8866be0df0da6f2294553319",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2210,7 +2210,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "d88069e5b06f8a42de70a4b1d47650ec3e51b70550f2bd8cbcbdb64c0a9f99bb",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2221,7 +2221,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "981983dc6c24dd9d1357f0890bc3448a5c6a28cb1bade19ff5439b79990bd452",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2231,8 +2231,8 @@
       "kind": "render",
       "runtime": "grok",
       "source": ".agents/rules",
-      "sha256": "2d3e102bbbb5e32ebb5875650d65ba35c7d181b655a0dcd54400fbd92935b55c",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "sha256": "e9932ed0893259c2c523bf998808bee37a876a276e209e1ea90b502e6b834de2",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2243,7 +2243,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "e7ff3bc83734f43247c916d441bd1e97e1c487e07659beee675b333e80b1e88d",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2254,7 +2254,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "609dabddc0e62858f96af582f586e73022aebcb720c4c73aa23e2aba1dac1fb0",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]
@@ -2265,7 +2265,7 @@
       "runtime": "grok",
       "source": ".agents/rules",
       "sha256": "d732ac849deddba34a91e58ccf1656b377a694c6fc29361b1ba0eea94bf595cd",
-      "source_sha256": "d2372c79664202392fea10e66219b8fe9c625a1e9fad1280ceeec3dfe89d6e78",
+      "source_sha256": "3a8ae3714a682962d0f833a9790d69924e9904c7fa87121e9b9b10d51571f382",
       "runtimes": [
         "grok"
       ]

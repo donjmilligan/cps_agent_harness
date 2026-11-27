@@ -50,6 +50,12 @@
         "command": ".agents/hooks/weakened_tests.py",
         "timeout": 30
       }
+    ],
+    "sessionEnd": [
+      {
+        "command": ".agents/hooks/outbound_guard.py",
+        "timeout": 10
+      }
     ]
   }
 }

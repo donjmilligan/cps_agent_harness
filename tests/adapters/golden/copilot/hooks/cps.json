@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "matcher": "Bash",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/guard.py",
+        "timeoutSec": 10
+      }
+    ],
+    "SessionStart": [
+      {
+        "type": "command",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/session_start.py",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "global": [
+    {
+      "kind": "link-file",
+      "source": ".agents/AGENTS.md",
+      "target": ".copilot/copilot-instructions.md",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "copilot",
+      "source": ".agents/agents",
+      "target": ".copilot/agents",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "copilot",
+      "source": ".agents/rules",
+      "target": ".copilot/instructions",
+      "when": "exists"
+    },
+    {
+      "kind": "link-dir",
+      "mode": "dir-per-item",
+      "source": ".agents/skills",
+      "target": ".agents/skills",
+      "when": "exists"
+    }
+  ],
+  "project": [
+    {
+      "kind": "link-file",
+      "source": ".agents/AGENTS.md",
+      "target": "AGENTS.md",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "copilot",
+      "source": ".agents/agents",
+      "target": ".github/agents",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "copilot",
+      "source": ".agents/rules",
+      "target": ".github/instructions",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "copilot",
+      "source": ".agents/commands",
+      "target": ".github/prompts",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "copilot",
+      "source": ".agents/hooks/hooks.json",
+      "target": ".github/hooks",
+      "when": "exists"
+    },
+    {
+      "kind": "link-file",
+      "source": ".agents/mcp.json",
+      "target": ".mcp.json",
+      "when": "exists"
+    }
+  ]
+}

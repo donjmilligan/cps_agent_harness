@@ -1,0 +1,85 @@
+{
+  "global": [
+    {
+      "kind": "link-file",
+      "source": ".agents/AGENTS.md",
+      "target": ".claude/CLAUDE.md",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "claude",
+      "source": ".agents/agents",
+      "target": ".claude/agents",
+      "when": "exists"
+    },
+    {
+      "kind": "link-dir",
+      "mode": "dir-per-item",
+      "source": ".agents/skills",
+      "target": ".claude/skills",
+      "when": "exists"
+    },
+    {
+      "kind": "link-dir",
+      "mode": "dir-per-item",
+      "source": ".agents/commands",
+      "target": ".claude/commands",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "claude",
+      "source": ".agents/rules",
+      "target": ".claude/rules",
+      "when": "exists"
+    }
+  ],
+  "project": [
+    {
+      "kind": "link-file",
+      "source": ".agents/AGENTS.md",
+      "target": "CLAUDE.md",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "claude",
+      "source": ".agents/agents",
+      "target": ".claude/agents",
+      "when": "exists"
+    },
+    {
+      "kind": "link-dir",
+      "source": ".agents/skills",
+      "target": ".claude/skills",
+      "when": "exists"
+    },
+    {
+      "kind": "link-dir",
+      "source": ".agents/commands",
+      "target": ".claude/commands",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "claude",
+      "source": ".agents/rules",
+      "target": ".claude/rules",
+      "when": "exists"
+    },
+    {
+      "kind": "link-file",
+      "source": ".agents/mcp.json",
+      "target": ".mcp.json",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "claude",
+      "source": ".agents/hooks/hooks.json",
+      "target": ".claude",
+      "when": "exists"
+    }
+  ]
+}

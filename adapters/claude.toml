@@ -1,0 +1,117 @@
+# Claude Code adapter.
+#
+# Supported, project and global (~/.claude):
+#   instructions  CLAUDE.md -> .agents/AGENTS.md (link). Claude Code reads AGENTS.md
+#                 itself only when no CLAUDE.md exists, and not in every session, so
+#                 the link is the reliable path.
+#   agents        .claude/agents (render: model tier fast/balanced/deep -> haiku/sonnet/opus).
+#   skills        .claude/skills (link). Claude Code does not read .agents/skills.
+#   commands      .claude/commands (link). Same frontmatter and $ARGUMENTS.
+#   rules         .claude/rules (render: globs -> paths; always -> no paths).
+# Supported, project only:
+#   mcp           .mcp.json -> .agents/mcp.json (link). Same {"mcpServers": ...} shape.
+#   hooks         .claude/settings.cps.json (render). Claude Code reads hooks only from
+#                 settings files, and .claude/settings.json is hand-edited by teams, so
+#                 cps never writes it. Hooks from `claude --settings <file>` merge with
+#                 the hooks in every other settings file, so either run
+#                 `claude --settings .claude/settings.cps.json` or copy its "hooks" key
+#                 into .claude/settings.json yourself (a manual merge step).
+# Not supported:
+#   global mcp    User MCP servers live in ~/.claude.json, which Claude Code owns and
+#                 rewrites. Use `claude mcp add --scope user` instead.
+#   global hooks  ~/.claude/settings.json is user-owned, and RenderContext has no scope,
+#                 so a renderer can't tell a global install apart to write absolute paths.
+#   on-request rules  Claude has no manually attached rules: a rule with neither globs
+#                 nor always: true still loads at launch.
+
+name = "claude"
+display = "Claude Code"
+detect = [".claude", "CLAUDE.md", "bin:claude"]
+docs = [
+  { url = "https://code.claude.com/docs/en/memory", checked = "2026-11-27" },
+  { url = "https://code.claude.com/docs/en/sub-agents", checked = "2026-11-27" },
+  { url = "https://code.claude.com/docs/en/skills", checked = "2026-11-27" },
+  { url = "https://code.claude.com/docs/en/settings", checked = "2026-11-27" },
+  { url = "https://code.claude.com/docs/en/hooks", checked = "2026-11-27" },
+  { url = "https://code.claude.com/docs/en/mcp", checked = "2026-11-27" },
+]
+unsupported = ["mcp:global", "hooks:global", "rules:on-request"]
+
+[[project]]
+kind = "link-file"
+source = ".agents/AGENTS.md"
+target = "CLAUDE.md"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/agents"
+target = ".claude/agents"
+renderer = "claude"
+when = "exists"
+
+[[project]]
+kind = "link-dir"
+source = ".agents/skills"
+target = ".claude/skills"
+when = "exists"
+
+[[project]]
+kind = "link-dir"
+source = ".agents/commands"
+target = ".claude/commands"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/rules"
+target = ".claude/rules"
+renderer = "claude"
+when = "exists"
+
+[[project]]
+kind = "link-file"
+source = ".agents/mcp.json"
+target = ".mcp.json"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/hooks/hooks.json"
+target = ".claude"
+renderer = "claude"
+when = "exists"
+
+[[global]]
+kind = "link-file"
+source = ".agents/AGENTS.md"
+target = ".claude/CLAUDE.md"
+when = "exists"
+
+[[global]]
+kind = "render"
+source = ".agents/agents"
+target = ".claude/agents"
+renderer = "claude"
+when = "exists"
+
+[[global]]
+kind = "link-dir"
+source = ".agents/skills"
+target = ".claude/skills"
+mode = "dir-per-item"
+when = "exists"
+
+[[global]]
+kind = "link-dir"
+source = ".agents/commands"
+target = ".claude/commands"
+mode = "dir-per-item"
+when = "exists"
+
+[[global]]
+kind = "render"
+source = ".agents/rules"
+target = ".claude/rules"
+renderer = "claude"
+when = "exists"

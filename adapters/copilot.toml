@@ -1,0 +1,117 @@
+# GitHub Copilot adapter: cloud agent, Copilot CLI, and VS Code agent mode.
+#
+# Supported, project:
+#   instructions  AGENTS.md -> .agents/AGENTS.md (link; the same entry as agentsmd.toml).
+#                 No .github/copilot-instructions.md: Copilot would load both files.
+#   skills        No entry: Copilot reads .agents/skills natively (also .github/skills
+#                 and .claude/skills).
+#   agents        .github/agents/<name>.agent.md (render: tools -> Copilot aliases such
+#                 as read/search/execute; model dropped, see below).
+#   rules         .github/instructions/<name>.instructions.md (render: globs -> applyTo
+#                 "a,b"; always -> applyTo "**"; neither -> no applyTo, attached on request).
+#   commands      .github/prompts/<name>.prompt.md (render: $ARGUMENTS -> ${input:arguments}).
+#                 Prompt files run only in VS Code's Local harness, which VS Code is
+#                 retiring in favour of skills.
+#   hooks         .github/hooks/cps.json (render, version 1). Events keep Claude's
+#                 PascalCase names, which Copilot runs with Claude matcher rules and
+#                 Claude-shaped payloads. Read by Copilot CLI and the cloud agent.
+#   mcp           .mcp.json -> .agents/mcp.json (link; the same entry as claude.toml).
+#                 Copilot CLI and VS Code read the root .mcp.json in the mcpServers shape.
+# Supported, global ($HOME):
+#   instructions  ~/.copilot/copilot-instructions.md (link).
+#   agents        ~/.copilot/agents (render).
+#   rules         ~/.copilot/instructions (render).
+#   skills        ~/.agents/skills (link each skill; the same entry as codex.toml).
+# Not supported:
+#   model tiers   Copilot `model` takes product display names that change every release;
+#                 agents inherit the session model instead.
+#   global commands  VS Code keeps user prompt files in a per-OS profile folder.
+#   global hooks  Scripts would need absolute paths (no scope in RenderContext).
+#   global mcp    ~/.copilot/mcp-config.json is user-owned and written by `/mcp add`.
+# Note: VS Code also reads .claude/rules and Copilot CLI reads hooks from
+# .claude/settings.json. With the claude adapter on too, a rule can load twice in
+# VS Code, and a hook merged by hand into .claude/settings.json fires twice in the CLI.
+
+name = "copilot"
+display = "GitHub Copilot"
+detect = [".github/copilot-instructions.md", ".github/agents", ".copilot", "bin:copilot"]
+docs = [
+  { url = "https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions", checked = "2026-11-27" },
+  { url = "https://docs.github.com/en/copilot/reference/custom-agents-configuration", checked = "2026-11-27" },
+  { url = "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/create-custom-agents", checked = "2026-11-27" },
+  { url = "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills", checked = "2026-11-27" },
+  { url = "https://docs.github.com/en/copilot/reference/hooks-configuration", checked = "2026-11-27" },
+  { url = "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference", checked = "2026-11-27" },
+  { url = "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers", checked = "2026-11-27" },
+  { url = "https://code.visualstudio.com/docs/copilot/customization/custom-instructions", checked = "2026-11-27" },
+  { url = "https://code.visualstudio.com/docs/copilot/customization/prompt-files", checked = "2026-11-27" },
+  { url = "https://code.visualstudio.com/docs/agents/reference/mcp-configuration", checked = "2026-11-27" },
+]
+unsupported = ["agents:model", "commands:global", "hooks:global", "mcp:global"]
+
+[[project]]
+kind = "link-file"
+source = ".agents/AGENTS.md"
+target = "AGENTS.md"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/agents"
+target = ".github/agents"
+renderer = "copilot"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/rules"
+target = ".github/instructions"
+renderer = "copilot"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/commands"
+target = ".github/prompts"
+renderer = "copilot"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/hooks/hooks.json"
+target = ".github/hooks"
+renderer = "copilot"
+when = "exists"
+
+[[project]]
+kind = "link-file"
+source = ".agents/mcp.json"
+target = ".mcp.json"
+when = "exists"
+
+[[global]]
+kind = "link-file"
+source = ".agents/AGENTS.md"
+target = ".copilot/copilot-instructions.md"
+when = "exists"
+
+[[global]]
+kind = "render"
+source = ".agents/agents"
+target = ".copilot/agents"
+renderer = "copilot"
+when = "exists"
+
+[[global]]
+kind = "render"
+source = ".agents/rules"
+target = ".copilot/instructions"
+renderer = "copilot"
+when = "exists"
+
+[[global]]
+kind = "link-dir"
+source = ".agents/skills"
+target = ".agents/skills"
+mode = "dir-per-item"
+when = "exists"

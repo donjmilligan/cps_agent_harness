@@ -241,6 +241,7 @@ def test_matcher_works_under_the_rust_regex_subset(entry: dict[str, Any]) -> Non
         ("PostToolUse", "Write", []),
         ("SessionStart", "startup", ["session_start.py"]),
         ("Stop", "", ["notify.py", "weakened_tests.py"]),
+        ("SessionEnd", "", ["outbound_guard.py"]),
     ],
 )
 def test_hook_wiring(event: str, tool: str, expected: list[str]) -> None:
@@ -249,7 +250,9 @@ def test_hook_wiring(event: str, tool: str, expected: list[str]) -> None:
 
 def test_outbound_guard_blocks_when_it_fails_or_times_out() -> None:
     """A timed-out or crashed PreToolUse hook otherwise lets the call through."""
-    entries = [e for e in ENTRIES if e["command"] == "outbound_guard.py"]
+    entries = [
+        e for e in ENTRIES if e["command"] == "outbound_guard.py" and e["event"] == "PreToolUse"
+    ]
     assert len(entries) == 2
     for entry in entries:
         assert entry.get("onFailure") == "block", entry

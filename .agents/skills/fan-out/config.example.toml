@@ -10,6 +10,8 @@ max_agents = 5               # builders at once, 1-10; `agents=N` overrides
 base = "origin/main"         # ref new branches are cut from
 branch_prefix = "feature/"
 approval = "per-write"       # per-write | plan (see the fan-out skill, "Per-project config")
+                             # plan = a session grant of claim-post + tracker-comment (the
+                             # run's tasks), shown at plan approval; `cps approve`, backends.md
 
 [gates]
 fast = ""                    # empty: read the gate from CI (qa-check skill, step 2)

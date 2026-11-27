@@ -18,7 +18,20 @@ Decisions (``hookSpecificOutput.permissionDecision``):
   target, full text, sha256 and whether it matches); a CLI call whose verb is
   computed at run time or unknown; every non-read Slack/ClickUp MCP tool; and
   the fallback heuristics below, each with a reason saying why.
+* allow -- an ask that a live standing grant covers (below).
 * silent -- everything else (exit 0, no output), so normal permission rules apply.
+
+Standing approvals (the owner's ruling, docs/decisions/2026-11-27-bb76-approval-scope.md:
+"Per-write default but we should allow us to set this either for the session or
+always"): before asking, the hook looks for a grant of the write's class --
+session grants (``$XDG_STATE_HOME/cps/approvals/<session>.json``) first, then
+always grants (``.agents/config/approvals.toml``, counted only while present in
+both HEAD and the working tree). A grant turns only an *ask* whose preview is
+complete into an allow, and only when it covers every write in the command and
+nothing else in the command asks; the exact text is logged first (no log, no
+allow). Denies, and the dry-run/sha256 flow, are unchanged. The SessionEnd
+event (same script) deletes the session's grants. ``cps approve`` run through
+the shell asks, showing the grant; a commit that changes approvals.toml asks.
 
 In goose there is no "ask": a hook allows (exit 0, empty stdout) or denies
 (exit 2, reason on stderr). Both deny and ask become a deny there, so the
@@ -46,6 +59,8 @@ import re
 import stat
 import subprocess
 import sys
+import time
+import tomllib
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
@@ -72,6 +87,8 @@ GOOSE_ASK_PREFIX = (
 def respond(decision: str, reason: str, runtime: str = hooklib.CLAUDE) -> int:
     """Write the decision in the runtime's protocol; return the exit code."""
     if runtime == hooklib.GOOSE:
+        if decision == "allow":
+            return 0  # goose: exit 0 with empty stdout lets the call run
         prefix = GOOSE_ASK_PREFIX if decision == "ask" else "outbound_guard: "
         sys.stderr.write(prefix + reason + "\n")
         return 2
@@ -274,21 +291,29 @@ def _occurrences(needle: str, haystack: str) -> int:
 
 def check_write(
     call: hooklib.CliCall, analysis: hooklib.Analysis, event_cwd: str
-) -> tuple[str, str]:
-    """('deny' | 'ask', reason) for a recognised write verb."""
+) -> tuple[str, str, WriteFacts | None]:
+    """('deny' | 'ask', reason, facts) for a recognised write verb.
+
+    ``facts`` (what is written, where) is set only on an ask whose preview is
+    complete: the one shape a standing grant may let through.
+    """
     verb = call.verb or ""
     head = f"OUTBOUND {call.source.upper()} WRITE: `{call.program} {verb}`"
     spec = _SPECS.get((call.source, verb))
     if spec is None:
-        return "ask", "\n".join(
-            [
-                head,
-                (
-                    f"  `{verb}` is not a write verb of the {call.source} CLI contract; the CLI "
-                    "should reject it. Approve only if you know what this does."
-                ),
-                f"  command: {analysis.command[:TEXT_LIMIT]}",
-            ]
+        return (
+            "ask",
+            "\n".join(
+                [
+                    head,
+                    (
+                        f"  `{verb}` is not a write verb of the {call.source} CLI contract; the "
+                        "CLI should reject it. Approve only if you know what this does."
+                    ),
+                    f"  command: {analysis.command[:TEXT_LIMIT]}",
+                ]
+            ),
+            None,
         )
     args = call.args[call.args.index(verb) + 1 :] if verb in call.args else call.args
     parsed = parse_write(spec, args)
@@ -374,16 +399,20 @@ def check_write(
         )
 
     if problems:
-        return "deny", "\n".join(
-            [
-                f"BLOCKED {head}",
-                *(f"  - {p}" for p in problems),
-                (
-                    "Fix the command: one literal value per option, the text in its own file, "
-                    "the write run on its own, and --confirm only with the --expect-sha256 "
-                    "printed by the dry run."
-                ),
-            ]
+        return (
+            "deny",
+            "\n".join(
+                [
+                    f"BLOCKED {head}",
+                    *(f"  - {p}" for p in problems),
+                    (
+                        "Fix the command: one literal value per option, the text in its own "
+                        "file, the write run on its own, and --confirm only with the "
+                        "--expect-sha256 printed by the dry run."
+                    ),
+                ]
+            ),
+            None,
         )
 
     assert text is not None
@@ -399,7 +428,23 @@ def check_write(
     if hidden:
         lines.append(f"  WARNING: {hidden} invisible/control character(s) shown as \\uXXXX.")
     lines.append("Approve only if the owner has approved this exact text and target.")
-    return "ask", "\n".join(lines)
+    body = text.data.decode("utf-8", errors="replace")
+    if call.source == "slack":
+        facts = WriteFacts(
+            kind="slack-post",
+            channel=parsed.values["--channel"][0],
+            thread=(parsed.values.get("--thread-ts") or [""])[0],
+        )
+    else:
+        facts = WriteFacts(
+            kind="tracker-comment" if verb == "comment" else "tracker-status",
+            task=parsed.positionals[0],
+            status=parsed.positionals[1] if verb == "status" else "",
+        )
+    facts.text, facts.sha256 = body, text.sha256
+    facts.mode = "send" if confirm else "dry-run"
+    facts.tool = f"{call.source} {verb}"
+    return "ask", "\n".join(lines), facts
 
 
 # --------------------------------------------------------- fallback heuristics
@@ -730,6 +775,468 @@ def heuristics(analysis: hooklib.Analysis, cli_simples: set[int]) -> list[str]:
     return seen
 
 
+
+# ------------------------------------------------------- standing approvals
+#
+# Per-write approval is the default. A grant (`cps approve <class>`) lets one
+# named write class through without asking, for the session or always. These
+# tables mirror cps_harness.approvals.classes (a hook cannot import the
+# package); tests/hooks/test_outbound_guard_approvals.py pins them equal.
+# Rule: .agents/rules/messaging-safety.md, "Standing approval".
+
+#: name -> (target kind: "thread" | "task" | None, needs statuses)
+GRANT_CLASSES: dict[str, tuple[str | None, bool]] = {
+    "claim-post": (None, False),
+    "chat-reply": ("thread", False),
+    "tracker-comment": ("task", False),
+    "tracker-status": ("task", True),
+}
+CLASS_SUMMARY = {
+    "claim-post": "any post to the configured claim channel (claims and completions)",
+    "chat-reply": "replies in the named thread(s) only, in a configured channel",
+    "tracker-comment": "comments on the named task(s) only",
+    "tracker-status": "status moves of the named task(s) to the named status(es) only",
+}
+NEVER_CLASSES = frozenset({"tracker-close", "delete", "direct-message", "unlisted-channel-post"})
+TERMINAL_WORDS = frozenset(
+    {"done", "closed", "complete", "completed", "resolved", "cancelled", "canceled", "archived"}
+)
+CHANNEL_ID = re.compile(r"^[CG][A-Z0-9]{2,}$")
+THREAD_TARGET = re.compile(r"^([CG][A-Z0-9]{2,}):(\d+\.\d+)$")
+TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+CLASS_NAME = re.compile(r"^[a-z][a-z0-9-]{1,40}$")
+SESSION_TTL = 24 * 3600
+NO_SESSION_TTL = 4 * 3600
+NO_SESSION_KEY = "_no-session"
+ALWAYS_FILE = ".agents/config/approvals.toml"
+_SESSION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+#: Own MCP servers whose write tools map onto a class: tool -> (kind, argument names).
+MCP_WRITES = {
+    ("slack", "post_message"): ("slack-post", ("channel", "text")),
+    ("slack", "reply"): ("slack-post", ("channel", "thread_ts", "text")),
+    ("clickup", "add_comment"): ("tracker-comment", ("task_id", "text")),
+    ("clickup", "set_status"): ("tracker-status", ("task_id", "status", "comment")),
+}
+_STORE_MARKER = re.compile(r"approvals(?:\.local)?\.toml|cps/approvals\b|cps_harness[./]approvals")
+
+class Malformed(ValueError):
+    """An approvals file is malformed: none of its grants count."""
+
+
+Grant = tuple[str, tuple[str, ...], tuple[str, ...]]  # (class, targets, statuses)
+Classes = dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]]  # name -> (base, t, s)
+
+
+@dataclass
+class WriteFacts:
+    """What a write does, in the terms a grant is written in."""
+
+    kind: str  # slack-post | tracker-comment | tracker-status
+    channel: str = ""
+    thread: str = ""
+    task: str = ""
+    status: str = ""
+    text: str = ""
+    sha256: str = ""
+    mode: str = "send"
+    tool: str = ""
+
+
+def is_terminal_status(status: str) -> bool:
+    return any(word in TERMINAL_WORDS for word in re.findall(r"\w+", status.casefold()))
+
+
+def target_problem(base: str, targets: tuple[str, ...], statuses: tuple[str, ...]) -> str | None:
+    """Why these targets/statuses can't be granted for ``base`` (None if they can)."""
+    target_kind, needs_status = GRANT_CLASSES[base]
+    if target_kind is None and targets:
+        return f"{base} takes no target"
+    if target_kind is not None and not targets:
+        return f"{base} needs a target"
+    for target in targets:
+        if target_kind == "thread" and not THREAD_TARGET.match(target):
+            return f"{target!r} is not CHANNEL:THREAD_TS in a channel (DMs are never grantable)"
+        if target_kind == "task" and not TASK_ID.match(target):
+            return f"{target!r} is not a task id"
+    if needs_status != bool(statuses):
+        return f"{base} {'needs' if needs_status else 'takes no'} statuses"
+    if any(is_terminal_status(s) or not s.strip() for s in statuses):
+        return "a Done/Closed-type status is never grantable"
+    return None
+
+
+def state_dir() -> str:
+    xdg = os.environ.get("XDG_STATE_HOME", "")
+    if not (xdg and os.path.isabs(xdg)):
+        xdg = os.path.join(os.environ.get("HOME") or os.path.expanduser("~"), ".local", "state")
+    return os.path.join(xdg, "cps", "approvals")
+
+
+def session_key(session_id: str | None) -> str:
+    if not session_id:
+        return NO_SESSION_KEY
+    if _SESSION_ID.match(session_id):
+        return session_id
+    return "sha-" + hashlib.sha256(session_id.encode()).hexdigest()[:32]
+
+
+def _event_session(event: dict[str, Any]) -> str | None:
+    value = event.get("session_id")
+    return value if isinstance(value, str) and value else None
+
+
+def _strs(value: Any) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise Malformed("expected a list of strings")
+    return tuple(sorted(set(value)))
+
+
+def parse_always(text: str) -> tuple[list[Grant], Classes]:
+    """The always file's grants and project classes. ValueError if anything is off."""
+    data = tomllib.loads(text)
+    if set(data) - {"version", "grant", "classes"} or data.get("version") != 1:
+        raise Malformed("needs `version = 1` and only [[grant]] / [classes.*]")
+    classes: Classes = {}
+    raw_classes = data.get("classes", {})
+    if not isinstance(raw_classes, dict):
+        raise Malformed("[classes] must be a table")
+    for name, raw in raw_classes.items():
+        if not isinstance(raw, dict) or set(raw) - {"base", "description", "targets", "statuses"}:
+            raise Malformed(f"[classes.{name}] has unknown keys")
+        base = raw.get("base")
+        if (
+            not CLASS_NAME.match(name)
+            or name in GRANT_CLASSES
+            or name in NEVER_CLASSES
+            or base not in GRANT_CLASSES
+        ):
+            raise Malformed(f"[classes.{name}]: bad name or base")
+        if not isinstance(raw.get("description", ""), str):
+            raise Malformed(f"[classes.{name}]: description must be a string")
+        targets, statuses = _strs(raw.get("targets")), _strs(raw.get("statuses"))
+        problem = target_problem(base, targets, statuses)
+        if problem:
+            raise Malformed(f"[classes.{name}]: {problem}")
+        classes[name] = (base, targets, statuses)
+    grants: list[Grant] = []
+    raw_grants = data.get("grant", [])
+    if not isinstance(raw_grants, list):
+        raise Malformed("grants are [[grant]] tables")
+    for raw in raw_grants:
+        if not isinstance(raw, dict) or set(raw) - {"class", "targets", "statuses"}:
+            raise Malformed("a [[grant]] has unknown keys")
+        cls = raw.get("class")
+        targets, statuses = _strs(raw.get("targets")), _strs(raw.get("statuses"))
+        if cls in GRANT_CLASSES:
+            problem = target_problem(cls, targets, statuses)
+        elif cls in classes:
+            problem = "a project class takes no targets" if targets or statuses else None
+        else:
+            problem = f"class {cls!r} is unknown or never grantable"
+        if problem:
+            raise Malformed(problem)
+        grants.append((cls, targets, statuses))
+    return grants, classes
+
+
+def _git_show_head(root: str) -> str | None:
+    try:
+        proc = subprocess.run(
+            ["git", "-C", root, "show", f"HEAD:{ALWAYS_FILE}"],
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def load_always(root: str) -> tuple[list[Grant], Classes, str | None]:
+    """Grants in BOTH the committed and the working-tree file: adding one needs a
+    commit, removing one counts at once. Malformed or uncommitted: none."""
+    path = os.path.join(root, ALWAYS_FILE)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            work_text = fh.read()
+    except FileNotFoundError:
+        return [], {}, None
+    except OSError as exc:
+        return [], {}, f"{ALWAYS_FILE}: {exc}"
+    head_text = _git_show_head(root)
+    if head_text is None:
+        return [], {}, f"{ALWAYS_FILE} is not committed, so no always grant is in force"
+    try:
+        work_grants, work_classes = parse_always(work_text)
+        head_grants, head_classes = parse_always(head_text)
+    except (Malformed, tomllib.TOMLDecodeError) as exc:
+        return [], {}, f"{ALWAYS_FILE} is malformed ({exc}), so no always grant is in force"
+    classes = {n: c for n, c in work_classes.items() if head_classes.get(n) == c}
+    grants = [
+        g for g in work_grants if g in head_grants and (g[0] in GRANT_CLASSES or g[0] in classes)
+    ]
+    return grants, classes, None
+
+
+def load_session(session_id: str | None, root: str, now: float) -> tuple[list[Grant], str | None]:
+    """Live session grants for this session and project. Malformed: none."""
+    path = os.path.join(state_dir(), session_key(session_id) + ".json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except FileNotFoundError:
+        return [], None
+    except (OSError, ValueError) as exc:
+        return [], f"session approvals file is unreadable ({exc}), so it is ignored"
+    ttl = SESSION_TTL if session_id else NO_SESSION_TTL
+    out: list[Grant] = []
+    try:
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise Malformed("not a version-1 approvals file")
+        for raw in data["grants"]:
+            cls, project = raw["class"], raw["project"]
+            granted, expires = raw["granted_at"], raw["expires_at"]
+            if not (isinstance(cls, str) and isinstance(project, str)):
+                raise Malformed("class and project must be strings")
+            if not (isinstance(granted, int) and isinstance(expires, int)):
+                raise Malformed("granted_at and expires_at must be integers")
+            grant = (cls, _strs(raw.get("targets")), _strs(raw.get("statuses")))
+            if project == root and session_live(granted, expires, ttl, now):
+                out.append(grant)
+    except (KeyError, TypeError, Malformed) as exc:
+        return [], f"session approvals file is malformed ({exc}), so it is ignored"
+    return out, None
+
+
+def session_live(granted_at: int, expires_at: int, ttl: int, now: float) -> bool:
+    """Before its own expiry and inside the TTL backstop for its kind of session."""
+    return now < min(expires_at, granted_at + ttl)
+
+
+def covers(grant: Grant, classes: Classes, facts: WriteFacts) -> bool:
+    """Whether this grant lets this write through. Never-grantable writes never match."""
+    cls, targets, statuses = grant
+    if cls in NEVER_CLASSES:
+        return False
+    if cls in GRANT_CLASSES:
+        base = cls
+    elif cls in classes and not (targets or statuses):
+        base, targets, statuses = classes[cls]
+    else:
+        return False
+    if target_problem(base, targets, statuses):
+        return False
+    claim = os.environ.get("HARNESS_CLAIM_CHANNEL", "").strip()
+    allowed = {c.strip() for c in os.environ.get("HARNESS_SLACK_ALLOWED_CHANNELS", "").split(",")}
+    allowed = {c for c in allowed | {claim} if c}
+    if facts.kind == "slack-post":
+        if not CHANNEL_ID.match(facts.channel):
+            return False  # a DM, a user id or a channel name: never grantable
+        if base == "claim-post":
+            return bool(claim) and facts.channel == claim
+        if base == "chat-reply":
+            return (
+                bool(facts.thread)
+                and facts.channel in allowed
+                and f"{facts.channel}:{facts.thread}" in targets
+            )
+        return False
+    if facts.kind == "tracker-comment":
+        return base == "tracker-comment" and facts.task in targets
+    if facts.kind == "tracker-status":
+        return (
+            base == "tracker-status"
+            and facts.task in targets
+            and not is_terminal_status(facts.status)
+            and facts.status.casefold() in {s.casefold() for s in statuses}
+        )
+    return False
+
+
+def suggestion(facts: WriteFacts, session_id: str | None) -> str | None:
+    """The `cps approve` line that would cover this write (None if no class can)."""
+    claim = os.environ.get("HARNESS_CLAIM_CHANNEL", "").strip()
+    if facts.kind == "slack-post":
+        if not CHANNEL_ID.match(facts.channel):
+            return None
+        if claim and facts.channel == claim:
+            cls = "claim-post"
+        elif facts.thread:
+            cls = f"chat-reply --target {facts.channel}:{facts.thread}"
+        else:
+            return None
+    elif facts.kind == "tracker-comment":
+        cls = f"tracker-comment --target {facts.task}"
+    elif is_terminal_status(facts.status):
+        return None
+    else:
+        cls = f"tracker-status --target {facts.task} --status {json.dumps(facts.status)}"
+    scope = f"--session {session_id}" if session_id else "--session none"
+    return (
+        f"  To stop asking for this write class: `cps approve {cls} {scope}` (this session) "
+        "or `--always` (project config). Per-write approval stays the default."
+    )
+
+
+def log_write(facts: WriteFacts, scope: str, cls: str, event: dict[str, Any], root: str) -> None:
+    """Append the exact text of a granted write to the approvals log (raises on failure)."""
+    directory = state_dir()
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    entry = {
+        "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "session": _event_session(event),
+        "project": root,
+        "scope": scope,
+        "class": cls,
+        "tool": facts.tool,
+        "mode": facts.mode,
+        "channel": facts.channel,
+        "thread": facts.thread,
+        "task": facts.task,
+        "status": facts.status,
+        "sha256": facts.sha256,
+        "text": facts.text,
+    }
+    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
+    fd = os.open(os.path.join(directory, "log.jsonl"), flags, 0o600)
+    try:
+        os.write(fd, (json.dumps(entry, ensure_ascii=False) + "\n").encode())
+    finally:
+        os.close(fd)
+
+
+def apply_grants(
+    result: tuple[str, str], writes: list[WriteFacts], event: dict[str, Any]
+) -> tuple[str, str]:
+    """Turn an ask into an allow when a live grant covers every write in it."""
+    root = os.path.realpath(_PROJECT.get("root") or hooklib.project_dir(event))
+    session_id = _event_session(event)
+    session, session_problem = load_session(session_id, root, time.time())
+    always, classes, always_problem = load_always(root)
+    matched: list[tuple[WriteFacts, str, str]] = []
+    for facts in writes:
+        hit = next((("session", g[0]) for g in session if covers(g, classes, facts)), None)
+        hit = hit or next((("always", g[0]) for g in always if covers(g, classes, facts)), None)
+        if hit is None:
+            break
+        matched.append((facts, *hit))
+    notes = [p for p in (session_problem, always_problem) if p]
+    if writes and len(matched) == len(writes):
+        try:
+            for facts, scope, cls in matched:
+                log_write(facts, scope, cls, event, root)
+        except OSError as exc:
+            notes.append(f"a grant matched, but the approvals log could not be written ({exc})")
+        else:
+            granted = ", ".join(f"{cls} ({scope})" for _, scope, cls in matched)
+            return "allow", f"STANDING APPROVAL: {granted}; text logged.\n\n{result[1]}"
+    tips = [s for s in (suggestion(f, session_id) for f in writes) if s]
+    extra = [f"  note: {n}" for n in notes] + tips[:1]
+    return result[0], result[1] + ("\n" + "\n".join(extra) if extra else "")
+
+
+def mcp_facts(call: hooklib.McpCall, tool_input: Any) -> WriteFacts | None:
+    """Facts for a harness-server write with exactly the expected string arguments."""
+    spec = MCP_WRITES.get((call.server, call.action))
+    if spec is None or not isinstance(tool_input, dict):
+        return None
+    kind, names = spec
+    if set(tool_input) != set(names) or not all(isinstance(v, str) for v in tool_input.values()):
+        return None
+    text = tool_input.get("text", tool_input.get("comment", ""))
+    return WriteFacts(
+        kind=kind,
+        channel=tool_input.get("channel", ""),
+        thread=tool_input.get("thread_ts", ""),
+        task=tool_input.get("task_id", ""),
+        status=tool_input.get("status", ""),
+        text=text,
+        sha256=hashlib.sha256(text.encode()).hexdigest(),
+        tool=f"mcp {call.server}/{call.action}",
+    )
+
+
+def _cps_args(argv: list[str], depth: int = 0) -> list[str] | None:
+    """The arguments of a `cps` call however invoked (cps, uv run cps, python -m cps_harness)."""
+    if not argv or depth > 4:
+        return None
+    base = _program(argv)
+    if base == "cps":
+        return argv[1:]
+    if base in ("uv", "uvx"):
+        target = hooklib._uv_target(argv)
+        return _cps_args(target, depth + 1) if target else None
+    if base.startswith("python") and "-m" in argv:
+        i = argv.index("-m")
+        if i + 1 < len(argv) and argv[i + 1].split(".")[0] == "cps_harness":
+            return argv[i + 2 :]
+    return None
+
+
+def check_grant_command(
+    args: list[str], command: str, session_id: str | None
+) -> tuple[str, str] | None:
+    """`cps approve ...` asks (it widens what passes unasked); revoke and list pass."""
+    positionals = [a for a in args if not a.startswith("-")]
+    if not positionals or positionals[0] != "approve":
+        return None
+    head = f"STANDING-APPROVAL GRANT: `{command[:300]}`"
+    if any(hooklib.is_dynamic(a) or _GLOB.search(a) for a in args):
+        return "deny", f"BLOCKED {head}\n  - a value is computed at run time; spell it out"
+    always = "--always" in args
+    session = None
+    for i, arg in enumerate(args):
+        if arg == "--session" and i + 1 < len(args):
+            session = args[i + 1]
+        elif arg.startswith("--session="):
+            session = arg.split("=", 1)[1]
+    want = session_id or "none"
+    if not always and session != want:
+        return "deny", (
+            f"BLOCKED {head}\n  - a session grant must name this session: "
+            f"`--session {want}` (this session's id), or use --always"
+        )
+    rest = positionals[1:]
+    cls = rest[0] if rest else "?"
+    lines = [head, "  If approved, these writes stop asking (each is still logged with its text):"]
+    lines.append(f"  class:  {cls}: {CLASS_SUMMARY.get(cls, 'a project class or unknown')}")
+    if cls in NEVER_CLASSES:
+        lines.append("  (never grantable: cps will refuse it)")
+    if always:
+        lines.append(f"  scope:  always: added to {ALWAYS_FILE}, in force once committed")
+    else:
+        lines.append(f"  scope:  session {want}, until it ends (or a {SESSION_TTL // 3600}h cap)")
+    lines.append("Approve only if the owner wants this class granted.")
+    return "ask", "\n".join(lines)
+
+
+def commit_touches_store(analysis: hooklib.Analysis) -> str | None:
+    """A `git commit` while approvals.toml differs from HEAD can put grants in force."""
+    if not any(_program(s.argv) == "git" and "commit" in s.argv[1:] for s in analysis.simples):
+        return None
+    root = _project_root()
+    try:
+        proc = subprocess.run(
+            ["git", "-C", root, "status", "--porcelain", "--", ALWAYS_FILE],
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not proc.stdout.strip():
+        return None
+    return (
+        f"STANDING APPROVALS: {ALWAYS_FILE} has uncommitted changes, and an always grant is "
+        "in force once committed. Approve this commit only if the owner wants those grants:\n"
+        f"  {proc.stdout.strip()}\n  command: {analysis.command[:TEXT_LIMIT]}"
+    )
+
+
 # -------------------------------------------------------------------- decide
 
 
@@ -750,19 +1257,33 @@ def describe_mcp(call: hooklib.McpCall, tool_input: Any) -> str:
     return "\n".join(lines)
 
 
-def decide_bash(command: str, cwd: str) -> tuple[str, str] | None:
+@dataclass
+class Evaluation:
+    result: tuple[str, str] | None
+    writes: list[WriteFacts] = field(default_factory=list)
+    grantable: bool = False
+
+
+def evaluate_bash(command: str, cwd: str, session_id: str | None = None) -> Evaluation:
     analysis = hooklib.analyze(command, cwd)
     verdict = Verdict()
     cli_simples: set[int] = set()
     index_of = {id(s): i for i, s in enumerate(analysis.simples)}
+    writes: list[WriteFacts] = []
+    other_asks = 0
     for call in analysis.cli_calls():
         if call.simple is not None:
             cli_simples.add(index_of[id(call.simple)])
         kind = call.kind
         if kind == "write":
-            decision, reason = check_write(call, analysis, cwd)
+            decision, reason, facts = check_write(call, analysis, cwd)
             (verdict.denies if decision == "deny" else verdict.asks).append(reason)
+            if facts is not None:
+                writes.append(facts)
+            elif decision == "ask":
+                other_asks += 1
         elif kind in ("dynamic", "unknown"):
+            other_asks += 1
             verdict.asks.append(
                 f"OUTBOUND {call.source.upper()} CLI CALL WITH "
                 f"{'A COMPUTED' if kind == 'dynamic' else 'AN UNKNOWN'} VERB: "
@@ -771,8 +1292,17 @@ def decide_bash(command: str, cwd: str) -> tuple[str, str] | None:
                 "cannot preview. Approve only if you know what it runs.\n"
                 f"  command: {command[:TEXT_LIMIT]}"
             )
+    for simple in analysis.simples:
+        args = _cps_args(simple.argv)
+        grant = check_grant_command(args, command, session_id) if args is not None else None
+        if grant:
+            other_asks += 1
+            (verdict.denies if grant[0] == "deny" else verdict.asks).append(grant[1])
     reasons = heuristics(analysis, cli_simples)
+    if _STORE_MARKER.search(command) and not _only_inspectors(analysis, _STORE_MARKER):
+        reasons.append("the command touches the standing-approval store (approvals.toml or state)")
     if reasons:
+        other_asks += 1
         verdict.asks.append(
             "POSSIBLE SLACK/CLICKUP WRITE (heuristic) -- the hook cannot see what this sends:\n"
             + "\n".join(f"  - {r}" for r in reasons)
@@ -781,7 +1311,36 @@ def decide_bash(command: str, cwd: str) -> tuple[str, str] | None:
             "through bin/slack send / bin/clickup comment|status "
             "(.agents/rules/messaging-safety.md)."
         )
-    return verdict.result()
+    store = commit_touches_store(analysis)
+    if store:
+        other_asks += 1
+        verdict.asks.append(store)
+    grantable = bool(writes) and not verdict.denies and not other_asks and analysis.clean
+    return Evaluation(verdict.result(), writes, grantable)
+
+
+def _only_inspectors(analysis: hooklib.Analysis, pattern: re.Pattern[str]) -> bool:
+    """The pattern appears only as an argument of programs that read (no redirect into
+    it, no `sed -i`, nothing executing code), on a clean parse."""
+    if not analysis.clean:
+        return False
+    for simple in analysis.simples:
+        if executors(simple):
+            return False
+        words = simple.tokens + [r for _, r in simple.redirects] + simple.herestrings
+        if not any(pattern.search(w) for w in words):
+            continue
+        in_place = _program(simple.argv) == "sed" and any(
+            a.startswith(("-i", "--in-place")) for a in simple.argv[1:]
+        )
+        writes = any(">" in op for op, _ in simple.redirects)
+        if in_place or writes or not _is_inspector(simple.argv):
+            return False
+    return True
+
+
+def decide_bash(command: str, cwd: str) -> tuple[str, str] | None:
+    return evaluate_bash(command, cwd).result
 
 
 def decide(event: dict[str, Any]) -> tuple[str, str] | None:
@@ -792,16 +1351,55 @@ def decide(event: dict[str, Any]) -> tuple[str, str] | None:
     _PROJECT["root"] = hooklib.project_dir(event)
     command = hooklib.bash_command(event)
     if command is not None:
-        return decide_bash(command, hooklib.event_cwd(event))
+        evaluation = evaluate_bash(command, hooklib.event_cwd(event), _event_session(event))
+        if evaluation.result and evaluation.result[0] == "ask" and evaluation.grantable:
+            return apply_grants(evaluation.result, evaluation.writes, event)
+        return evaluation.result
     mcp = hooklib.classify_mcp(tool_name)
     if mcp is not None and mcp.is_write:
-        return "ask", describe_mcp(mcp, event.get("tool_input"))
+        result = ("ask", describe_mcp(mcp, event.get("tool_input")))
+        facts = mcp_facts(mcp, event.get("tool_input"))
+        return apply_grants(result, [facts], event) if facts else result
     return None
+
+
+def end_session(event: dict[str, Any]) -> None:
+    """SessionEnd: the session's grants end with it; expired grant files are removed."""
+    directory = state_dir()
+    session_id = _event_session(event)
+    if session_id:
+        try:
+            os.unlink(os.path.join(directory, session_key(session_id) + ".json"))
+        except OSError:
+            pass
+    now = time.time()
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return
+    for name in names:
+        if not name.endswith(".json"):
+            continue
+        path = os.path.join(directory, name)
+        ttl = NO_SESSION_TTL if name == NO_SESSION_KEY + ".json" else SESSION_TTL
+        try:
+            with open(path, encoding="utf-8") as fh:
+                grants = json.load(fh)["grants"]
+            if not any(session_live(g["granted_at"], g["expires_at"], ttl, now) for g in grants):
+                os.unlink(path)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue  # unreadable files are ignored by the guard anyway
 
 
 def main() -> int:
     event = hooklib.read_event()
     if event is None:
+        return 0
+    if (event.get("hook_event_name") or event.get("event")) == "SessionEnd":
+        try:
+            end_session(event)
+        except Exception as exc:  # noqa: BLE001 - never break a session's end
+            sys.stderr.write(f"outbound_guard: session-end cleanup failed ({exc!r})\n")
         return 0
     runtime = hooklib.runtime(event)
     try:

@@ -26,6 +26,8 @@ HOOK_ENV_VARS = (
     "HARNESS_NOTIFY",
     "CPS_HOOK_RUNTIME",
     "CPS_PROJECT_DIR",
+    "HARNESS_SLACK_ALLOWED_CHANNELS",
+    "CPS_SESSION_ID",
 )
 
 if str(HOOKS) not in sys.path:

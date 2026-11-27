@@ -52,6 +52,11 @@
       "event": "Stop",
       "command": "weakened_tests.py",
       "timeout": 30
+    },
+    {
+      "event": "SessionEnd",
+      "command": "outbound_guard.py",
+      "timeout": 10
     }
   ]
 }

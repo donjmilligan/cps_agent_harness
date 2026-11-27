@@ -24,6 +24,8 @@ def isolated_env(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.M
         monkeypatch.setenv(f"GIT_{key}_EMAIL", "t@example.com")
     for key in HOOK_ENV_VARS:
         monkeypatch.delenv(key, raising=False)
+    # Standing-approval grants live under XDG_STATE_HOME: never the developer's own.
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("state")))
 
 
 @pytest.fixture(name="run_hook")

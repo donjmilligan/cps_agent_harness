@@ -60,7 +60,7 @@ file, the backend is `local` with its defaults, and you say so in the plan.
 | `max_agents` | `5` | Builders at once, 1–10. `agents=N` overrides it |
 | `base` | `"origin/main"` | The ref new branches are cut from |
 | `branch_prefix` | `"feature/"` | Prefix for new branches |
-| `approval` | `"per-write"` | `per-write`: each outbound write is shown and approved on its own. `plan`: approving the plan approves the writes it lists, exactly as templated, and nothing else |
+| `approval` | `"per-write"` | `per-write`: each outbound write is shown and approved on its own. `plan`: approving the plan also asks the human to grant, for this session, `claim-post` and `tracker-comment` on the run's tasks (`cps approve`, see `backends.md`, "Approval"). Those writes then go through without a prompt and are logged. Everything else is still asked per write |
 | `gates.fast` | `""` | The gate. Empty means read it from CI (the `qa-check` skill, step 2) |
 | `gates.slow` | `""` | The slow lane. Never run unasked |
 | `[local]`, `[github]`, `[slack]`, `[clickup]` | | The backend's own keys; see `backends.md` |
@@ -94,7 +94,9 @@ to the target project, and a public project keeps those ids in an untracked
 - **Outbound writes are listed in the plan.** Every claim, comment, status
   change and post the run will make appears in the plan with its exact text
   template and target. Under `approval = "per-write"` each one is still shown
-  and approved when it happens. Anything not in the plan is asked for first.
+  and approved when it happens. Under `approval = "plan"` the plan also names
+  the session grants it asks for: their classes and targets. Anything not
+  covered by a grant is asked for first.
 - **Rulings stop the slice, not the run.** An agent that hits an unruled
   product or architecture question stops on that item and reports
   NEEDS_CONTEXT with the options and a worked example of each. Nobody picks

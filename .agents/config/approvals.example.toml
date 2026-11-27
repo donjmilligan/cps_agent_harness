@@ -1,0 +1,46 @@
+# Standing ("always") approvals for outbound writes: the example.
+#
+# Copy to .agents/config/approvals.toml in your project and COMMIT it. Every
+# outbound write still asks per write unless a grant below names its class.
+# Prefer the commands to hand edits: `cps approve <class> --always`,
+# `cps approvals`, `cps revoke <class> --always`.
+#
+# How the guard reads this file (.agents/hooks/outbound_guard.py):
+# - A grant is in force only while it is in BOTH the committed file (HEAD) and
+#   the working tree. Adding a grant takes effect when it is committed, so it is
+#   reviewed like any other policy change; removing one takes effect at once.
+# - A file that does not parse, or names an unknown or never-grantable class,
+#   counts as no grants at all: every write asks.
+# - approvals.local.toml is never read. Session grants (`cps approve <class>
+#   --session <id>`) live outside the repo and end with the session.
+#
+# This file is tracked: in a public project, every id below is public. Keep
+# task ids and threads out of it there, and grant those for the session instead.
+# No secrets, ever.
+#
+# Classes (closed list):
+#   claim-post       claim/completion/release posts to $HARNESS_CLAIM_CHANNEL. No targets.
+#   chat-reply       replies in the named threads only: targets = ["<CHANNEL>:<THREAD_TS>"],
+#                    in a channel on $HARNESS_SLACK_ALLOWED_CHANNELS or the claim channel.
+#   tracker-comment  comments on the named tasks only: targets = ["<task id>"].
+#   tracker-status   moves of the named tasks to the named statuses only:
+#                    targets = ["<task id>"], statuses = ["<status name>"].
+# Never grantable, at any scope: tracker-close (Done/Closed), delete,
+# direct-message, unlisted-channel-post. A status containing done, closed,
+# complete(d), resolved, cancel(l)ed or archived is refused.
+
+version = 1
+
+# Claim and completion posts to the configured claim channel, always:
+# [[grant]]
+# class = "claim-post"
+
+# A project class: a named, narrower alias of a built-in class, with its
+# targets fixed here. Grant it by name (`cps approve ops-log --session <id>`).
+# [classes.ops-log]
+# base = "tracker-comment"
+# description = "run notes on the team's standing ops-log task"
+# targets = ["<task id>"]
+#
+# [[grant]]
+# class = "ops-log"

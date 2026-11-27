@@ -16,8 +16,48 @@ people) can see which items are taken. The `fan-out`, `start-day` and
 
 Every write is an outbound action. It is listed in the plan with its exact
 template and target, and is shown and approved under `approval = "per-write"`.
-Under `approval = "plan"`, the plan's approval covers exactly the listed
-templates; anything else is asked for first.
+
+## Approval
+
+`approval` maps onto the standing-approval scopes in
+`.agents/rules/messaging-safety.md` ("Standing approval"):
+
+| `approval` | What the guard does |
+|---|---|
+| `"per-write"` (default) | No grant. Every claim, comment, status move and post asks, with its exact text |
+| `"plan"` | Once the plan is approved, a **session grant** of `claim-post`, plus `tracker-comment` on the run's tasks. Status moves, new cards, and anything else still ask |
+
+Under `"plan"`, the plan shows the human the grants it will ask for, by class
+and target:
+
+```
+Standing approval for this run (session <id>), if you approve the plan:
+  claim-post        CLAIM / COMPLETION / RELEASE posts to the claim channel
+  tracker-comment   comments on <task ids>
+Everything else asks per write. Revoke at any time: cps revoke all
+```
+
+After approval, run one `cps approve` per class. Each one asks the human, with
+the grant shown:
+
+```
+cps approve claim-post --session <id>
+cps approve tracker-comment --session <id> --target <task id> --target <task id>
+```
+
+`<id>` is this session's id. If you don't know it, run the command with any
+value: the guard refuses it and names the right one. When the run takes a new
+item from the approved scope, extend the grant with
+`cps approve tracker-comment --session <id> --target <new task id>`. That asks
+once, for the new item. The grant ends with the session. A headless process
+per slice has its own session, so its writes ask unless it is granted
+separately.
+
+What the grant covers is enforced only where the guard can see the write: the
+`slack` and `clickup` CLIs, and the harness's own `slack` and `clickup` MCP
+servers. Under the `local` and `github` backends, `approval = "plan"` stays a
+rule the orchestrator follows: approving the plan covers exactly the writes it
+lists, as templated, and anything else is asked for first.
 
 ## Message templates
 

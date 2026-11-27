@@ -1,0 +1,125 @@
+# Kiro adapter (Kiro IDE and Kiro CLI V3).
+#
+# Supported:
+#   instructions  AGENTS.md at the repo root, read natively and always included
+#                 (linked by the agentsmd adapter). Global:
+#                 ~/.kiro/steering/AGENTS.md -> .agents/AGENTS.md (link).
+#   rules         .agents/rules -> .kiro/steering/<name>.md (render), `inclusion` frontmatter:
+#                 always: true -> inclusion: always
+#                 globs: [...] -> inclusion: fileMatch, fileMatchPattern: [...]
+#                 neither      -> inclusion: auto, name, description
+#   commands      .agents/commands -> .kiro/steering/<name>.md (render) with
+#                 inclusion: manual. Manual steering is offered as a /<name> slash
+#                 command and as #<name>. Lossy: no $ARGUMENTS substitution, and a
+#                 command must not share a name with a rule (same folder).
+#   skills        .kiro/skills -> .agents/skills (link). Kiro does not read
+#                 .agents/skills. Global: ~/.kiro/skills (link).
+#   agents        .agents/agents -> .kiro/agents/<name>.md (render). tools map to
+#                 Kiro tags (Read/Grep/Glob->read, Edit/MultiEdit/Write/NotebookEdit->
+#                 write, Bash->shell, WebFetch/WebSearch->web, Task/Agent->subagent,
+#                 mcp__s__t->@s/t); no tools -> ["*"] plus includeMcpJson. Model
+#                 tiers are dropped (Kiro takes model IDs only).
+#   hooks         .agents/hooks/hooks.json -> .kiro/hooks/cps-hooks.json (render,
+#                 version "v1"). Kiro uses the same PascalCase trigger names;
+#                 SessionEnd and SubagentStop fire in CLI V3 only. Tool matchers map
+#                 to Kiro tags (one hook per tag). Commands run from the project
+#                 root; exit 2 blocks PreToolUse.
+#   mcp           .kiro/settings/mcp.json -> .agents/mcp.json (link, same mcpServers shape).
+#
+# Not supported (see `unsupported`): the Notification hook, model tiers, and
+# global hooks/MCP.
+
+name    = "kiro"
+display = "Kiro"
+detect  = [".kiro", "bin:kiro", "bin:kiro-cli"]
+docs = [
+  { url = "https://kiro.dev/docs/steering.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/skills.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/custom-agents.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/custom-agents/configuration-reference.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/hooks.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/hooks/types.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/hooks/actions.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/ide/whats-new-v1/hooks.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/mcp/configuration.md", checked = "2026-11-27" },
+]
+unsupported = [
+  "hooks:Notification",
+  "hooks:global",
+  "mcp:global",
+  "agents:model",
+  "commands:$ARGUMENTS",
+]
+
+[[project]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".kiro/steering"
+renderer = "kiro"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".kiro/steering"
+renderer = "kiro"
+when     = "exists"
+
+[[project]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".kiro/skills"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".kiro/agents"
+renderer = "kiro"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/hooks/hooks.json"
+target   = ".kiro/hooks"
+renderer = "kiro"
+when     = "exists"
+
+[[project]]
+kind   = "link-file"
+source = ".agents/mcp.json"
+target = ".kiro/settings/mcp.json"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".kiro/steering"
+renderer = "kiro"
+when     = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".kiro/steering"
+renderer = "kiro"
+when     = "exists"
+
+[[global]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = ".kiro/steering/AGENTS.md"
+when   = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".kiro/skills"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".kiro/agents"
+renderer = "kiro"
+when     = "exists"

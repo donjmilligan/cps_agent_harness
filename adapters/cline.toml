@@ -1,0 +1,81 @@
+# Cline adapter (VS Code extension, Cline Desktop and Cline CLI). Uses the
+# current `.cline/` project layout; Cline still reads the older `.clinerules/`.
+#
+# Supported:
+#   instructions  AGENTS.md at the repo root, read natively (linked by the agentsmd
+#                 adapter). Globally Cline reads ~/.agents/AGENTS.md (also agentsmd's).
+#   rules         .agents/rules -> .cline/rules/<name>.md (render). Cline's only
+#                 conditional is `paths:` (a list of globs):
+#                 always: true -> no frontmatter (always active)
+#                 globs: [...] -> paths: [...]
+#                 neither      -> no frontmatter plus a lead line naming when it
+#                                 applies. Lossy: Cline has no on-request mode,
+#                                 so the rule is always loaded.
+#   skills        project: none needed, .agents/skills is read natively.
+#                 global: ~/.cline/skills -> .agents/skills (link).
+#   commands      .agents/commands -> .cline/workflows (link), invoked as /<name>.md.
+#                 global: ~/.cline/workflows (link).
+#
+# Not supported (see `unsupported`): agent definitions (.cline/agents exists but
+# its format is undocumented), every hook event (.cline/hooks exists but the
+# current docs only document SDK plugin hooks, which are TypeScript), project
+# MCP (Cline reads only ~/.cline/data/settings/cline_mcp_settings.json, which the
+# UI rewrites), and $ARGUMENTS in workflows.
+
+name    = "cline"
+display = "Cline"
+detect  = [".cline", ".clinerules", "bin:cline"]
+docs = [
+  { url = "https://docs.cline.bot/customization/cline-rules.md", checked = "2026-11-27" },
+  { url = "https://docs.cline.bot/customization/skills.md", checked = "2026-11-27" },
+  { url = "https://docs.cline.bot/getting-started/config.md", checked = "2026-11-27" },
+  { url = "https://docs.cline.bot/customization/hooks.md", checked = "2026-11-27" },
+  { url = "https://docs.cline.bot/mcp/mcp-overview.md", checked = "2026-11-27" },
+]
+unsupported = [
+  "agents",
+  "hooks:PreToolUse",
+  "hooks:PostToolUse",
+  "hooks:UserPromptSubmit",
+  "hooks:SessionStart",
+  "hooks:Stop",
+  "hooks:SubagentStop",
+  "hooks:Notification",
+  "hooks:PreCompact",
+  "hooks:SessionEnd",
+  "mcp:project",
+  "rules:on-request",
+  "commands:$ARGUMENTS",
+]
+
+[[project]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".cline/rules"
+renderer = "cline"
+when     = "exists"
+
+[[project]]
+kind   = "link-dir"
+source = ".agents/commands"
+target = ".cline/workflows"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".cline/rules"
+renderer = "cline"
+when     = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".cline/skills"
+when   = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/commands"
+target = ".cline/workflows"
+when   = "exists"

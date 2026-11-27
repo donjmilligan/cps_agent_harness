@@ -1,0 +1,4 @@
+{"hooks": [
+  {"event": "PreToolUse", "matcher": "Bash", "command": "guard.py", "timeout": 10},
+  {"event": "SessionStart", "command": "session_start.py", "timeout": 10}
+]}

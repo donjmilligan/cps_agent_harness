@@ -1,0 +1,28 @@
+[project]
+name = "cps-agent-harness"
+version = "0.1.0"
+description = "Multi-provider agent harness: .agents/ is the source of truth, linked or rendered into every agent runtime."
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = ["pyyaml>=6.0"]
+
+[project.scripts]
+cps = "cps_harness.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cps_harness"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["imports", "tests/fixtures", ".agents"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["imports"]

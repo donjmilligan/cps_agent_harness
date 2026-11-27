@@ -55,11 +55,15 @@ by its first line. Python 3.12, standard library only.
 
 from __future__ import annotations
 
+import configparser
+import fnmatch
 import hashlib
 import os
 import re
+import shlex
 import subprocess
 import sys
+import tomllib
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 
@@ -400,6 +404,76 @@ class Snapshot:
         if b"\0" in data[:8192]:
             return None
         return data.decode("utf-8", "replace").splitlines()
+
+
+# ------------------------------------------------ pytest's own exclusions
+
+
+def _ini_norecursedirs(text: str, section: str) -> list[str] | None:
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read_string(text)
+    except configparser.Error:
+        return None
+    if not parser.has_section(section):
+        return None
+    return shlex.split(parser.get(section, "norecursedirs", fallback=""))
+
+
+def pytest_norecursedirs(snapshot: Snapshot) -> list[str]:
+    """The ``norecursedirs`` patterns of the base commit's root pytest config.
+
+    pytest takes the first root config file that holds a pytest section
+    (``pytest.ini``, ``.pytest.ini``, ``pyproject.toml``, ``tox.ini``,
+    ``setup.cfg``). Only an explicit setting counts: pytest's built-in default
+    list is not applied, so the exemption never widens past what the repo wrote.
+    """
+    if snapshot.base == EMPTY_TREE:
+        return []
+    for name in ("pytest.ini", ".pytest.ini"):
+        lines = snapshot.old_lines(name)
+        if lines is not None:
+            return _ini_norecursedirs("\n".join(lines), "pytest") or []
+    lines = snapshot.old_lines("pyproject.toml")
+    if lines is not None:
+        try:
+            tool = tomllib.loads("\n".join(lines)).get("tool", {})
+        except tomllib.TOMLDecodeError:
+            tool = {}
+        pytest_cfg = tool.get("pytest") if isinstance(tool, dict) else None
+        if isinstance(pytest_cfg, dict):
+            ini = pytest_cfg.get("ini_options")
+            table = ini if isinstance(ini, dict) else pytest_cfg
+            value = table.get("norecursedirs", [])
+            if isinstance(value, str):
+                value = shlex.split(value)
+            return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
+    for name, section in (("tox.ini", "pytest"), ("setup.cfg", "tool:pytest")):
+        lines = snapshot.old_lines(name)
+        if lines is not None:
+            found = _ini_norecursedirs("\n".join(lines), section)
+            if found is not None:
+                return found
+    return []
+
+
+def not_collected(path: str, patterns: list[str]) -> bool:
+    """True if pytest never recursed into a folder holding ``path``.
+
+    pytest's ``fnmatch_ex``: a pattern without ``/`` matches a folder's
+    basename; one with ``/`` matches the folder's full path, anchored at a
+    path separator (``tests/fixtures`` matches ``a/tests/fixtures``).
+    """
+    parts = path.split("/")[:-1]
+    for depth in range(1, len(parts) + 1):
+        folder = "/" + "/".join(parts[:depth])
+        for pattern in patterns:
+            if "/" not in pattern:
+                if fnmatch.fnmatchcase(parts[depth - 1], pattern):
+                    return True
+            elif fnmatch.fnmatchcase(folder, "*/" + pattern.strip("/")):
+                return True
+    return False
 
 
 # ----------------------------------------------------------------------- git
@@ -816,6 +890,9 @@ class _Analyzer:
         self.files = files
         self.snapshot = snapshot
         self.findings: list[Finding] = []
+        #: folders the base commit's pytest never recursed into: a test file
+        #: deleted there was never in the run, so it is not a removed test
+        self.uncollected = pytest_norecursedirs(snapshot) if snapshot is not None else []
         test_files = [f for f in files if is_test_file(f.new_path) or is_test_file(f.old_path)]
         self.fresh = _Fresh(test_files)
         self.removed_names: set[str] = set()
@@ -838,6 +915,8 @@ class _Analyzer:
                 names = [n for h in f.hunks for _, t in h.removed for n in _test_names(t)]
                 if f.status == "D" and names and all(self.added_names[n] for n in names):
                     continue  # every test moved (a `mv` git has not seen as a rename)
+                if f.old_path and not_collected(f.old_path, self.uncollected):
+                    continue  # pytest never collected it at the base commit
                 what = "deleted" if f.status == "D" else f"renamed to {f.new_path} (not collected)"
                 self.add("deleted-test-file", f.old_path or "?", 1, f"test file {what}")
                 continue

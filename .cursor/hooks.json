@@ -45,6 +45,10 @@
       {
         "command": ".agents/hooks/notify.py",
         "timeout": 10
+      },
+      {
+        "command": ".agents/hooks/weakened_tests.py",
+        "timeout": 30
       }
     ]
   }

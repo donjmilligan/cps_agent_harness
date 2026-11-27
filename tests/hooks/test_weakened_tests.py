@@ -187,6 +187,54 @@ def test_test_file_renamed_out_of_collection_is_flagged(tmp_path: Path) -> None:
     assert "not collected" in found[0].detail
 
 
+def test_deleted_test_file_the_base_never_collected_is_not_flagged(tmp_path: Path) -> None:
+    """The `imports/` removal: tests under a base `norecursedirs` folder never ran."""
+    config = '[tool.pytest.ini_options]\nnorecursedirs = ["imports", "tests/legacy"]\n'
+    found = scan(
+        tmp_path,
+        {
+            "pyproject.toml": config,
+            "imports/old/tests/test_a.py": PY_TESTS,
+            "tests/legacy/test_b.py": PY_TESTS,
+            "tests/test_math.py": PY_TESTS,
+        },
+        {
+            "imports/old/tests/test_a.py": None,
+            "tests/legacy/test_b.py": None,
+            "tests/test_math.py": None,
+        },
+    )
+    assert where(found, "deleted-test-file") == [("tests/test_math.py", 1)]
+
+
+def test_exclusion_added_with_the_deletion_does_not_exempt_it(tmp_path: Path) -> None:
+    """Only the base commit's config counts: excluding a folder in the same
+    change that deletes its tests is still a deletion (and an exclusion)."""
+    before = '[tool.pytest.ini_options]\nnorecursedirs = ["build"]\n'
+    after = '[tool.pytest.ini_options]\nnorecursedirs = ["build", "slow"]\n'
+    found = scan(
+        tmp_path,
+        {"pyproject.toml": before, "slow/test_a.py": PY_TESTS, "build/test_b.py": PY_TESTS},
+        {"pyproject.toml": after, "slow/test_a.py": None, "build/test_b.py": None},
+    )
+    assert where(found, "deleted-test-file") == [("slow/test_a.py", 1)]
+    assert where(found, "excluded-tests") == [("pyproject.toml", 2)]
+
+
+def test_pytest_ini_takes_precedence_for_the_exemption(tmp_path: Path) -> None:
+    found = scan(
+        tmp_path,
+        {
+            "pytest.ini": "[pytest]\nnorecursedirs = old_*\n",
+            "pyproject.toml": '[tool.pytest.ini_options]\nnorecursedirs = ["other"]\n',
+            "old_suite/test_a.py": PY_TESTS,
+            "other/test_b.py": PY_TESTS,
+        },
+        {"old_suite/test_a.py": None, "other/test_b.py": None},
+    )
+    assert where(found, "deleted-test-file") == [("other/test_b.py", 1)]
+
+
 def test_deleting_a_non_test_file_is_not_flagged(tmp_path: Path) -> None:
     found = scan(
         tmp_path,

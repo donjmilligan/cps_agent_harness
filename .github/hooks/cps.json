@@ -53,6 +53,11 @@
         "type": "command",
         "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/notify.py",
         "timeoutSec": 10
+      },
+      {
+        "type": "command",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/weakened_tests.py",
+        "timeoutSec": 30
       }
     ]
   }

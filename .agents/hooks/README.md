@@ -225,9 +225,9 @@ findings (config changes) are printed and exit 0 unless `--strict`.
 
 | Rule | Flags | Not flagged |
 |---|---|---|
-| `deleted-test-file` | a deleted test file, or one renamed to a name the runner does not collect | a file whose tests all reappear elsewhere (a `mv` git has not seen as a rename) |
+| `deleted-test-file` | a deleted test file, or one renamed to a name the runner does not collect | a file whose tests all reappear elsewhere (a `mv` git has not seen as a rename); a file under a folder the base commit's root pytest config lists in `norecursedirs` (it never ran) |
 | `removed-test` | a `def test_*` / `it(...)` / `test(...)` / `func Test*` that is gone, including `test_x` -> `_test_x` | a test moved to another file, or renamed in place |
-| `added-skip`, `added-xfail`, `added-focus` | pytest `mark.skip`/`skipif`/`xfail`, `pytest.skip()`, unittest `skip*`/`expectedFailure`/`skipTest`, jest/vitest/mocha `.skip`/`.todo`/`.only`, `xit`, `fit`, Go `t.Skip` | an edited existing marker; skip/xfail in a brand-new test file (unless tests moved into it). Focus is flagged everywhere |
+| `added-skip`, `added-xfail`, `added-focus` | pytest `mark.skip`/`skipif`/`xfail`, `pytest.skip()`, unittest `skip*`/`expectedFailure`/`skipTest`, jest/vitest/mocha `it.skip`/`it.todo`/`it.only` (on `it`, `test` or `describe`), `xit`, `fit`, Go `t.Skip` | an edited existing marker; skip/xfail in a brand-new test file (unless tests moved into it). Focus is flagged everywhere |
 | `weakened-assertion` | an exact check replaced by a truthiness check in the same hunk (`assertEqual` -> `assertTrue`, `assert a == b` -> `assert a`, `toEqual` -> `toBeTruthy`) | a changed expected value; a stronger check; a multi-line `assert (...)` (judged whole) |
 | `removed-assertion`, `dropped-raises` | fewer assertions in a file than before; a dropped `pytest.raises`/`assertRaises`/`toThrow` | an assertion replaced by another |
 | `lowered-threshold` | `fail_under`, `--cov-fail-under`, minimum coverage, jest `coverageThreshold` keys, hypothesis `max_examples` down; a coverage bar removed | a raised bar |
@@ -235,7 +235,7 @@ findings (config changes) are printed and exit 0 unless `--strict`.
 | `added-retries` | `flaky`, `--reruns`/`reruns=`, `pytest-rerunfailures`, `jest.retryTimes`, `this.retries`, `retries:`/`retry:` in a runner config | a lower retry count |
 | `excluded-tests` | `--deselect`, `--ignore`, `-k not`, `-m not`, `-p no:` in config; new `norecursedirs`, `collect_ignore`, `testPathIgnorePatterns`, `testIgnore`, runner `exclude`, coverage `omit` values; a removed `testpaths` entry | other `addopts` changes |
 | `soft-failed-check`, `removed-ci-check` | in CI files: `continue-on-error: true`, `\|\| true`; a removed line that ran pytest, ruff, mypy, jest, eslint, tsc, ... | a new CI step |
-| `config-changed` (review) | pytest/tox/coverage/ruff/flake8/mypy/pylint config, `.pre-commit-config.yaml`, jest/vitest/playwright/cypress/eslint/prettier/biome/tsconfig, CI workflows, `.agents/hooks/`, `.githooks/`, `.husky/`; in `pyproject.toml`, `setup.cfg` and `package.json` only the tool sections and keys | dependency changes; anything under `tests/fixtures/`, `node_modules/`, `vendor/` |
+| `config-changed` (review) | pytest/tox/coverage/ruff/flake8/mypy/pylint config, the pre-commit framework's config, jest/vitest/playwright/cypress/eslint/prettier/biome/tsconfig, CI workflows, `.agents/hooks/` and the project's git hook folders (.githooks, .husky); in `pyproject.toml`, setup.cfg and `package.json` only the tool sections and keys | dependency changes; anything under `tests/fixtures/` or an installed or vendored package folder (node_modules, vendor) |
 
 **Allow-list.** `weakened-ok: <reason>` in a comment on an added line
 (after `#`, `//`, `/*` or `<!--`)
@@ -253,8 +253,8 @@ changed line. A deleted test file has no line to carry one: a person reviews it.
    branch (`origin/HEAD`, else `origin/main`, `origin/master`, `main`,
    `master`). It returns the findings as the block reason. It never blocks
    when `stop_hook_active` is true, and it never blocks twice in one session
-   for the same set of findings (a fingerprint under the worktree's git dir,
-   `cps-weakened-tests/`), so a runtime without `stop_hook_active` cannot
+   for the same set of findings (a fingerprint in
+   `<git-dir>/cps-weakened-tests/`, the worktree's own git dir), so a runtime without `stop_hook_active` cannot
    loop either. Any error fails open (exit 0, a line on stderr).
 2. *Pre-commit*: `weakened_tests.py --staged` checks the index against HEAD.
    Wire it as a git hook:

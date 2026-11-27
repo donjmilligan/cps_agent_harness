@@ -116,6 +116,15 @@
             "timeout": 10000
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/weakened_tests.py",
+            "timeout": 30000
+          }
+        ]
       }
     ]
   }

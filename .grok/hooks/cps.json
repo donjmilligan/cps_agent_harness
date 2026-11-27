@@ -84,6 +84,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".agents/hooks/weakened_tests.py",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }

@@ -373,7 +373,9 @@ SCRIPTS = sorted(HOOKS.glob("*.py"))
 STDLIB_ROOTS = {
     "__future__",
     "collections",
+    "configparser",
     "dataclasses",
+    "fnmatch",
     "hashlib",
     "hmac",
     "json",
@@ -387,6 +389,7 @@ STDLIB_ROOTS = {
     "subprocess",
     "sys",
     "time",
+    "tomllib",
     "typing",
     "unicodedata",
     "urllib",

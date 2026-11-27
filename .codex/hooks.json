@@ -84,6 +84,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/weakened_tests.py",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }

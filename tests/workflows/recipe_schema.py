@@ -186,10 +186,10 @@ PERSONAS = {
     "architect",
     "po",
     "sm",
-    "dev",
+    "implementer",
     "qa",
     "regression",
-    "devsecops",
+    "security-reviewer",
     "drift-identifier",
 }
 SOURCE_REF_RE = re.compile(r"\bsource:\s*\"([^\"]+)\"")

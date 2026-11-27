@@ -41,7 +41,7 @@ instructions: |
     instructions; goose refuses it with max_turns.
   - Write nothing outside {{project_dir}}/docs/. Do not commit, push, branch
     or open a PR. The human reviews first.
-  - Do not delegate to po, sm or dev, and do not start shard or build work.
+  - Do not delegate to po, sm or implementer, and do not start shard or build work.
     That is `bmad-shard` and `bmad-story`, run by the human after review.
   - If a document already exists, the delegate revises it in place rather
     than starting over, and says what it changed.

@@ -122,8 +122,8 @@ def test_fan_out_recipe_reads_the_brief_and_backends_too():
 EXPECTED_SOURCES = {
     "bmad-plan": {"analyst", "pm", "architect"},
     "bmad-shard": {"po"},
-    "bmad-story": {"sm", "dev", "qa"},
-    "fan-out": {"dev", "qa", "regression", "devsecops"},
+    "bmad-story": {"sm", "implementer", "qa"},
+    "fan-out": {"implementer", "qa", "regression", "security-reviewer"},
     "start-day": set(),
     "end-day": set(),
     "qa-check": set(),
@@ -143,8 +143,8 @@ def test_delegate_sources_are_personas(name):
 EXPECTED_MAX_TURNS = {
     "bmad-plan": {"analyst": 40, "pm": 40, "architect": 40},
     "bmad-shard": {"po": 60},
-    "bmad-story": {"sm": 30, "dev": 60, "qa": 30},
-    "fan-out": {"dev": 60, "qa": 30, "regression": 30, "devsecops": 30},
+    "bmad-story": {"sm": 30, "implementer": 60, "qa": 30},
+    "fan-out": {"implementer": 60, "qa": 30, "regression": 30, "security-reviewer": 30},
 }
 
 
@@ -249,7 +249,7 @@ def test_fan_out_caps_concurrency_at_five_and_forbids_merges():
     assert "**Plan before any write.**" in text
     assert "**Rulings stop work.**" in text
     assert text.index("Present the plan and") < text.index("worktree add")
-    assert text.index("worktree add") < text.index('delegate(source: "dev"')
+    assert text.index("worktree add") < text.index('delegate(source: "implementer"')
 
 
 def test_fan_out_recipe_and_skill_agree_on_the_worktree_location():
@@ -426,16 +426,18 @@ def _persona(name: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def test_bmad_story_dev_brief_and_dev_persona_agree_on_the_story_file():
+def test_bmad_story_implementer_brief_and_persona_agree_on_the_story_file():
     """The brief once said touch only the listed files, while the persona had
-    dev set Status and fill the Dev record in the story file."""
+    implementer set Status and fill the Dev record in the story file."""
     _, text = load("bmad-story")
-    brief = flat(_step(text, "## Step 2: dev builds"))
+    brief = flat(_step(text, "## Step 2: implementer builds"))
     assert "Touch only the files the story lists, plus the story file itself" in brief
     assert "only its Status: line and its Dev record" in brief
-    persona = flat(_persona("dev"))
-    assert "The story file is always in scope" in persona
-    assert "only its `Status:` line and its **Dev record**" in persona
+    persona = flat(_persona("implementer"))
+    assert (
+        "the story file is always in scope, but only its `Status:` line and its Dev record"
+        in persona
+    )
 
 
 def test_bmad_story_qa_mutation_runs_in_a_throwaway_worktree():
@@ -482,7 +484,7 @@ parameters:
     requirement: required
     description: x
 instructions: |
-  Hello {{who}}. Use agent-harness_coord__gen_hash and delegate(source: "dev", max_turns: 60).
+  Hello {{who}}. Use agent-harness_coord__gen_hash and delegate(source: "implementer", max_turns: 60).
 """
 
 
@@ -511,22 +513,22 @@ def test_validator_accepts_the_good_fixture():
             "github__create_pr is not in the MCP",
         ),
         (
-            lambda t: t.replace('source: "dev"', 'source: "developer"'),
+            lambda t: t.replace('source: "implementer"', 'source: "developer"'),
             "source 'developer' is not one",
         ),
-        (lambda t: t.replace(", max_turns: 60", ""), "source 'dev' passes no max_turns"),
+        (lambda t: t.replace(", max_turns: 60", ""), "source 'implementer' passes no max_turns"),
         (lambda t: t.replace("max_turns: 60", "max_turns: 0"), "max_turns must be at least 1"),
         (
             lambda t: t.replace(
-                'delegate(source: "dev", max_turns: 60)',
-                'delegate(working_dir: "x", source: "dev", max_turns: 60)',
+                'delegate(source: "implementer", max_turns: 60)',
+                'delegate(working_dir: "x", source: "implementer", max_turns: 60)',
             ),
             "call opens with 'working_dir'",
         ),
         (
             lambda t: t.replace(
-                'delegate(source: "dev", max_turns: 60)',
-                'delegate(source: "dev", max_turns: 60) and '
+                'delegate(source: "implementer", max_turns: 60)',
+                'delegate(source: "implementer", max_turns: 60) and '
                 'delegate(resume: "<id>", max_turns: 5, instructions: "x")',
             ),
             "resume accepts only instructions",

@@ -1,7 +1,7 @@
 version: 1.0.0
-title: BMAD story (SM, dev, QA)
+title: BMAD story (SM, implementer, QA)
 description: >-
-  Builds one story end to end. The sm persona finalises the story file, dev
+  Builds one story end to end. The sm persona finalises the story file, implementer
   builds it in its own worktree from agent-harness_coord__worktree_create, and qa reviews.
   Retry checks re-run the project gate and harness-coord verify-assertions,
   and the result follows the completion protocol.
@@ -46,7 +46,7 @@ parameters:
     description: ClickUp task id for this story, or "none" to skip ClickUp.
 
 instructions: |
-  You orchestrate one story through three persona delegates: sm, then dev,
+  You orchestrate one story through three persona delegates: sm, then implementer,
   then qa. You check each hand-off yourself and finish with the completion
   protocol.
 
@@ -63,7 +63,7 @@ instructions: |
   - Delegates cannot delegate further, and they know only what you pass
     them. Every brief names the absolute worktree path.
   - Every delegate(source: ...) call passes the max_turns shown in its step:
-    60 for dev, 30 for sm and qa. `goose run --max-turns` caps only this
+    60 for implementer, 30 for sm and qa. `goose run --max-turns` caps only this
     session, and a delegate without a cap runs up to goose's default of 1000
     turns. delegate(resume: ...) takes only instructions; goose refuses it
     with max_turns.
@@ -113,8 +113,8 @@ instructions: |
   Check the story file for files, acceptance criteria, a test plan and the
   gate. Stop here on NEEDS_CONTEXT or BLOCKED.
 
-  ## Step 2: dev builds
-  delegate(source: "dev", max_turns: 60, working_dir: "{{project_dir}}.wt/{{slug}}",
+  ## Step 2: implementer builds
+  delegate(source: "implementer", max_turns: 60, working_dir: "{{project_dir}}.wt/{{slug}}",
   instructions: "Build the story at {{project_dir}}.wt/{{slug}}/{{story_path}}.
   Work only in {{project_dir}}.wt/{{slug}}. Every shell command starts with cd
   {{project_dir}}.wt/{{slug}} && or uses git -C {{project_dir}}.wt/{{slug}}.
@@ -152,7 +152,7 @@ instructions: |
   {{project_dir}}.wt/{{slug}} status --porcelain is empty. Return PASS or
   FAIL with the defects as file:line and the evidence.")
 
-  If qa returns FAIL, give dev one fix round: delegate(resume: "<dev subagent
+  If qa returns FAIL, give implementer one fix round: delegate(resume: "<implementer subagent
   id>", instructions: "<qa's defects, verbatim>"). Then run qa again with a
   fresh delegate(source: "qa", max_turns: 30, ...) call. Stop after that one
   round. A second FAIL is DONE_WITH_CONCERNS or BLOCKED, never DONE.
@@ -175,7 +175,7 @@ instructions: |
   - BLOCKED: the gate is red, a claim collided, or the worktree is wrong.
   - NEEDS_CONTEXT: an unruled decision. List the questions.
 
-prompt: Build the story above through sm, dev and qa, then report with the completion protocol.
+prompt: Build the story above through sm, implementer and qa, then report with the completion protocol.
 
 response:
   json_schema:

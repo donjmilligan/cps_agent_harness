@@ -29,6 +29,6 @@ personal overrides go in git-ignored `*.local.toml` files beside them.
 - Contract every adapter follows (v1.1): [`docs/adapter-contract.md`](docs/adapter-contract.md)
 - Build status: [`PLAN.md`](PLAN.md)
 
-Content was seeded from `wall3_agent` and `goose_agent/harness` as a fresh
-copy under `imports/`, which is removed once every file is mapped
-(`docs/import-map/`).
+Content was seeded from wall3_agent (commit 07e607ac0234) and the harness
+folder of goose_agent (commit 11c90591dfed). Those upstream commits are the
+durable source; `docs/import-map/` records where every file went.

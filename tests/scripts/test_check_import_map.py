@@ -130,6 +130,9 @@ def test_stale_citation_fails(tmp_path):
 def test_removed_imports_reports_the_removal_commit_and_rev_rechecks(tmp_path):
     root = repo(tmp_path, {**SOURCES, "docs/import-map/example.md": MAP})
     git(root, "rm", "-r", "-q", "imports")
+    staged = run(root)
+    assert staged.returncode == 0, staged.stdout
+    assert "imports removed from the index, not yet committed" in staged.stdout
     git(root, "commit", "-q", "-m", "remove imports")
     sha = git(root, "rev-parse", "--short", "HEAD").strip()
 

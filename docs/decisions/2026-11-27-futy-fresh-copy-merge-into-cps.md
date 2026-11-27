@@ -75,3 +75,10 @@ runtime.
   mechanism, and whether the messaging agents (`inbox-triage`,
   `reply-drafter`, `day-cycle`) belong in the shared set or in a private
   project that ships the messaging CLIs.
+- Added 2026-11-27 (slice 10, `chore/remove-imports`): Option B's "then
+  deleted" is done. `imports/` was removed with `git rm -r imports` once
+  `scripts/check_import_map.py` reported 0 unmapped files. Every file it held
+  came from wall3_agent@07e607ac0234 or goose_agent@11c90591dfed
+  (`harness/`); those upstream commits are the durable source. The script
+  now prints the removal commit, and `--rev <that commit>^` re-runs the
+  coverage check. The decision above is unchanged.

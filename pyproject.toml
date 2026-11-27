@@ -21,8 +21,7 @@ packages = ["src/cps_harness"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-norecursedirs = ["imports", "tests/fixtures", ".agents"]
+norecursedirs = ["tests/fixtures", ".agents"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["imports"]

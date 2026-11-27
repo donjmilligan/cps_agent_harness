@@ -1,8 +1,10 @@
 # Import map: agents, rules and top-level instructions
 
 Slice 5 (`content/agents-rules`). Every source file this slice handled, and
-where its content went. Sources are read-only copies under `imports/`; they
-are deleted by a later slice once every map is complete. Decision:
+where its content went. Sources were read-only seed copies under `imports/`.
+Slice 10 removed the seed copy; wall3_agent@07e607ac0234 and
+goose_agent@11c90591dfed (`harness/`) are the durable source of every file
+cited here. Decision:
 `docs/decisions/2026-11-27-futy-fresh-copy-merge-into-cps.md`.
 
 "De-specialised" means people's names, client and company names, internal
@@ -10,7 +12,7 @@ plan ids, channel/list IDs and the repo-specific URL were replaced by "the
 user", "the owner", placeholders, or a "configure in your project's
 `.agents/`" note.
 
-## imports/wall3_agent
+## imports/wall3_agent (wall3_agent@07e607ac0234)
 
 | Source | Destination | Notes |
 |---|---|---|
@@ -39,7 +41,7 @@ user", "the owner", placeholders, or a "configure in your project's
 | `.claude/rules/task-lifecycle.md` | `.agents/rules/task-lifecycle.md` | Merged with goose agreement §§ 5, 9 (three claim signals, review ceiling, before/after checklist). |
 | `templates/agent-brief.md` | not ported here | Reference only; owned by slice 6. `delegation.md` lists what a brief must hold and says to use the project's template where one exists. |
 
-## imports/goose_harness
+## imports/goose_harness (goose_agent@11c90591dfed `harness/`)
 
 | Source | Destination | Notes |
 |---|---|---|

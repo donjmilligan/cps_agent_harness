@@ -2,7 +2,9 @@
 
 Written by the `adapters/cli` slice on 2026-11-27. It covers the goose *install
 and test* side of the goose harness. Personas, recipes, checks, `coord` and the
-working agreement are mapped by the content slices.
+working agreement are mapped by the content slices. The files came from
+goose_agent@11c90591dfed (`harness/`), seeded as `imports/goose_harness/`;
+slice 10 removed that copy, and the upstream commit is the durable source.
 
 Every file gets one of these:
 

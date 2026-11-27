@@ -8,7 +8,8 @@ map. This script checks that no file was left out.
 
 Files: the paths git tracks under ``imports/`` at ``--rev`` (default: the
 work tree's index, ``git ls-files``). Once ``imports/`` is gone from the
-index, the script prints ``imports removed at <sha>`` and exits 0; pass
+index, the script prints ``imports removed at <sha>`` (or that the removal
+is not yet committed) and exits 0; pass
 ``--rev <sha>^`` to re-run the check against the last tree that had it.
 
 Citations: only the *source* side of each map is read:
@@ -209,7 +210,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.rev is not None:
             print(f"FAIL no tracked files under {IMPORTS}/ at {args.rev}")
             return 1
-        print(f"imports removed at {removal_sha(root)}; re-check with --rev <that sha>^")
+        if tracked_imports(root, "HEAD"):
+            print("imports removed from the index, not yet committed; re-check with --rev HEAD")
+        else:
+            print(f"imports removed at {removal_sha(root)}; re-check with --rev <that sha>^")
         return 0
 
     docs, cites = find_citations(root)

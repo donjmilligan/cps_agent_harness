@@ -1,8 +1,10 @@
 # Import map: clients, coord, messaging, hooks, MCP config
 
 Slice 7 (`content/clients-hooks`). Every source file under the two imports
-that this slice owns, and where it went. `W` is `imports/wall3_agent/`, `G` is
-`imports/goose_harness/`. Nothing in `imports/` was deleted.
+that this slice owns, and where it went. `W` is `imports/wall3_agent/`
+(wall3_agent@07e607ac0234), `G` is `imports/goose_harness/`
+(goose_agent@11c90591dfed `harness/`). Slice 7 deleted nothing; slice 10
+removed the seed copy, and those upstream commits are now the durable source.
 
 ## Decisions
 

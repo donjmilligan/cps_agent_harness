@@ -4,9 +4,11 @@ Orchestrated as a local fan-out: one slice per agent, one branch and one
 worktree each, in `~/CODE/cps_agent_harness.wt/<slug>`. No PRs or merges
 without the owner's say-so.
 
-Background: `~/CODE/groove-plan.md`. Sources: `imports/wall3_agent`
-(wall3_agent@07e607a) and `imports/goose_harness` (goose_agent@11c90591d,
-`harness/`). References: `~/CODE/reference/` (untrusted, read-only).
+Background: `~/CODE/groove-plan.md`. Sources: wall3_agent@07e607a and
+goose_agent@11c90591d (`harness/`), seeded as a fresh copy and removed in
+slice 10; the upstream commits are the durable source, and
+`docs/import-map/` records where every file went. References:
+`~/CODE/reference/` (untrusted, read-only).
 
 ## Wave 1
 
@@ -29,7 +31,7 @@ Wave 1 is done: all eight slices merged with `--no-ff` into
 | # | Slice | Depends on | Status |
 |---|---|---|---|
 | 9 | Integration + dogfood (`integration/wave-1`) | 1–8 | done (local branch, not merged to `main`); contract v1.1 |
-| 10 | Remove `imports/` | 5–7, 9 | **next** |
+| 10 | Remove `imports/` (`chore/remove-imports`) | 5–7, 9 | done (local branch, not merged to `main`) |
 | 11+ | Top features from FINDINGS (asks owner first) | 8 | waiting |
 
 ## Slice 9 notes (integration)
@@ -43,7 +45,17 @@ Wave 1 is done: all eight slices merged with `--no-ff` into
   the output and manifest committed. `cps doctor` is clean apart from 7
   double-load warnings, and `.github/workflows/ci.yml` runs it as the drift
   check.
-- Slice 10 removes `imports/`. Before that, `docs/import-map/*.md` and
-  `docs/decisions/` still cite `imports/` paths on purpose
-  (`scripts/check_harness_refs.py` skips them).
+- `docs/import-map/*.md` and `docs/decisions/` still cite `imports/` paths
+  on purpose, as history (`scripts/check_harness_refs.py` skips them).
+
+## Slice 10 notes (remove `imports/`)
+
+- `scripts/check_import_map.py` proved coverage before the removal: 336
+  tracked files, 0 unmapped, 0 stale. Its first run found 7 unmapped root
+  files, now in `docs/import-map/root-files.md`. With `imports/` gone it
+  prints the removal commit; `--rev <that commit>^` re-runs the check.
+- Ported: `.gitignore` lines (`exports/`, Claude Code local state) and the
+  voice-guide template (`templates/VOICE.md`).
+- Deferred: wall3's ruff rule set (`E,F,I,UP,B`; 10 E501 lines to fix first)
+  and its pyright gate. See `docs/import-map/root-files.md`.
 

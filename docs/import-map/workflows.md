@@ -1,8 +1,10 @@
 # Import map: workflows
 
 Where every workflow source under `imports/` went: commands, skills, goose
-recipes, review checks and the brief template. Nothing in `imports/` was
-changed or deleted.
+recipes, review checks and the brief template. This slice changed and deleted
+nothing in `imports/`. Slice 10 removed the seed copy; wall3_agent@07e607ac0234 and
+goose_agent@11c90591dfed (`harness/`) are the durable source of every file
+cited here.
 
 ## The rule for the merged layout
 

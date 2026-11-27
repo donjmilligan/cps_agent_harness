@@ -18,10 +18,14 @@ Research pass over 21 public reference repos and one PR diff, done on
     contains only `plugins/README.md` and the top-level files. The plugins
     themselves now live in `claude-plugins-official`
     (`claude-code-plugins: plugins/README.md:3`).
-- **What we already have** is measured against `imports/wall3_agent`,
-  `imports/goose_harness` and `docs/adapter-contract.md`.
-  - "wall3" means `imports/wall3_agent`.
-  - "goose" means `imports/goose_harness`.
+- **What we already have** is measured against the two harnesses this repo
+  merged and `docs/adapter-contract.md`. Their seed copies have since been
+  removed (`docs/import-map/` says where each file went); the upstream commits
+  are the durable source.
+  - "wall3" means wall3_agent at commit 07e607ac0234; its paths are relative
+    to that repo's root.
+  - "goose" means goose_agent at commit 11c90591dfed; its paths are relative
+    to that repo's `harness/` folder.
   - "contract" means `docs/adapter-contract.md`.
 - **Counts.** Each one says where it came from: a file and line, or the
   command used (`jq '.plugins|length'`, `find … | wc -l`).

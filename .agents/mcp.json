@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "slack": {
+      "command": "uv",
+      "args": ["run", "--quiet", "--project", "clients/slack", "harness-slack-mcp"]
+    },
+    "clickup": {
+      "command": "uv",
+      "args": ["run", "--quiet", "--project", "clients/clickup", "harness-clickup-mcp"]
+    },
+    "coord": {
+      "command": "uv",
+      "args": ["run", "--quiet", "--project", "clients/coord", "harness-coord-mcp"]
+    }
+  },
+  "x-env-passthrough": [
+    "SLACK_BOT_TOKEN",
+    "HARNESS_SLACK_ALLOWED_CHANNELS",
+    "CLICKUP_API_TOKEN",
+    "CLICKUP_TEAM_ID",
+    "HARNESS_ALLOW_DONE",
+    "HARNESS_ENV_FILE"
+  ]
+}

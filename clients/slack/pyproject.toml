@@ -1,0 +1,49 @@
+[project]
+name = "harness-slack"
+version = "0.1.0"
+description = "Slack Web API client: a CLI that acts as the owner (user token, hash-bound sends) and a stdio MCP server for agents (bot token, allowlisted posting, claims)."
+readme = "README.md"
+# Upper bound on purpose: with a bare `>=` the venv floats to whatever
+# interpreter is newest on the machine.
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+    # <2: mcp 2.x renamed FastMCP to MCPServer.
+    "mcp>=1.9,<2",
+]
+
+[project.scripts]
+slack = "harness_slack.cli:main"
+harness-slack-mcp = "harness_slack.server:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "pyright>=1.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/harness_slack"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+include = ["src", "tests"]
+extraPaths = ["tests"]
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

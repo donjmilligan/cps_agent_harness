@@ -1,0 +1,52 @@
+{
+  "hooks": [
+    {
+      "event": "SessionStart",
+      "command": "session_start.py",
+      "timeout": 30
+    },
+    {
+      "event": "PreToolUse",
+      "matcher": "^(Bash|(developer__)?shell)$",
+      "command": "outbound_guard.py",
+      "timeout": 10,
+      "onFailure": "block"
+    },
+    {
+      "event": "PreToolUse",
+      "matcher": "^mcp__.*([Ss]lack|[Cc]lick[Uu]p).*__",
+      "command": "outbound_guard.py",
+      "timeout": 10,
+      "onFailure": "block"
+    },
+    {
+      "event": "PreToolUse",
+      "matcher": "^(Bash|(developer__)?shell)$",
+      "command": "pre_commit_guard.py",
+      "timeout": 60
+    },
+    {
+      "event": "PreToolUse",
+      "matcher": "^(Bash|(developer__)?shell)$",
+      "command": "git_guard.py",
+      "timeout": 15
+    },
+    {
+      "event": "PostToolUse",
+      "matcher": "^(Bash|Read)$",
+      "command": "untrusted_content.py",
+      "timeout": 10
+    },
+    {
+      "event": "PostToolUse",
+      "matcher": "^mcp__.*([Ss]lack|[Cc]lick[Uu]p).*__",
+      "command": "untrusted_content.py",
+      "timeout": 10
+    },
+    {
+      "event": "Stop",
+      "command": "notify.py",
+      "timeout": 10
+    }
+  ]
+}

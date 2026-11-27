@@ -10,21 +10,22 @@
 #   hooks         .codex/hooks.json (render). Notification has no Codex event. Scripts
 #                 resolve from the git root because Codex may start in a subdirectory.
 #                 Codex asks you to review and trust non-managed hooks (/hooks) first.
-#   mcp           .codex/config.toml (render: [mcp_servers.<name>]). Codex loads project
-#                 .codex/ layers only in trusted projects. cps owns this file: put other
-#                 project settings in ~/.codex/config.toml (see the contract gap in the
-#                 slice report: render must refuse to overwrite a foreign file).
+#   mcp           .codex/config.toml (merge-toml: [mcp_servers.<name>] tables from the codex
+#                 renderer). Codex loads project .codex/ layers only in trusted projects.
+#                 cps owns only the server tables it added; other project settings in the
+#                 file are the team's and are never touched.
 # Supported, global ($HOME):
 #   instructions  ~/.codex/AGENTS.md (link).
 #   skills        ~/.agents/skills (link each skill; the same entry as copilot.toml).
 #   commands      ~/.codex/prompts (link each file). Codex custom prompts are global-only
 #                 and deprecated in favour of skills, but share our frontmatter and $ARGUMENTS.
 #   agents        ~/.codex/agents (render).
+#   mcp           ~/.codex/config.toml (merge-toml, keys ["mcp_servers"]). The user's model,
+#                 profiles, comments and own servers are kept byte for byte.
 # Not supported:
 #   rules         Codex has no path-scoped instruction files. Its .codex/rules are
 #                 command-execution policy (Starlark prefix_rule), a different concept.
 #   project commands  Custom prompts exist only in ~/.codex/prompts.
-#   global mcp    ~/.codex/config.toml is user-owned.
 # Supported since contract v1.1 (RenderContext.scope):
 #   global hooks  ~/.codex/hooks.json (render) with absolute paths to the .agents/hooks
 #                 scripts of the cps checkout.
@@ -46,7 +47,6 @@ unsupported = [
   "hooks:Notification",
   "rules",
   "commands:project",
-  "mcp:global",
 ]
 
 [[project]]
@@ -70,10 +70,11 @@ renderer = "codex"
 when = "exists"
 
 [[project]]
-kind = "render"
+kind = "merge-toml"
 source = ".agents/mcp.json"
-target = ".codex"
+target = ".codex/config.toml"
 renderer = "codex"
+keys = ["mcp_servers"]
 when = "exists"
 
 [[global]]
@@ -108,4 +109,12 @@ kind = "render"
 source = ".agents/hooks/hooks.json"
 target = ".codex"
 renderer = "codex"
+when = "exists"
+
+[[global]]
+kind = "merge-toml"
+source = ".agents/mcp.json"
+target = ".codex/config.toml"
+renderer = "codex"
+keys = ["mcp_servers"]
 when = "exists"

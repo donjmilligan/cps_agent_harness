@@ -1,6 +1,8 @@
 """``cps doctor``: compare the disk with the plan and the manifest.
 
-Categories (docs/adapter-contract.md section 4):
+Categories (docs/adapter-contract.md section 4). For a merge target each
+finding names one sub-entry (``~/.codex/config.toml#mcp_servers.coord``):
+stale and edited then mean the same for that sub-entry as for a file.
 
 * stale    - sync would change it: the source changed since the last write,
              the output is missing, or no adapter wants it any more;
@@ -10,7 +12,9 @@ Categories (docs/adapter-contract.md section 4):
 * shadowed - one agent, skill or command name in two discovery folders of one
              runtime (a skill and a command sharing a name is intended, so
              names are compared within one kind only);
-* error    - a renderer is missing or failed;
+* collision - a merge target (merge-json / merge-toml) holds a user entry with
+             a name cps wants and different content; cps never overwrites it;
+* error    - a renderer is missing or failed, or a merge target does not parse;
 * double-load - a warning, not a failure (exit 0): one source reaches a runtime
              twice, because another selected adapter writes a path the runtime
              also reads (``also_reads``, contract v1.1 f).
@@ -29,19 +33,31 @@ from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 
 from cps_harness import lint as content_lint
-from cps_harness.adapters import LINK_KINDS, ROOT_TARGET, Adapter
+from cps_harness import merge
+from cps_harness.adapters import LINK_KINDS, MERGE_KINDS, ROOT_TARGET, Adapter
 from cps_harness.engine import (
     Plan,
     Scope,
     disk_state,
+    empty_desired,
     ignored,
     is_under,
     keep_owners,
     matches_entry,
+    merge_prior,
 )
-from cps_harness.manifest import Manifest
+from cps_harness.manifest import Entry, Manifest
 
-CATEGORIES = ("stale", "edited", "dangling", "foreign", "shadowed", "error", "double-load")
+CATEGORIES = (
+    "stale",
+    "edited",
+    "dangling",
+    "foreign",
+    "shadowed",
+    "collision",
+    "error",
+    "double-load",
+)
 #: Categories that are reported but do not make ``cps doctor`` fail.
 WARNINGS = frozenset({"double-load"})
 NAMED_KINDS = ("agents", "skills", "commands")
@@ -61,6 +77,49 @@ class Finding:
         return data
 
 
+#: reconcile status -> (category, detail); ok and same are not findings.
+MERGE_FINDINGS: dict[str, tuple[str, str]] = {
+    "create": ("stale", "not merged yet; cps sync adds it"),
+    "restore": ("stale", "deleted since cps wrote it; cps sync adds it again"),
+    "update": ("stale", "source changed since the last write; cps sync updates it"),
+    "remove": ("stale", "no source wants it now; cps sync removes it"),
+    "forget": ("stale", "in the manifest but gone; cps sync forgets it"),
+    "edited": ("edited", "changed since cps wrote it; edit the source instead"),
+    "collision": (
+        "collision",
+        "a user entry of this name differs from what cps would write; cps leaves it alone",
+    ),
+}
+
+
+def _merge_findings(
+    scope: Scope,
+    target: str,
+    desired: merge.Desired,
+    entry: Entry | None,
+    runtimes: tuple[str, ...],
+    add,
+) -> None:
+    path = scope.base / target
+    prior, adopt = merge_prior(entry, path)
+    if entry is not None and entry.kind not in MERGE_KINDS:
+        add(
+            "stale",
+            target,
+            f"recorded as a whole-file {entry.kind}; cps sync re-records it as a merge",
+            runtimes,
+        )
+    try:
+        fp = merge.plan_file(path, desired, prior, adopt_all=adopt)
+    except (merge.MergeError, OSError) as exc:
+        add("error", target, f"{exc}; cps sync refuses to touch it", runtimes)
+        return
+    for change in fp.changes:
+        if change.status in MERGE_FINDINGS:
+            category, detail = MERGE_FINDINGS[change.status]
+            add(category, change.target(target), detail, runtimes)
+
+
 def diagnose(plan: Plan, manifest: Manifest) -> list[Finding]:
     scope = plan.scope
     out: list[Finding] = []
@@ -72,9 +131,12 @@ def diagnose(plan: Plan, manifest: Manifest) -> list[Finding]:
 
     for target in sorted(plan.items):
         item = plan.items[target]
+        entry = manifest.entries.get(target)
+        if item.merge is not None:
+            _merge_findings(scope, target, item.merge, entry, item.runtimes, add)
+            continue
         path = scope.base / target
         state = disk_state(path)
-        entry = manifest.entries.get(target)
         if state.kind == "missing":
             why = "deleted since cps wrote it" if entry else "not written yet"
             add("stale", target, f"{why}; cps sync writes it", item.runtimes)
@@ -110,6 +172,10 @@ def diagnose(plan: Plan, manifest: Manifest) -> list[Finding]:
     for target in sorted(set(manifest.entries) - set(plan.items)):
         entry = manifest.entries[target]
         if keep_owners(plan, entry) is not None:
+            continue
+        if entry.kind in MERGE_KINDS:
+            desired = empty_desired(entry)
+            _merge_findings(scope, target, desired, entry, tuple(entry.runtimes), add)
             continue
         path = scope.base / target
         state = disk_state(path)

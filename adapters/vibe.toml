@@ -10,7 +10,10 @@
 #                 other tools are dropped, which narrows the agent).
 #   skills        none needed in a project: Vibe reads .agents/skills natively.
 #                 Global: ~/.vibe/skills link (Vibe also reads ~/.agents/skills).
-#   mcp           rendered to .vibe/config.toml holding only [[mcp_servers]].
+#   mcp           merged into .vibe/config.toml (merge-toml, keys ["mcp_servers[name]"]):
+#                 [[mcp_servers]] tables from the vibe renderer, owned by their `name`.
+#                 Global: the same entry into ~/.vibe/config.toml; the user's models,
+#                 keys and own servers are kept byte for byte.
 #   hooks         rendered to .vibe/hooks.toml: PreToolUse -> pre_tool (strict, so a
 #                 non-zero exit denies the tool), PostToolUse -> post_tool, Stop ->
 #                 post_agent matched to "main", SessionStart/SessionEnd/Notification.
@@ -21,7 +24,6 @@
 #   rules         no rule files.
 #   agents:model  `active_model` wants a model alias from the user's config.
 #   hooks:UserPromptSubmit, hooks:SubagentStop, hooks:PreCompact   no matching event.
-#   mcp:global    ~/.vibe/config.toml holds the user's models and keys.
 name    = "vibe"
 display = "Mistral Vibe"
 detect  = [".vibe", "bin:vibe"]
@@ -38,7 +40,6 @@ docs = [
 unsupported = [
   "commands", "rules", "agents:model",
   "hooks:UserPromptSubmit", "hooks:SubagentStop", "hooks:PreCompact",
-  "mcp:global",
 ]
 
 [[project]]
@@ -55,10 +56,11 @@ renderer = "vibe"
 when     = "exists"
 
 [[project]]
-kind     = "render"
+kind     = "merge-toml"
 source   = ".agents/mcp.json"
-target   = ".vibe"
+target   = ".vibe/config.toml"
 renderer = "vibe"
+keys     = ["mcp_servers[name]"]
 when     = "exists"
 
 [[project]]
@@ -93,3 +95,11 @@ kind   = "link-dir"
 source = ".agents/skills"
 target = ".vibe/skills"
 when   = "exists"
+
+[[global]]
+kind     = "merge-toml"
+source   = ".agents/mcp.json"
+target   = ".vibe/config.toml"
+renderer = "vibe"
+keys     = ["mcp_servers[name]"]
+when     = "exists"

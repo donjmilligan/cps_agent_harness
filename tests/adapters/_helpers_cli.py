@@ -18,6 +18,7 @@ import tomllib
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from cps_harness import merge
 from cps_harness.context import RenderContext
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,9 +27,10 @@ FIXTURE = ROOT / "tests" / "fixtures" / "agents_tree"
 GOLDEN = Path(__file__).resolve().parent / "golden"
 RENDERERS = ROOT / "src" / "cps_harness" / "renderers"
 
-KINDS = frozenset({"link-dir", "link-file", "render", "copy"})
+KINDS = frozenset({"link-dir", "link-file", "render", "copy", "merge-json", "merge-toml"})
+MERGE_KINDS = frozenset({"merge-json", "merge-toml"})
 TOP_KEYS = frozenset({"name", "display", "detect", "docs", "unsupported", "also_reads", "project", "global"})
-ENTRY_KEYS = frozenset({"kind", "source", "target", "renderer", "when", "mode"})
+ENTRY_KEYS = frozenset({"kind", "source", "target", "renderer", "when", "mode", "keys"})
 CHECKED = "2026-11-27"
 
 
@@ -85,8 +87,12 @@ def contract_errors(name: str, adapter: dict[str, Any]) -> list[str]:
             errors.append(f"{where}: source {source!r} must be a relative path under .agents")
         if not _relative_ok(target):
             errors.append(f"{where}: target must be a relative path")
-        if (kind == "render") != ("renderer" in entry):
-            errors.append(f"{where}: renderer is required for render and only for render")
+        if kind == "render" and "renderer" not in entry:
+            errors.append(f"{where}: renderer is required for render")
+        if kind not in {"render", *MERGE_KINDS} and "renderer" in entry:
+            errors.append(f"{where}: renderer is only for render and merge entries")
+        if (kind in MERGE_KINDS) != bool(entry.get("keys")):
+            errors.append(f"{where}: keys is required for merge entries and only for them")
         if "renderer" in entry and not (RENDERERS / f"{entry['renderer']}.py").is_file():
             errors.append(f"{where}: no module renderers/{entry['renderer']}.py")
         if entry.get("when", "exists") != "exists":
@@ -101,10 +107,37 @@ def contract_errors(name: str, adapter: dict[str, Any]) -> list[str]:
     return errors
 
 
+def merged_text(name: str, scope: str, entry: dict[str, Any]) -> str | None:
+    """What a merge entry writes into an empty target, from the fixture."""
+    ctx = RenderContext(
+        repo_root=FIXTURE, agents_dir=FIXTURE / ".agents", runtime=name, scope=scope
+    )
+    src = FIXTURE / entry["source"]
+    if "renderer" in entry:
+        module = importlib.import_module(f"cps_harness.renderers.{entry['renderer']}")
+        outputs = list(module.render(src, ctx).values())
+        assert len(outputs) <= 1, "a merge entry's renderer returns at most one file"
+        text = outputs[0] if outputs else None
+    else:
+        text = src.read_text(encoding="utf-8")
+    fmt = merge.FORMATS[entry["kind"]]
+    keys = tuple(merge.parse_keyspec(k) for k in entry["keys"])
+    marker = ctx.header(entry["source"], "# {}") if fmt == "toml" else None
+    desired = merge.desired_from_text(fmt, text, keys, marker)
+    return merge.plan_file(FIXTURE / ".no-such-merge-target", desired, {}).new_text
+
+
 def render_all(name: str, adapter: dict[str, Any]) -> dict[str, str]:
-    """Run every render entry on the fixture. Keys are '<scope>/<target>/<file>'."""
+    """Run every render entry on the fixture. Keys are '<scope>/<target>/<file>'.
+
+    A merge entry contributes '<scope>/<target>': what it writes into an empty file."""
     out: dict[str, str] = {}
     for scope, entry in entries(adapter):
+        if entry["kind"] in MERGE_KINDS:
+            text = merged_text(name, scope, entry)
+            if text is not None:
+                out[f"{scope}/{entry['target']}"] = text.replace(str(FIXTURE), "<REPO>")
+            continue
         if entry["kind"] != "render":
             continue
         src = FIXTURE / entry["source"]

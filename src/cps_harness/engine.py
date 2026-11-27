@@ -16,7 +16,11 @@ Ownership rules, ported from goose_harness/install.sh:
   ``.agents/`` source tree;
 * a ``render`` or ``copy`` entry may target ``.``, the root itself (contract
   v1.1 b). Its outputs are files at the root; the engine owns those files
-  through the manifest and never owns, links or prunes the root.
+  through the manifest and never owns, links or prunes the root;
+* a ``merge-json`` or ``merge-toml`` entry owns named sub-entries inside a file
+  the user also owns, never the file (``cps_harness.merge``). A sub-entry the
+  user added is never changed or removed; one with a name cps wants is a
+  **collision**; a target that does not parse is an error and is not written.
 """
 
 from __future__ import annotations
@@ -29,7 +33,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from cps_harness.adapters import LINK_KINDS, ROOT_TARGET, Adapter, EntrySpec
+from cps_harness import merge
+from cps_harness.adapters import LINK_KINDS, MERGE_KINDS, ROOT_TARGET, Adapter, EntrySpec
 from cps_harness.context import RenderContext
 from cps_harness.manifest import (
     Entry,
@@ -162,9 +167,12 @@ class Item:
     file_mode: int | None = None
     source_sha: str | None = None
     entry_target: str = ""  # the adapter entry's target (a folder, the file itself, or ".")
+    merge: merge.Desired | None = None  # merge-json / merge-toml: what cps wants inside
 
     @property
     def sha(self) -> str:
+        if self.merge is not None:
+            return self.merge.digest()
         if self.link is not None:
             return sha256_text(self.link)
         return sha256_bytes(self.data or b"")
@@ -315,9 +323,6 @@ def _expand(spec: EntrySpec, runtimes: tuple[str, ...], plan: Plan) -> list[Item
             return [copy(tgt, src)]
         return [copy(tgt / f.relative_to(src).as_posix(), f) for f in walk_files(src)]
 
-    # render
-    assert spec.renderer is not None
-    render = load_renderer(spec.renderer)
     ctx = RenderContext(
         repo_root=scope.source_root,
         agents_dir=scope.agents_dir,
@@ -325,14 +330,12 @@ def _expand(spec: EntrySpec, runtimes: tuple[str, ...], plan: Plan) -> list[Item
         scope="global" if scope.name == "global" else "project",
         target_root=scope.base,
     )
-    try:
-        outputs = render(src, ctx)
-    except Exception as exc:
-        raise RendererError(f"renderer {spec.renderer!r} failed on {spec.source}: {exc!r}") from exc
-    if not isinstance(outputs, dict):
-        raise RendererError(
-            f"renderer {spec.renderer!r} returned {type(outputs).__name__}, not dict"
-        )
+    if spec.kind in MERGE_KINDS:
+        return [item(tgt, src, source_sha=tree_sha(src), merge=_desired(spec, src, ctx))]
+
+    # render
+    assert spec.renderer is not None
+    outputs = _run_renderer(spec, src, ctx)
     source_sha = tree_sha(src)
     items = []
     for rel, text in sorted(outputs.items(), key=lambda kv: str(kv[0])):
@@ -351,6 +354,50 @@ def _expand(spec: EntrySpec, runtimes: tuple[str, ...], plan: Plan) -> list[Item
             )
         )
     return items
+
+
+def _run_renderer(spec: EntrySpec, src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    assert spec.renderer is not None
+    render = load_renderer(spec.renderer)
+    try:
+        outputs = render(src, ctx)
+    except Exception as exc:
+        raise RendererError(f"renderer {spec.renderer!r} failed on {spec.source}: {exc!r}") from exc
+    if not isinstance(outputs, dict):
+        raise RendererError(
+            f"renderer {spec.renderer!r} returned {type(outputs).__name__}, not dict"
+        )
+    return outputs
+
+
+def _desired(spec: EntrySpec, src: Path, ctx: RenderContext) -> merge.Desired:
+    """What a merge entry wants inside its target.
+
+    With a renderer, its one output file is parsed in the target's format: the
+    renderer that writes a runtime's project file also translates the MCP
+    transports for the merge, so the two can't drift. Without one, the source
+    file itself is the document (``.agents/mcp.json`` is already Claude's shape)."""
+    fmt = merge.FORMATS[spec.kind]
+    keys = tuple(merge.parse_keyspec(k) for k in spec.keys)
+    if spec.renderer is not None:
+        outputs = _run_renderer(spec, src, ctx)
+        if len(outputs) > 1:
+            raise RendererError(
+                f"renderer {spec.renderer!r} returned {len(outputs)} files for {spec.kind} "
+                f"{spec.target}; a merge entry takes exactly one"
+            )
+        text = next(iter(outputs.values())) if outputs else None
+        origin = f"renderer {spec.renderer!r} output"
+    elif src.is_file():
+        text = src.read_text(encoding="utf-8")
+        origin = spec.source
+    else:
+        raise RendererError(f"{spec.kind} source {spec.source} is not a file and has no renderer")
+    marker = ctx.header(spec.source, "# {}") if fmt == "toml" else None
+    try:
+        return merge.desired_from_text(fmt, text, keys, marker)
+    except merge.MergeError as exc:
+        raise RendererError(f"{origin} for {spec.target}: {exc}") from exc
 
 
 def build_plan(
@@ -406,7 +453,7 @@ class Event:
 
 
 CHANGES = frozenset({"create", "update", "remove"})
-PROBLEMS = frozenset({"foreign", "edited", "error", "warning"})
+PROBLEMS = frozenset({"foreign", "edited", "error", "warning", "collision"})
 
 
 @dataclass
@@ -460,7 +507,9 @@ def _write(scope: Scope, item: Item) -> None:
         atomic_write(path, item.data or b"", item.file_mode)
 
 
-def _record(plan: Plan, manifest: Manifest, item: Item) -> None:
+def _record(
+    plan: Plan, manifest: Manifest, item: Item, owned: dict[str, dict[str, str]] | None = None
+) -> None:
     prior = manifest.entries.get(item.target)
     runtimes = set(item.runtimes)
     if prior is not None:
@@ -470,9 +519,10 @@ def _record(plan: Plan, manifest: Manifest, item: Item) -> None:
         kind=item.kind,
         runtime=min(runtimes),
         source=item.source,
-        sha256=item.sha,
+        sha256=item.sha if owned is None else merge.owned_digest(owned),
         source_sha256=item.source_sha,
         runtimes=sorted(runtimes),
+        owned=owned,
     )
 
 
@@ -480,11 +530,150 @@ def _describe(item: Item) -> str:
     return f"-> {item.link}" if item.link is not None else f"from {item.source}"
 
 
+# --------------------------------------------------------------------------- merge
+
+#: reconcile status -> (report action, detail)
+MERGE_EVENTS: dict[str, tuple[str, str]] = {
+    "create": ("create", "(merged from {source})"),
+    "restore": ("create", "deleted since cps wrote it; merged again from {source}"),
+    "update": ("update", "(merged from {source})"),
+    "remove": ("remove", "(merged entry no source wants now)"),
+    "ok": ("ok", ""),
+    "same": ("same", "already holds what cps would write; not managed by cps"),
+    "collision": (
+        "collision",
+        (
+            "a user entry of this name differs from what cps would write; left alone "
+            "(rename or remove yours to let cps manage the name)"
+        ),
+    ),
+    "edited": ("edited", "changed since cps wrote it; not overwritten"),
+    "forget": ("forget", "already gone"),
+}
+
+
+def merge_prior(entry: Entry | None, path: Path) -> tuple[dict[str, dict[str, str]], bool]:
+    """(owned map, adopt_all) for a merge target.
+
+    A target recorded as a whole-file render or copy that nobody edited was
+    entirely cps's, so every sub-entry under the keys is adopted: this is how a
+    project ``.codex/config.toml`` render becomes a merge without collisions."""
+    if entry is None:
+        return {}, False
+    if entry.kind in MERGE_KINDS:
+        return dict(entry.owned or {}), False
+    return {}, entry.kind not in LINK_KINDS and matches_entry(entry, disk_state(path))
+
+
+def empty_desired(entry: Entry) -> merge.Desired:
+    """Want nothing: every clean owned sub-entry of ``entry`` is removed."""
+    return merge.Desired(merge.FORMATS[entry.kind], ())
+
+
+def _write_merged(scope: Scope, path: Path, fp: merge.FilePlan) -> None:
+    if merge.read_target(path) != fp.original:
+        raise merge.MergeError("changed while cps was merging; run the command again")
+    if fp.exists:
+        mode = path.stat().st_mode & 0o777
+    else:  # a new user-level config file may later hold the user's own secrets
+        mode = 0o600 if scope.name == "global" else 0o644
+    assert fp.new_text is not None
+    atomic_write(path, fp.new_text.encode("utf-8"), mode)
+
+
+def _merge_into(
+    scope: Scope,
+    manifest: Manifest,
+    target: str,
+    desired: merge.Desired,
+    report: Report,
+    *,
+    dry_run: bool,
+    source: str,
+) -> dict[str, dict[str, str]] | None:
+    """Reconcile one merge target and write it. Returns the new owned map, or None
+    on an error (the manifest entry is then left as it was)."""
+    path = scope.base / target
+    shown = scope.show(target)
+    entry = manifest.entries.get(target)
+    prior, adopt = merge_prior(entry, path)
+    if entry is not None and entry.kind not in MERGE_KINDS and not adopt:
+        report.add(
+            "warning",
+            shown,
+            f"was a cps {entry.kind} and has changed since; cps now merges into it and "
+            "treats every entry already in it as yours",
+        )
+    try:
+        fp = merge.plan_file(path, desired, prior, adopt_all=adopt)
+        if fp.new_text is not None:
+            parent = (
+                _prepare_parent(scope, manifest, target, dry_run)
+                if not fp.exists
+                else _guard(scope, target)
+            )
+            if parent:
+                report.add("error", shown, parent)
+                return None
+            if not dry_run:
+                _write_merged(scope, path, fp)
+    except (merge.MergeError, OSError) as exc:
+        report.add("error", shown, f"{exc}; not written (cps never resets a file it can't merge)")
+        return None
+    for change in fp.changes:
+        action, detail = MERGE_EVENTS[change.status]
+        report.add(action, change.target(shown), detail.format(source=source))
+    return fp.owned
+
+
+def _apply_merge(plan: Plan, manifest: Manifest, item: Item, report: Report, *, dry_run: bool):
+    assert item.merge is not None
+    entry = manifest.entries.get(item.target)
+    owned = _merge_into(
+        plan.scope, manifest, item.target, item.merge, report, dry_run=dry_run, source=item.source
+    )
+    if owned is None:
+        if entry is not None:
+            entry.runtimes = sorted({*entry.runtimes, *item.runtimes})
+    elif owned:
+        _record(plan, manifest, item, owned)
+    else:
+        manifest.entries.pop(item.target, None)
+
+
+def _unmerge(scope: Scope, manifest: Manifest, target: str, report: Report, *, dry_run: bool):
+    entry = manifest.entries[target]
+    owned = _merge_into(
+        scope,
+        manifest,
+        target,
+        empty_desired(entry),
+        report,
+        dry_run=dry_run,
+        source=entry.source,
+    )
+    if owned is None:
+        return
+    if owned:
+        entry.owned = owned
+        entry.sha256 = merge.owned_digest(owned)
+    else:
+        del manifest.entries[target]
+
+
+# --------------------------------------------------------------------------- remove
+
+
 def remove_owned(
     scope: Scope, manifest: Manifest, target: str, report: Report, *, dry_run: bool
 ) -> None:
-    """Remove a manifest path if it is unchanged; keep and report it if edited."""
+    """Remove a manifest path if it is unchanged; keep and report it if edited.
+
+    For a merge entry: remove cps's clean sub-entries; the file itself stays."""
     entry = manifest.entries[target]
+    if entry.kind in MERGE_KINDS:
+        _unmerge(scope, manifest, target, report, dry_run=dry_run)
+        return
     path = scope.base / target
     state = disk_state(path)
     shown = scope.show(target)
@@ -569,6 +758,9 @@ def apply(plan: Plan, manifest: Manifest, *, dry_run: bool = False) -> Report:
 
     for target in sorted(plan.items):
         item = plan.items[target]
+        if item.merge is not None:
+            _apply_merge(plan, manifest, item, report, dry_run=dry_run)
+            continue
         path = scope.base / target
         shown = scope.show(target)
         state = disk_state(path)

@@ -1,0 +1,37 @@
+{
+  "mcpServers": {
+    "coord": {
+      "command": "uv",
+      "args": [
+        "run",
+        "harness-coord-mcp"
+      ],
+      "env": {}
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "run_shell_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "<REPO>/.agents/hooks/guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "<REPO>/.agents/hooks/session_start.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

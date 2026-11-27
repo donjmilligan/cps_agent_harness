@@ -12,6 +12,7 @@ from _helpers_anthropic_openai import (
     entries_snapshot,
     header_line,
     load_adapter,
+    merged,
     render,
     validate_adapter,
 )
@@ -155,3 +156,20 @@ def test_notification_hook_is_dropped(tmp_path: Path):
 )
 def test_toml_strings_round_trip(value):
     assert tomllib.loads(f"v = {codex.toml_str(value)}")["v"] == value
+
+
+@pytest.mark.parametrize("scope", ["project", "global"])
+def test_mcp_merges_into_config_toml(scope):
+    """.codex/config.toml is the user's too: cps merges its [mcp_servers.*] tables."""
+    entry = next(e for e in load_adapter(RUNTIME)[scope] if e["source"] == ".agents/mcp.json")
+    assert (entry["kind"], entry["target"], entry["keys"]) == (
+        "merge-toml",
+        ".codex/config.toml",
+        ["mcp_servers"],
+    )
+    text = merged(RUNTIME, entry, scope)
+    assert_golden(RUNTIME, f"merge-{scope}", {PurePosixPath("config.toml"): text})
+    assert tomllib.loads(text) == {
+        "mcp_servers": {"coord": {"command": "uv", "args": ["run", "harness-coord-mcp"]}}
+    }
+    assert "mcp:global" not in load_adapter(RUNTIME)["unsupported"]

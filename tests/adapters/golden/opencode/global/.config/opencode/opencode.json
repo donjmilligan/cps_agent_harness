@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "servers": {
+      "coord": {
+        "type": "local",
+        "command": [
+          "uv",
+          "run",
+          "harness-coord-mcp"
+        ]
+      }
+    }
+  }
+}

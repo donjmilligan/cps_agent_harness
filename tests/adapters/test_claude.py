@@ -12,6 +12,7 @@ from _helpers_anthropic_openai import (
     entries_snapshot,
     header_line,
     load_adapter,
+    merged,
     render,
     validate_adapter,
 )
@@ -129,3 +130,22 @@ def test_files_without_frontmatter_are_skipped(tmp_path: Path):
 def test_unknown_source_is_an_error(tmp_path: Path):
     with pytest.raises(ValueError, match="no mapping"):
         render(RUNTIME, ".agents/recipes", root=tmp_path)
+
+
+def test_global_mcp_merges_into_claude_json():
+    """~/.claude.json is Claude Code's own file: cps owns only the mcpServers it adds."""
+    entry = next(e for e in load_adapter(RUNTIME)["global"] if e["kind"] == "merge-json")
+    assert entry == {
+        "kind": "merge-json",
+        "source": ".agents/mcp.json",
+        "target": ".claude.json",
+        "keys": ["mcpServers"],
+        "when": "exists",
+    }
+    text = merged(RUNTIME, entry, "global")
+    assert_golden(RUNTIME, "merge-global", {PurePosixPath(".claude.json"): text})
+    assert json.loads(text) == {
+        "mcpServers": {"coord": {"command": "uv", "args": ["run", "harness-coord-mcp"], "env": {}}}
+    }
+    assert "mcp:global" not in load_adapter(RUNTIME)["unsupported"]
+    assert "hooks:global" in load_adapter(RUNTIME)["unsupported"]

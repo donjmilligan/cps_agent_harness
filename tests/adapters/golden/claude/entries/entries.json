@@ -33,6 +33,15 @@
       "source": ".agents/rules",
       "target": ".claude/rules",
       "when": "exists"
+    },
+    {
+      "keys": [
+        "mcpServers"
+      ],
+      "kind": "merge-json",
+      "source": ".agents/mcp.json",
+      "target": ".claude.json",
+      "when": "exists"
     }
   ],
   "project": [

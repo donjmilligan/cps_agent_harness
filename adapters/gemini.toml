@@ -10,16 +10,21 @@
 #                 $ARGUMENTS -> {{args}}.
 #   skills        none needed in a project: Gemini reads .agents/skills natively (and it
 #                 wins over .gemini/skills). Global: ~/.gemini/skills links to the skills.
-#   mcp, hooks    rendered into .gemini/settings.json (`mcpServers` without "type";
-#                 `hooks` with Gemini event names and timeouts in milliseconds). Hook
-#                 commands name the .agents/hooks scripts under "$GEMINI_PROJECT_DIR"
-#                 (contract v1.1: project renders hold no absolute paths).
+#   mcp, hooks    merged into .gemini/settings.json (merge-json, keys ["mcpServers",
+#                 "hooks"]): `mcpServers` without "type"; `hooks` with Gemini event names
+#                 and timeouts in milliseconds. cps owns the server names and hook events
+#                 it added; the rest of the file (the team's settings) is left alone.
+#                 Project hook commands name the .agents/hooks scripts under
+#                 "$GEMINI_PROJECT_DIR" (contract v1.1: project renders hold no absolute
+#                 paths). Global: the same entry into ~/.gemini/settings.json, beside the
+#                 user's auth and model settings, with absolute hook paths.
+#                 A hook event the user already has (say BeforeTool) is a collision:
+#                 reported, and cps's hooks for that event are not written.
 # Not supported:
 #   rules              Gemini has no glob-scoped rule files.
 #   hooks:SubagentStop no Gemini event.
-#   global settings    ~/.gemini/settings.json also holds auth and model choice; cps
-#                      cannot merge into it (no merge kind), so global MCP and hooks
-#                      are left to the user.
+#   settings.json with comments  Gemini tolerates comments; JSON does not, so cps refuses
+#                      (reports an error for) a settings file with comments.
 name    = "gemini"
 display = "Gemini CLI"
 detect  = [".gemini", "bin:gemini"]
@@ -33,7 +38,7 @@ docs = [
   { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md", checked = "2026-11-27" },
   { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/file-system.md", checked = "2026-11-27" },
 ]
-unsupported = ["rules", "hooks:SubagentStop", "agents:model", "mcp:global", "hooks:global"]
+unsupported = ["rules", "hooks:SubagentStop", "agents:model"]
 
 [[project]]
 kind   = "link-file"
@@ -56,10 +61,11 @@ renderer = "gemini"
 when     = "exists"
 
 [[project]]
-kind     = "render"
+kind     = "merge-json"
 source   = ".agents"
-target   = ".gemini"
+target   = ".gemini/settings.json"
 renderer = "gemini"
+keys     = ["mcpServers", "hooks"]
 
 [[global]]
 kind   = "link-file"
@@ -86,3 +92,10 @@ kind   = "link-dir"
 source = ".agents/skills"
 target = ".gemini/skills"
 when   = "exists"
+
+[[global]]
+kind     = "merge-json"
+source   = ".agents"
+target   = ".gemini/settings.json"
+renderer = "gemini"
+keys     = ["mcpServers", "hooks"]

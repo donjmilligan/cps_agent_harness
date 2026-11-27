@@ -10,13 +10,17 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-KINDS = ("link-dir", "link-file", "render", "copy")
+from cps_harness.merge.core import parse_keyspec
+
+KINDS = ("link-dir", "link-file", "render", "copy", "merge-json", "merge-toml")
 LINK_KINDS = frozenset({"link-dir", "link-file"})
+#: Kinds that own named sub-entries inside a file the user also owns.
+MERGE_KINDS = frozenset({"merge-json", "merge-toml"})
 SCOPES = ("project", "global")
 
 _TOP_KEYS = frozenset({"name", "display", "detect", "docs", "unsupported", "also_reads", *SCOPES})
 _REQUIRED_TOP = ("name", "display")
-_ENTRY_KEYS = frozenset({"kind", "source", "target", "renderer", "when", "mode"})
+_ENTRY_KEYS = frozenset({"kind", "source", "target", "renderer", "when", "mode", "keys"})
 _REQUIRED_ENTRY = ("kind", "source", "target")
 _RENDERER_NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
 
@@ -70,11 +74,12 @@ class EntrySpec:
     renderer: str | None = None
     when: str | None = None
     mode: str | None = None
+    keys: tuple[str, ...] = ()
 
     @property
-    def key(self) -> tuple[str, str, str, str | None, str | None, str | None]:
+    def key(self) -> tuple:
         """Identity used to dedupe the same entry declared by several adapters."""
-        return (self.kind, self.source, self.target, self.renderer, self.when, self.mode)
+        return (self.kind, self.source, self.target, self.renderer, self.when, self.mode, self.keys)
 
     @property
     def where(self) -> str:
@@ -83,7 +88,12 @@ class EntrySpec:
     def describe(self) -> str:
         extra = "".join(
             f" {k}={v}"
-            for k, v in (("renderer", self.renderer), ("when", self.when), ("mode", self.mode))
+            for k, v in (
+                ("renderer", self.renderer),
+                ("when", self.when),
+                ("mode", self.mode),
+                ("keys", ",".join(self.keys)),
+            )
             if v
         )
         return f"{self.kind} {self.source} -> {self.target}{extra}"
@@ -176,8 +186,32 @@ def _parse_entry(raw: Any, adapter: str, scope: str, index: int) -> EntrySpec:
                 f"{where}: kind 'render' needs 'renderer' = a module name under "
                 f"cps_harness.renderers, got {renderer!r}"
             )
+    elif kind in MERGE_KINDS:
+        if renderer is not None and (
+            not isinstance(renderer, str) or not _RENDERER_NAME.match(renderer)
+        ):
+            raise AdapterError(f"{where}: 'renderer' must be a module name, got {renderer!r}")
     elif renderer is not None:
-        raise AdapterError(f"{where}: 'renderer' is only valid with kind 'render'")
+        raise AdapterError(f"{where}: 'renderer' is only valid with kinds render and merge-*")
+
+    keys: tuple[str, ...] = ()
+    if kind in MERGE_KINDS:
+        raw_keys = raw.get("keys")
+        if not isinstance(raw_keys, list) or not raw_keys:
+            raise AdapterError(
+                f"{where}: kind {kind!r} needs 'keys', a non-empty list of key specs "
+                '(for example ["mcpServers"] or ["mcp_servers[name]"])'
+            )
+        for item in raw_keys:
+            try:
+                parse_keyspec(item)
+            except ValueError as exc:
+                raise AdapterError(f"{where}: {exc}") from exc
+        if len(set(raw_keys)) != len(raw_keys):
+            raise AdapterError(f"{where}: 'keys' lists a key spec twice")
+        keys = tuple(raw_keys)
+    elif "keys" in raw:
+        raise AdapterError(f"{where}: 'keys' is only valid with kinds merge-json and merge-toml")
 
     when = raw.get("when")
     if when is not None and when != "exists":
@@ -188,7 +222,7 @@ def _parse_entry(raw: Any, adapter: str, scope: str, index: int) -> EntrySpec:
             raise AdapterError(f"{where}: 'mode' must be \"dir-per-item\", got {mode!r}")
         if kind not in {"copy", "link-dir"}:
             raise AdapterError(f"{where}: mode 'dir-per-item' is only valid for copy and link-dir")
-    return EntrySpec(adapter, scope, index, kind, source, target, renderer, when, mode)
+    return EntrySpec(adapter, scope, index, kind, source, target, renderer, when, mode, keys)
 
 
 def _str_list(raw: dict[str, Any], key: str, where: str) -> tuple[str, ...]:

@@ -25,7 +25,8 @@ def _renders(scope: str) -> list[tuple[str, str, dict[PurePosixPath, str]]]:
     for adapter in ADAPTERS:
         for spec in adapter.specs(scope):
             src = ROOT / spec.source
-            if spec.kind != "render" or not src.exists():
+            # merge entries with a renderer run the same render() (their transport hook)
+            if spec.renderer is None or not src.exists():
                 continue
             ctx = RenderContext(
                 repo_root=ROOT,

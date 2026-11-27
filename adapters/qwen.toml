@@ -13,14 +13,17 @@
 #                 globs is a baseline rule and is always loaded.
 #   skills        none needed in a project: Qwen reads .agents/skills natively (but a
 #                 same-named skill in .qwen/skills wins). Global: ~/.qwen/skills link.
-#   mcp, hooks    rendered into .qwen/settings.json. Qwen uses Claude's event names and
-#                 seconds for timeouts; tool matchers are translated to Qwen names. Hook
-#                 commands are repo-relative (.agents/hooks/<script>, contract v1.1).
+#   mcp, hooks    merged into .qwen/settings.json (merge-json, keys ["mcpServers", "hooks"]).
+#                 Qwen uses Claude's event names and seconds for timeouts; tool matchers
+#                 are translated to Qwen names. Hook commands are repo-relative
+#                 (.agents/hooks/<script>, contract v1.1). cps owns the server names and
+#                 hook events it added; the rest of the file is left alone. Global: the
+#                 same entry into ~/.qwen/settings.json (beside auth and model choice),
+#                 with absolute hook paths. A hook event the user already has is a
+#                 collision: reported, and cps's hooks for that event are not written.
 # Not supported:
 #   rules:on-request  Qwen has no "on request" rule; such a rule becomes a baseline rule.
 #   agents:model      tiers `balanced` and `deep` have no Qwen value; they inherit.
-#   global settings   ~/.qwen/settings.json holds auth and model choice; cps cannot merge
-#                     into it, so global MCP and hooks are left to the user.
 name    = "qwen"
 display = "Qwen Code"
 detect  = [".qwen", "bin:qwen"]
@@ -34,7 +37,7 @@ docs = [
   { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/hooks.md", checked = "2026-11-27" },
   { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md", checked = "2026-11-27" },
 ]
-unsupported = ["rules:on-request", "agents:model", "mcp:global", "hooks:global"]
+unsupported = ["rules:on-request", "agents:model"]
 
 [[project]]
 kind   = "link-file"
@@ -64,10 +67,11 @@ renderer = "qwen"
 when     = "exists"
 
 [[project]]
-kind     = "render"
+kind     = "merge-json"
 source   = ".agents"
-target   = ".qwen"
+target   = ".qwen/settings.json"
 renderer = "qwen"
+keys     = ["mcpServers", "hooks"]
 
 [[global]]
 kind   = "link-file"
@@ -101,3 +105,10 @@ source   = ".agents/rules"
 target   = ".qwen/rules"
 renderer = "qwen"
 when     = "exists"
+
+[[global]]
+kind     = "merge-json"
+source   = ".agents"
+target   = ".qwen/settings.json"
+renderer = "qwen"
+keys     = ["mcpServers", "hooks"]

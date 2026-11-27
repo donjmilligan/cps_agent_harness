@@ -16,11 +16,16 @@
 #   mcp           rendered into .opencode/opencode.json (`mcp.servers`, `type: local`,
 #                 one `command` array, `environment`). .opencode/opencode.json
 #                 overrides a root opencode.json, so a hand-written one is left alone.
+#                 It stays a whole-file render: it also lists `instructions`, an array
+#                 that merge can't own item by item.
+#                 Global: merged into ~/.config/opencode/opencode.json (merge-json, keys
+#                 ["mcp.servers"], same renderer); only the server names cps added are
+#                 cps's, and the user's providers, models and own servers are kept.
 # Not supported:
 #   rules:globs   no glob-scoped rules; such rules are not loaded.
 #   hooks         OpenCode hooks are TypeScript plugins (.opencode/plugins), not config.
 #   agents:tools, agents:model   see above.
-#   mcp:global    ~/.config/opencode/opencode.json is the user's main config.
+#   opencode.jsonc  a config with comments does not parse as JSON; cps refuses it.
 name    = "opencode"
 display = "OpenCode"
 detect  = [".opencode", "opencode.json", "bin:opencode"]
@@ -38,7 +43,7 @@ unsupported = [
   "rules:globs", "rules:on-request",
   "hooks:PreToolUse", "hooks:PostToolUse", "hooks:UserPromptSubmit", "hooks:SessionStart",
   "hooks:SessionEnd", "hooks:Stop", "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
-  "agents:tools", "agents:model", "mcp:global",
+  "agents:tools", "agents:model",
 ]
 
 [[project]]
@@ -92,3 +97,10 @@ kind   = "link-dir"
 source = ".agents/skills"
 target = ".config/opencode/skills"
 when   = "exists"
+
+[[global]]
+kind     = "merge-json"
+source   = ".agents"
+target   = ".config/opencode/opencode.json"
+renderer = "opencode"
+keys     = ["mcp.servers"]

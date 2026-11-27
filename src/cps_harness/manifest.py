@@ -10,6 +10,12 @@ declare the same entry (``runtime`` is the first of them). For links,
 ``sha256`` is the hash of the link text and ``source_sha256`` is null: a link is
 live, so it cannot go stale.
 
+A merge entry (``merge-json`` / ``merge-toml``) also has ``owned``: key spec ->
+sub-entry name -> sha256 of the value cps wrote, for example
+``{"mcpServers": {"coord": "<sha>"}}``. Its ``sha256`` is a digest of that map,
+not of the file, which the user also edits. ``owned`` is left out of every
+other entry, so manifests without merge entries are unchanged.
+
 Top level also keeps ``dirs`` (directories cps created under the base, removed
 again only when empty) and, for the global manifest, ``source_root`` and
 ``state_dirs``.
@@ -65,6 +71,13 @@ class Entry:
     sha256: str
     source_sha256: str | None
     runtimes: list[str] = field(default_factory=list)
+    owned: dict[str, dict[str, str]] | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        data = asdict(self)
+        if self.owned is None:
+            del data["owned"]
+        return data
 
     def __post_init__(self) -> None:
         if not self.runtimes:
@@ -109,7 +122,7 @@ class Manifest:
         if self.state_dirs:
             data["state_dirs"] = self.state_dirs
         data["dirs"] = sorted(self.dirs)
-        data["entries"] = [asdict(self.entries[t]) for t in sorted(self.entries)]
+        data["entries"] = [self.entries[t].to_dict() for t in sorted(self.entries)]
         return json.dumps(data, indent=2) + "\n"
 
     def is_empty(self) -> bool:

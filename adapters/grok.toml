@@ -21,12 +21,13 @@
 #                 Grok maps Claude tool names in matchers itself). Project hooks run
 #                 only after the user runs /hooks-trust.
 #   mcp           rendered to .grok/config.toml, holding only [mcp_servers.*] (all a
-#                 project config.toml may hold).
+#                 project config.toml may hold, so it stays a whole-file render).
+#                 Global: merged into ~/.grok/config.toml (merge-toml, keys
+#                 ["mcp_servers"]); the user's settings and own servers are kept.
 # Not supported:
 #   agents:model, agents:tools   see above.
 #   instructions:global, rules:global   docs say only "Global rules in ~/.grok/";
 #                         no file or folder name is given.
-#   mcp:global            ~/.grok/config.toml is the user's main config.
 # Project hook commands are repo-relative (.agents/hooks/<script>); global ones are
 # absolute (contract v1.1).
 # Also reads (`also_reads`, contract v1.1 f): CLAUDE.md, .claude/rules/,
@@ -48,7 +49,7 @@ docs = [
   { url = "https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-agent/README.md", checked = "2026-11-27" },
 ]
 also_reads = ["CLAUDE.md", ".claude/rules", ".claude/settings.json", ".mcp.json", "~/.claude.json"]
-unsupported = ["agents:model", "agents:tools", "commands:project", "instructions:global", "rules:global", "mcp:global"]
+unsupported = ["agents:model", "agents:tools", "commands:project", "instructions:global", "rules:global"]
 
 [[project]]
 kind   = "link-file"
@@ -114,4 +115,12 @@ kind     = "render"
 source   = ".agents/hooks"
 target   = ".grok/hooks"
 renderer = "grok"
+when     = "exists"
+
+[[global]]
+kind     = "merge-toml"
+source   = ".agents/mcp.json"
+target   = ".grok/config.toml"
+renderer = "grok"
+keys     = ["mcp_servers"]
 when     = "exists"

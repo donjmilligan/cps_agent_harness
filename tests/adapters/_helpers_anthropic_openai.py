@@ -13,7 +13,7 @@ import tomllib
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from cps_harness import frontmatter
+from cps_harness import frontmatter, merge
 from cps_harness.context import RenderContext
 
 REPO = Path(__file__).resolve().parents[2]
@@ -24,8 +24,9 @@ AGENTS = FIXTURE / ".agents"
 CHECKED = "2026-11-27"
 
 TOP_KEYS = {"name", "display", "detect", "docs", "unsupported", "also_reads", "project", "global"}
-ENTRY_KEYS = {"kind", "source", "target", "renderer", "when", "mode"}
-KINDS = {"link-dir", "link-file", "render", "copy"}
+ENTRY_KEYS = {"kind", "source", "target", "renderer", "when", "mode", "keys"}
+MERGE_KINDS = {"merge-json", "merge-toml"}
+KINDS = {"link-dir", "link-file", "render", "copy", *MERGE_KINDS}
 
 
 def load_adapter(name: str) -> dict[str, Any]:
@@ -64,11 +65,13 @@ def validate_adapter(name: str, data: dict[str, Any]) -> None:
             _check_rel(entry["target"], f"{where}.target")
             assert entry["source"].startswith(".agents/"), f"{where}: source outside .agents"
             assert (FIXTURE / entry["source"]).exists(), f"{where}: fixture lacks the source"
-            if entry["kind"] == "render":
+            if entry["kind"] == "render" or "renderer" in entry:
+                assert entry["kind"] in {"render", *MERGE_KINDS}, f"{where}: stray renderer"
                 module = importlib.import_module(f"cps_harness.renderers.{entry['renderer']}")
                 assert callable(module.render), f"{where}: renderer has no render()"
-            else:
-                assert "renderer" not in entry, f"{where}: renderer on a non-render entry"
+            assert (entry["kind"] in MERGE_KINDS) == bool(entry.get("keys")), (
+                f"{where}: keys is required for merge entries and only for them"
+            )
             if "when" in entry:
                 assert entry["when"] == "exists"
             if "mode" in entry:
@@ -104,6 +107,28 @@ def assert_golden(runtime: str, group: str, outputs: dict[PurePosixPath, str]) -
     assert sorted(outputs) == sorted(expected), "rendered file set differs from golden"
     for rel, text in outputs.items():
         assert text == expected[rel], f"{runtime}/{group}/{rel} differs from golden"
+
+
+def merged(
+    runtime: str, entry: dict[str, Any], scope: str = "project", root: Path = FIXTURE
+) -> str | None:
+    """What a merge entry writes into an empty target (None: nothing to write)."""
+    context = RenderContext(
+        repo_root=root, agents_dir=root / ".agents", runtime=runtime, scope=scope
+    )
+    src = root / entry["source"]
+    if "renderer" in entry:
+        module = importlib.import_module(f"cps_harness.renderers.{entry['renderer']}")
+        outputs = list(module.render(src, context).values())
+        assert len(outputs) <= 1
+        text = outputs[0] if outputs else None
+    else:
+        text = src.read_text(encoding="utf-8")
+    fmt = merge.FORMATS[entry["kind"]]
+    keys = tuple(merge.parse_keyspec(k) for k in entry["keys"])
+    marker = context.header(entry["source"], "# {}") if fmt == "toml" else None
+    desired = merge.desired_from_text(fmt, text, keys, marker)
+    return merge.plan_file(root / ".no-such-merge-target", desired, {}).new_text
 
 
 def entries_snapshot(data: dict[str, Any]) -> str:

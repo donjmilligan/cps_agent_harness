@@ -33,6 +33,16 @@
       "source": ".agents/hooks/hooks.json",
       "target": ".codex",
       "when": "exists"
+    },
+    {
+      "keys": [
+        "mcp_servers"
+      ],
+      "kind": "merge-toml",
+      "renderer": "codex",
+      "source": ".agents/mcp.json",
+      "target": ".codex/config.toml",
+      "when": "exists"
     }
   ],
   "project": [
@@ -57,10 +67,13 @@
       "when": "exists"
     },
     {
-      "kind": "render",
+      "keys": [
+        "mcp_servers"
+      ],
+      "kind": "merge-toml",
       "renderer": "codex",
       "source": ".agents/mcp.json",
-      "target": ".codex",
+      "target": ".codex/config.toml",
       "when": "exists"
     }
   ]

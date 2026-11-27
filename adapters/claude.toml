@@ -8,8 +8,15 @@
 #   skills        .claude/skills (link). Claude Code does not read .agents/skills.
 #   commands      .claude/commands (link). Same frontmatter and $ARGUMENTS.
 #   rules         .claude/rules (render: globs -> paths; always -> no paths).
-# Supported, project only:
+# Supported, project:
 #   mcp           .mcp.json -> .agents/mcp.json (link). Same {"mcpServers": ...} shape.
+# Supported, global:
+#   mcp           ~/.claude.json `mcpServers` (merge-json, no renderer: the contract shape
+#                 is Claude's). cps owns only the server names it added; servers from
+#                 `claude mcp add --scope user` and every other key in the file are left
+#                 alone. Claude Code rewrites this file while it runs, so cps re-reads it
+#                 just before the atomic write and refuses if it changed.
+# Supported, project only:
 #   hooks         .claude/settings.cps.json (render). Each command is
 #                 python3 "${CLAUDE_PROJECT_DIR}/.agents/hooks/<script>" (contract v1.1),
 #                 and extra keys such as onFailure pass through. Claude Code reads hooks only from
@@ -18,11 +25,15 @@
 #                 the hooks in every other settings file, so either run
 #                 `claude --settings .claude/settings.cps.json` or copy its "hooks" key
 #                 into .claude/settings.json yourself (a manual merge step).
+#                 Project hooks stay in settings.cps.json, not merged into
+#                 .claude/settings.json: merge owns whole hook events, so a team's own
+#                 PreToolUse hooks would collide and block cps's, and Copilot CLI and Devin
+#                 also read .claude/settings.json, so merged hooks would run twice there
+#                 (docs/contract-changes/merge-kind.md, "Claude hooks").
 # Not supported:
-#   global mcp    User MCP servers live in ~/.claude.json, which Claude Code owns and
-#                 rewrites. Use `claude mcp add --scope user` instead.
-#   global hooks  ~/.claude/settings.json is user-owned, and Claude Code reads hooks only
-#                 from settings files, so cps has nowhere of its own to put them.
+#   global hooks  ~/.claude/settings.json is user-owned. A merge-json entry could write
+#                 its `hooks`, but per-event ownership collides with the user's own
+#                 handlers for the same event; it waits for per-handler ownership.
 #   on-request rules  Claude has no manually attached rules: a rule with neither globs
 #                 nor always: true still loads at launch.
 
@@ -37,7 +48,7 @@ docs = [
   { url = "https://code.claude.com/docs/en/hooks", checked = "2026-11-27" },
   { url = "https://code.claude.com/docs/en/mcp", checked = "2026-11-27" },
 ]
-unsupported = ["mcp:global", "hooks:global", "rules:on-request"]
+unsupported = ["hooks:global", "rules:on-request"]
 
 [[project]]
 kind = "link-file"
@@ -116,4 +127,11 @@ kind = "render"
 source = ".agents/rules"
 target = ".claude/rules"
 renderer = "claude"
+when = "exists"
+
+[[global]]
+kind = "merge-json"
+source = ".agents/mcp.json"
+target = ".claude.json"
+keys = ["mcpServers"]
 when = "exists"

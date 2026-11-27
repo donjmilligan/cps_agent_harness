@@ -1,0 +1,36 @@
+# Per-project config for the fan-out, start-day and end-day skills.
+#
+# Copy to <target repo>/.agents/config/fan-out.toml and fill in the section for
+# your backend. Every value below is a placeholder. A public repo keeps real
+# channel, list and workspace ids out of git: put them in an untracked
+# .agents/config/fan-out.local.toml with the same keys (read after this file).
+
+backend = "local"            # local | github | slack+clickup
+max_agents = 5               # builders at once, 1-10; `agents=N` overrides
+base = "origin/main"         # ref new branches are cut from
+branch_prefix = "feature/"
+approval = "per-write"       # per-write | plan (see the fan-out skill, "Per-project config")
+
+[gates]
+fast = ""                    # empty: read the gate from CI (qa-check skill, step 2)
+slow = ""                    # offered, never run unasked
+
+[local]
+plan_file = "PLAN.md"                 # relative to the repo root
+section = "## Fan-out claims"         # heading the claims table lives under; never committed to main by fan-out
+
+[github]
+repo = ""                             # "<owner>/<name>"; empty: the origin remote
+label = "<ready label>"               # issues eligible for a batch
+in_progress_label = "<in-progress label>"
+review_label = "<review label>"       # the ceiling: never close an issue
+assign_self = true
+
+[slack]
+claim_channel = "<channel-id>"        # also on the Slack client's allow-list
+read_window = "24h"
+
+[clickup]
+list = "<list-id>"
+in_progress_status = "<status name, exactly as the list shows it>"
+review_status = "<status name, exactly as the list shows it>"   # the ceiling: never done or closed

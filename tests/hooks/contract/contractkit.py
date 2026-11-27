@@ -21,7 +21,8 @@ Where each shape comes from (checked 2026-11-27):
   PostToolUse result field is not recorded there, so that fixture carries only
   the confirmed fields.
 * codex: https://learn.chatgpt.com/docs/hooks (common fields incl. ``model``;
-  shell and unified exec arrive as ``Bash`` with ``tool_input.command``).
+  ``turn_id`` on turn-scoped events, PreToolUse/PostToolUse/Stop here; shell
+  and unified exec arrive as ``Bash`` with ``tool_input.command``).
 * cursor: https://cursor.com/docs/agent/hooks (common fields; preToolUse
   ``tool_name: "Shell"``; sessionStart; stop ``status``/``loop_count``).
 * gemini: https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md
@@ -137,7 +138,9 @@ def run(script: str, stdin: str | dict[str, Any], *, runtime: str, project: Path
     """Run ``.agents/hooks/<script>`` with stdin, as ``runtime`` would.
 
     Claude Code sets ``CLAUDE_PROJECT_DIR``; the others do not (Gemini sets its
-    own ``GEMINI_PROJECT_DIR``, which the hooks do not read).
+    own ``GEMINI_PROJECT_DIR``, which the hooks do not read). Codex gets
+    ``CPS_HOOK_RUNTIME=codex``, which the codex renderer writes before every
+    command (``test_rendered_codex_commands_name_their_runtime`` pins that).
     """
     text = stdin if isinstance(stdin, str) else json.dumps(stdin)
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
@@ -146,6 +149,8 @@ def run(script: str, stdin: str | dict[str, Any], *, runtime: str, project: Path
         env["CLAUDE_PROJECT_DIR"] = str(project)
     if runtime == "gemini":
         env["GEMINI_PROJECT_DIR"] = str(project)
+    if runtime == "codex":
+        env["CPS_HOOK_RUNTIME"] = "codex"
     proc = subprocess.run(
         [sys.executable, str(HOOKS / script)],
         input=text,

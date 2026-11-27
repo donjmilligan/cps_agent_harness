@@ -11,7 +11,7 @@
     "PreToolUse": [
       {
         "type": "command",
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
         "timeoutSec": 10
       },
@@ -23,13 +23,13 @@
       },
       {
         "type": "command",
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/pre_commit_guard.py",
         "timeoutSec": 60
       },
       {
         "type": "command",
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/git_guard.py",
         "timeoutSec": 15
       }

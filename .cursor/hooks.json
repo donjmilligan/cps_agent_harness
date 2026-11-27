@@ -11,7 +11,7 @@
       {
         "command": ".agents/hooks/outbound_guard.py",
         "timeout": 10,
-        "matcher": "^(Bash|(developer__)?shell)$"
+        "matcher": "^(Shell)$"
       },
       {
         "command": ".agents/hooks/outbound_guard.py",
@@ -21,19 +21,19 @@
       {
         "command": ".agents/hooks/pre_commit_guard.py",
         "timeout": 60,
-        "matcher": "^(Bash|(developer__)?shell)$"
+        "matcher": "^(Shell)$"
       },
       {
         "command": ".agents/hooks/git_guard.py",
         "timeout": 15,
-        "matcher": "^(Bash|(developer__)?shell)$"
+        "matcher": "^(Shell)$"
       }
     ],
     "postToolUse": [
       {
         "command": ".agents/hooks/untrusted_content.py",
         "timeout": 10,
-        "matcher": "^(Bash|Read)$"
+        "matcher": "^(Shell|Read)$"
       },
       {
         "command": ".agents/hooks/untrusted_content.py",

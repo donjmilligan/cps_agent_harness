@@ -13,7 +13,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "hooks": [
           {
             "type": "command",
@@ -33,7 +33,7 @@
         ]
       },
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "hooks": [
           {
             "type": "command",
@@ -43,7 +43,7 @@
         ]
       },
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "hooks": [
           {
             "type": "command",

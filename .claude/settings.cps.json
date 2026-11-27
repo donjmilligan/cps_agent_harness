@@ -13,7 +13,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "hooks": [
           {
             "type": "command",
@@ -35,22 +35,24 @@
         ]
       },
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "hooks": [
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PROJECT_DIR}/.agents/hooks/pre_commit_guard.py\"",
-            "timeout": 60
+            "timeout": 60,
+            "onFailure": "block"
           }
         ]
       },
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
         "hooks": [
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PROJECT_DIR}/.agents/hooks/git_guard.py\"",
-            "timeout": 15
+            "timeout": 15,
+            "onFailure": "block"
           }
         ]
       }

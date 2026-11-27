@@ -38,8 +38,9 @@ Gemini (.../gemini-cli/blob/main/docs/hooks/index.md and reference.md,
 2026-11-27): stdout must hold only the final JSON object; BeforeTool decides
 with top-level ``decision`` (``allow``/``deny``, alias ``block``) and ``reason``.
 
-Known protocol gaps that live outside this lane are listed in ``GAPS`` as
-strict xfails: each must keep failing until its owner fixes it.
+Known protocol gaps are listed in ``GAPS`` as strict xfails: each must keep
+failing until it is fixed. None are open: Codex's outbound "ask" now denies
+(``hooklib.NO_ASK``), and session_start.py answers Cursor and Gemini in JSON.
 """
 
 from __future__ import annotations
@@ -163,21 +164,7 @@ MCP_TOOLS = {
     "PostToolUse": ("mcp__claude_ai_Slack__slack_read_thread", {"channel_id": "C0TEST"}),
 }
 #: (runtime, event, script, label) -> why it fails today. Strict: each must fail.
-CODEX_ASK = (
-    "outbound_guard.py answers Codex (a Claude-shaped payload) with permissionDecision 'ask', "
-    "which Codex does not support: it reports the error and runs the call. Owner: "
-    "outbound_guard.py / hooklib.runtime; do not fix here (outbound_guard is being changed)."
-)
-PLAIN_SESSION_START = (
-    "session_start.py answers every payload with hook_event_name in Claude Code's plain-text "
-    "protocol; Cursor and Gemini read only a JSON object on stdout. Owner: session_start.py."
-)
-GAPS: dict[tuple[str, str, str, str], str] = {
-    ("codex", "PreToolUse", "outbound_guard.py", "slack-send"): CODEX_ASK,
-    ("codex", "PreToolUse", "outbound_guard.py", "mcp"): CODEX_ASK,
-    ("cursor", "SessionStart", "session_start.py", "payload"): PLAIN_SESSION_START,
-    ("gemini", "SessionStart", "session_start.py", "payload"): PLAIN_SESSION_START,
-}
+GAPS: dict[tuple[str, str, str, str], str] = {}
 
 
 def cases() -> list[Any]:
@@ -319,3 +306,51 @@ def test_checker_rejects_known_bad_output(
 )
 def test_checker_accepts_valid_output(runtime: str, event: str, result: Result) -> None:
     assert protocol_problems(runtime, event, result) == []
+
+
+@pytest.mark.parametrize("runtime", ["codex", "cursor", "gemini", "goose"])
+def test_outbound_denies_where_the_runtime_cannot_ask(repo: Repo, runtime: str) -> None:
+    """A write Claude Code would ask about is refused (exit 2) where "ask" is not enforced."""
+    (repo.path / "draft.txt").write_text("hello\n")
+    event = payload(runtime, "PreToolUse", repo.path, SLACK_SEND)
+    result = run("outbound_guard.py", event, runtime=runtime, project=repo.path)
+    assert (result.returncode, result.stdout) == (2, "")
+    assert "cannot ask from a hook" in result.stderr
+
+
+def test_outbound_still_asks_in_claude_code(repo: Repo) -> None:
+    """Positive control for the deny test: the same write asks in Claude Code."""
+    (repo.path / "draft.txt").write_text("hello\n")
+    event = payload("claude", "PreToolUse", repo.path, SLACK_SEND)
+    result = run("outbound_guard.py", event, runtime="claude", project=repo.path)
+    assert result.returncode == 0
+    assert json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"] == "ask"
+
+
+@pytest.mark.parametrize(
+    ("runtime", "key"),
+    [("cursor", "additional_context"), ("gemini", "hookSpecificOutput"), ("goose", "banner")],
+)
+def test_session_start_answers_json_runtimes_in_json(repo: Repo, runtime: str, key: str) -> None:
+    result = run(
+        "session_start.py",
+        payload(runtime, "SessionStart", repo.path),
+        runtime=runtime,
+        project=repo.path,
+    )
+    obj = json.loads(result.stdout)
+    text = obj[key]["additionalContext"] if key == "hookSpecificOutput" else obj[key]
+    assert text.startswith("cps harness session start")
+    if key == "hookSpecificOutput":
+        assert obj[key]["hookEventName"] == "SessionStart"
+
+
+def test_session_start_stays_plain_text_for_claude_and_codex(repo: Repo) -> None:
+    for runtime in ("claude", "codex"):
+        result = run(
+            "session_start.py",
+            payload(runtime, "SessionStart", repo.path),
+            runtime=runtime,
+            project=repo.path,
+        )
+        assert result.stdout.startswith("cps harness session start"), runtime

@@ -7,7 +7,7 @@
     },
     {
       "event": "PreToolUse",
-      "matcher": "^(Bash|(developer__)?shell)$",
+      "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
       "command": "outbound_guard.py",
       "timeout": 10,
       "onFailure": "block"
@@ -21,15 +21,17 @@
     },
     {
       "event": "PreToolUse",
-      "matcher": "^(Bash|(developer__)?shell)$",
+      "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
       "command": "pre_commit_guard.py",
-      "timeout": 60
+      "timeout": 60,
+      "onFailure": "block"
     },
     {
       "event": "PreToolUse",
-      "matcher": "^(Bash|(developer__)?shell)$",
+      "matcher": "^(Bash|Shell|run_shell_command|(developer__)?shell)$",
       "command": "git_guard.py",
-      "timeout": 15
+      "timeout": 15,
+      "onFailure": "block"
     },
     {
       "event": "PostToolUse",

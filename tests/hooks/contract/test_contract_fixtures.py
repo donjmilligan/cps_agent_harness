@@ -7,12 +7,12 @@ that starts mapping a new event fails here until the fixture exists.
 The second half checks the wiring the fixtures imply: in each runtime's
 *rendered* config, the shell guards' matcher must fire for the tool name that
 runtime really sends, and the guard scripts must recognise that tool name.
-Cursor (``Shell``) and Gemini (``run_shell_command``) fail both today: the
-renderers pass the regex matcher ``^(Bash|(developer__)?shell)$`` through
-untranslated, and ``hooklib.SHELL_TOOL`` knows only Claude and goose names.
-FINDINGS.md section 2 ("Matchers need translating per runtime") predicted
-this; the fix is a contract change (a tool-name map per adapter), so these
-stay strict xfails until the orchestrator rules on it.
+Cursor (``Shell``) and Gemini (``run_shell_command``) used to fail both: the
+renderers passed the regex matcher through untranslated, and
+``hooklib.SHELL_TOOL`` knew only Claude and goose names (FINDINGS.md section 2,
+"Matchers need translating per runtime"). ``cps_harness.hookmap`` now narrows
+the matcher to each runtime's shell name, and ``hooklib.SHELL_TOOL`` accepts
+all of them.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from contractkit import (
     CWD,
     FIXTURES,
     GUARDS,
+    HOOKS_JSON,
     RUNTIMES,
     fixture_path,
     hook_events,
@@ -33,20 +34,14 @@ from contractkit import (
     rendered_matchers,
     runtimes_for,
 )
+from hookkit import REPO
+
+from cps_harness import hookmap
+from cps_harness.context import RenderContext
+from cps_harness.renderers import codex
 
 EXPECTED = sorted((rt.name, event) for event in hook_events() for rt in runtimes_for(event))
 TOOL_EVENTS = {"PreToolUse", "PostToolUse"}
-UNTRANSLATED = (
-    "the {rt} renderer passes the regex shell matcher through unchanged, so it never "
-    "matches {tool!r}: the guards never run in {rt}. Needs a per-adapter tool-name map "
-    "(contract change, FINDINGS #3)."
-)
-UNRECOGNISED = (
-    "hooklib.SHELL_TOOL / git_guard.SHELL_TOOL_PATTERN accept only Bash and goose's shell, "
-    "so a {rt} payload ({tool!r}) is ignored. Must change together with the hooks.json "
-    "matcher (tests/hooks/test_hooks_json.py pins them equal)."
-)
-GAP_RUNTIMES = {"cursor", "gemini"}
 
 
 def test_every_runtime_event_pair_has_a_fixture_and_nothing_else() -> None:
@@ -68,25 +63,46 @@ def test_fixture_names_the_event_the_way_the_runtime_does(runtime: str, event: s
 
 @pytest.mark.parametrize(("runtime", "event"), EXPECTED, ids=lambda v: str(v))
 def test_runtime_detection_picks_the_protocol_the_fixture_needs(runtime: str, event: str) -> None:
-    """goose payloads get goose's protocol; every other runtime here is Claude-shaped."""
-    expected = hooklib.GOOSE if runtime == "goose" else hooklib.CLAUDE
-    assert hooklib.runtime(payload(runtime, event, "/x")) == expected
+    """Each payload is answered in its own runtime's protocol (``hooklib.runtime``).
+
+    Codex's SessionStart and SessionEnd carry no ``turn_id`` and read as Claude
+    Code's, whose protocol Codex accepts for them; the rendered
+    ``CPS_HOOK_RUNTIME=codex`` covers them anyway (next tests).
+    """
+    event_payload = payload(runtime, event, "/x")
+    expected = runtime
+    if runtime == "codex" and "turn_id" not in event_payload:
+        expected = hooklib.CLAUDE
+    assert hooklib.runtime(event_payload) == expected
 
 
-def _xfail(runtime: str, reason: str) -> list[pytest.MarkDecorator]:
-    if runtime not in GAP_RUNTIMES:
-        return []
-    tool = RUNTIMES[runtime].shell_tool
-    return [pytest.mark.xfail(strict=True, reason=reason.format(rt=runtime, tool=tool))]
+def test_codex_turn_scoped_fixtures_carry_turn_id() -> None:
+    """Positive control for the codex row above: the payload signal really is tested."""
+    for event in ("PreToolUse", "PostToolUse", "Stop"):
+        assert "turn_id" in payload("codex", event, "/x"), event
+    assert "turn_id" not in payload("claude", "PreToolUse", "/x")  # absence-ok: the contrast
+
+
+@pytest.mark.parametrize("forced", ["codex", "cursor", "gemini", "goose", "claude"])
+def test_runtime_variable_overrides_the_payload(
+    monkeypatch: pytest.MonkeyPatch, forced: str
+) -> None:
+    monkeypatch.setenv(hooklib.RUNTIME_VAR, forced)
+    assert hooklib.runtime(payload("claude", "PreToolUse", "/x")) == forced
+
+
+def test_rendered_codex_commands_name_their_runtime() -> None:
+    """Every codex hook command sets CPS_HOOK_RUNTIME=codex, as contractkit.run assumes."""
+    ctx = RenderContext(repo_root=REPO, agents_dir=REPO / ".agents", runtime="codex")
+    hooks = json.loads(next(iter(codex.render(HOOKS_JSON, ctx).values())))["hooks"]
+    commands = [h["command"] for groups in hooks.values() for g in groups for h in g["hooks"]]
+    assert len(commands) >= 8
+    assert all(c.startswith("CPS_HOOK_RUNTIME=codex ") for c in commands), commands
 
 
 @pytest.mark.parametrize(
     ("runtime", "guard"),
-    [
-        pytest.param(rt, guard, id=f"{rt}-{guard}", marks=_xfail(rt, UNTRANSLATED))
-        for rt in RUNTIMES
-        for guard in GUARDS
-    ],
+    [pytest.param(rt, guard, id=f"{rt}-{guard}") for rt in RUNTIMES for guard in GUARDS],
 )
 def test_rendered_shell_matcher_fires_for_the_runtime_shell_tool(runtime: str, guard: str) -> None:
     matchers = rendered_matchers(runtime)[guard]
@@ -94,10 +110,24 @@ def test_rendered_shell_matcher_fires_for_the_runtime_shell_tool(runtime: str, g
     assert any(m in (None, "", "*") or re.search(m, tool) for m in matchers), (matchers, tool)
 
 
-@pytest.mark.parametrize(
-    "runtime",
-    [pytest.param(rt, marks=_xfail(rt, UNRECOGNISED)) for rt in RUNTIMES],
-)
+@pytest.mark.parametrize("runtime", ["cursor", "gemini"])
+def test_rendered_shell_matcher_is_narrowed_to_the_runtime(runtime: str) -> None:
+    """The guards' matcher names only the runtime's own shell tool there."""
+    tool = RUNTIMES[runtime].shell_tool
+    for guard in GUARDS:
+        assert f"^({tool})$" in rendered_matchers(runtime)[guard], guard
+
+
+@pytest.mark.parametrize("runtime", list(RUNTIMES))
 def test_guards_recognise_the_runtime_shell_tool(runtime: str) -> None:
     event = payload(runtime, "PreToolUse", "/x", "git status")
     assert hooklib.bash_command(event) == "git status"
+
+
+def test_shell_tool_table_matches_the_fixtures() -> None:
+    """hookmap's table of shell names agrees with the runtimes the fixtures model."""
+    assert {rt: hookmap.SHELL_TOOLS[rt][0] for rt in RUNTIMES} == {
+        rt.name: rt.shell_tool for rt in RUNTIMES.values()
+    }
+    for names in hookmap.SHELL_TOOLS.values():
+        assert all(hooklib.SHELL_TOOL.match(name) for name in names), names

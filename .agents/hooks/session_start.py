@@ -15,9 +15,17 @@ Merged from wall3_agent's ``session_start.py`` and the goose harness plugin's
   ``.env`` files at the project root and the primary checkout (worktrees don't
   carry ``.env``).
 
-Output protocol: plain stdout for Claude Code (added to the session's
-context); ``{"banner": "..."}`` for goose (shown to the user). Every git and
-network call is time-limited. Never blocks: always exits 0.
+Output protocol, by ``hooklib.runtime`` (docs checked 2026-11-27):
+
+* Claude Code and Codex: plain stdout, added to the session's context.
+* goose: ``{"banner": "..."}``, shown to the user.
+* Cursor: ``{"additional_context": "..."}``; Cursor reads only JSON on stdout
+  (https://cursor.com/docs/agent/hooks, sessionStart output).
+* Gemini CLI: ``{"hookSpecificOutput": {"hookEventName": "SessionStart",
+  "additionalContext": "..."}}``; stdout must hold only that JSON object
+  (gemini-cli docs/hooks/reference.md, SessionStart output).
+
+Every git and network call is time-limited. Never blocks: always exits 0.
 """
 
 from __future__ import annotations
@@ -147,11 +155,20 @@ def main() -> int:
         text = "\n".join(report(project))
     except Exception as exc:  # noqa: BLE001 - never break a session start
         text = f"{TITLE}: report failed ({exc!r}). Check branches and claims by hand."
-    if hooklib.runtime(event) == hooklib.GOOSE:
-        sys.stdout.write(json.dumps({"banner": text}) + "\n")
-    else:
-        sys.stdout.write(text + "\n")
+    sys.stdout.write(render(text, hooklib.runtime(event)) + "\n")
     return 0
+
+
+def render(text: str, runtime: str) -> str:
+    """The report in ``runtime``'s SessionStart output protocol (module docstring)."""
+    if runtime == hooklib.GOOSE:
+        return json.dumps({"banner": text})
+    if runtime == hooklib.CURSOR:
+        return json.dumps({"additional_context": text})
+    if runtime == hooklib.GEMINI:
+        specific = {"hookEventName": "SessionStart", "additionalContext": text}
+        return json.dumps({"hookSpecificOutput": specific})
+    return text
 
 
 if __name__ == "__main__":

@@ -33,10 +33,14 @@ allow). Denies, and the dry-run/sha256 flow, are unchanged. The SessionEnd
 event (same script) deletes the session's grants. ``cps approve`` run through
 the shell asks, showing the grant; a commit that changes approvals.toml asks.
 
-In goose there is no "ask": a hook allows (exit 0, empty stdout) or denies
-(exit 2, reason on stderr). Both deny and ask become a deny there, so the
-owner-token CLIs never write from an unattended goose run. goose's own
-Slack/ClickUp MCP tools are not ``mcp__``-named and are gated by the servers.
+Only Claude Code can ask from a PreToolUse hook. goose has no "ask"; Codex
+parses it but "continues the tool call"; Cursor accepts it but does not
+enforce it; Gemini's BeforeTool decides only allow or deny
+(``hooklib.NO_ASK``, with sources). In those runtimes a hook allows (exit 0,
+empty stdout) or denies (exit 2, reason on stderr), and both deny and ask
+become a deny, so the owner-token CLIs never write from a run nobody is
+watching. goose's own Slack/ClickUp MCP tools are not ``mcp__``-named and are
+gated by the servers.
 
 Fallback heuristics (ask) catch writes that do not go through the CLI's verb
 parser: raw API hosts, token variable names, ``.env``, the CLIs' Python
@@ -45,9 +49,12 @@ hook cannot read. Exactly what is and is not caught: .agents/hooks/README.md.
 
 The hook never blocks on I/O: the text file is ``stat``-ed first and only a
 regular file is opened (non-blocking), so a FIFO cannot stall it past its
-timeout. If evaluating any call raises, it asks; a guard that crashes open is
-no guard. ``onFailure: "block"`` on its hooks.json entries covers a timeout
-where the runtime supports it (Claude Code >= 2.1.295).
+timeout. Fail mode, the owner's ruling "Block on crash only", with this guard
+as the stated exception: an unguarded send is the worst outcome, so it blocks
+(exit 2) both when it crashes (traceback on stderr) and when stdin is not a
+payload it can judge (empty, not JSON, not an object, no tool name, a shell
+call with no command string). ``onFailure: "block"`` on its hooks.json entries
+covers a timeout where the runtime supports it (Claude Code >= 2.1.295).
 """
 
 from __future__ import annotations
@@ -82,13 +89,18 @@ GOOSE_ASK_PREFIX = (
     "interactive Claude Code session, or post through the harness MCP server "
     "(allowlisted channels only).\n"
 )
+MALFORMED = (
+    "outbound_guard: {what}, so this call is blocked. An unguarded Slack/ClickUp write is "
+    "the worst outcome, so this guard never passes input it cannot judge.\n"
+)
+SESSION_END = ("SessionEnd", "sessionEnd")  # Claude Code, Codex, Gemini, goose; Cursor
 
 
 def respond(decision: str, reason: str, runtime: str = hooklib.CLAUDE) -> int:
     """Write the decision in the runtime's protocol; return the exit code."""
-    if runtime == hooklib.GOOSE:
+    if runtime in hooklib.NO_ASK:
         if decision == "allow":
-            return 0  # goose: exit 0 with empty stdout lets the call run
+            return 0  # exit 0 with empty stdout lets the call run
         prefix = GOOSE_ASK_PREFIX if decision == "ask" else "outbound_guard: "
         sys.stderr.write(prefix + reason + "\n")
         return 2
@@ -775,7 +787,6 @@ def heuristics(analysis: hooklib.Analysis, cli_simples: set[int]) -> list[str]:
     return seen
 
 
-
 # ------------------------------------------------------- standing approvals
 #
 # Per-write approval is the default. A grant (`cps approve <class>`) lets one
@@ -818,6 +829,7 @@ MCP_WRITES = {
     ("clickup", "set_status"): ("tracker-status", ("task_id", "status", "comment")),
 }
 _STORE_MARKER = re.compile(r"approvals(?:\.local)?\.toml|cps/approvals\b|cps_harness[./]approvals")
+
 
 class Malformed(ValueError):
     """An approvals file is malformed: none of its grants count."""
@@ -1391,24 +1403,38 @@ def end_session(event: dict[str, Any]) -> None:
             continue  # unreadable files are ignored by the guard anyway
 
 
+def unjudgeable(event: dict[str, Any]) -> str | None:
+    """Why this payload cannot be judged (it is then blocked), or None."""
+    tool_name = event.get("tool_name")
+    if not isinstance(tool_name, str) or not tool_name:
+        return "the payload names no tool"
+    if hooklib.SHELL_TOOL.match(tool_name) and hooklib.bash_command(event) is None:
+        return f"the {tool_name} call carries no command string"
+    return None
+
+
 def main() -> int:
     event = hooklib.read_event()
     if event is None:
-        return 0
-    if (event.get("hook_event_name") or event.get("event")) == "SessionEnd":
+        sys.stderr.write(
+            MALFORMED.format(what="stdin is not a hook payload (empty, not JSON, or not an object)")
+        )
+        return 2
+    if (event.get("hook_event_name") or event.get("event")) in SESSION_END:
         try:
             end_session(event)
         except Exception as exc:  # noqa: BLE001 - never break a session's end
             sys.stderr.write(f"outbound_guard: session-end cleanup failed ({exc!r})\n")
         return 0
-    runtime = hooklib.runtime(event)
     try:
+        problem = unjudgeable(event)
+        if problem:
+            sys.stderr.write(MALFORMED.format(what=problem))
+            return 2
+        runtime = hooklib.runtime(event)
         result = decide(event)
-    except Exception as exc:  # noqa: BLE001 - fail toward asking, never toward silence
-        result = (
-            "ask",
-            f"outbound_guard could not evaluate this call ({exc!r}); review it by hand.",
-        )
+    except Exception:  # noqa: BLE001 - owner ruling: block on crash
+        return hooklib.crash("outbound_guard")
     if result:
         return respond(*result, runtime=runtime)
     return 0

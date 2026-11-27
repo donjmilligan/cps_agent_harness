@@ -17,8 +17,16 @@ the commit uses ``-a``, plus whatever a ``git add`` earlier in the same
 command would stage (found with ``git add --dry-run``), because at PreToolUse
 time that ``git add`` has not run yet. Otherwise exit 0 with no output.
 
-Exit 2 blocks in every runtime this harness wires (Claude Code and goose both
-read exit 2 as "deny, stderr is the reason"). ``git_guard.py`` is its sibling:
+Exit 2 blocks in every runtime this harness wires (Claude Code, goose, Codex,
+Cursor and Gemini CLI all read exit 2 as "deny, stderr is the reason").
+
+Fail mode, the owner's ruling "Block on crash only": stdin that is not a shell
+tool payload passes (usually a payload shape nobody has seen yet); git that
+cannot be started passes with a note on stderr (the commit cannot run
+either); any other exception, a git call that times out included, blocks
+with its traceback on stderr.
+
+``git_guard.py`` is its sibling:
 it refuses ``git add`` of secret-looking *paths* and unsafe pushes/commits;
 this hook inspects what a commit would actually *contain*.
 """
@@ -245,14 +253,21 @@ def violations(command: str, cwd: str) -> list[str]:
 def main() -> int:
     event = hooklib.read_event()
     if event is None:
-        return 0
+        return 0  # malformed or empty stdin passes (owner ruling)
+    try:
+        return check(event)
+    except Exception:  # noqa: BLE001 - owner ruling: block on crash only
+        return hooklib.crash("pre_commit_guard")
+
+
+def check(event: dict[str, object]) -> int:
     command = hooklib.bash_command(event)
     if not command or "git" not in command or "commit" not in command:
         return 0
     try:
         problems = violations(command, hooklib.event_cwd(event))
-    except (OSError, subprocess.SubprocessError) as exc:
-        sys.stderr.write(f"pre_commit_guard: could not inspect the commit ({exc}); allowing.\n")
+    except OSError as exc:
+        sys.stderr.write(f"pre_commit_guard: could not run git ({exc}); allowing.\n")
         return 0
     if not problems:
         return 0

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/session_start.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/session_start.py",
             "timeout": 30
           }
         ]
@@ -13,11 +13,11 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(?:Bash)$",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
             "timeout": 10
           }
         ]
@@ -27,27 +27,27 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
             "timeout": 10
           }
         ]
       },
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(?:Bash)$",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/pre_commit_guard.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/pre_commit_guard.py",
             "timeout": 60
           }
         ]
       },
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(?:Bash)$",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/git_guard.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/git_guard.py",
             "timeout": 15
           }
         ]
@@ -55,11 +55,11 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "^(Bash|Read)$",
+        "matcher": "^(?:Bash|Read)$",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/untrusted_content.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/untrusted_content.py",
             "timeout": 10
           }
         ]
@@ -69,7 +69,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/untrusted_content.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/untrusted_content.py",
             "timeout": 10
           }
         ]
@@ -80,7 +80,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/notify.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/notify.py",
             "timeout": 10
           }
         ]
@@ -89,7 +89,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/weakened_tests.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/weakened_tests.py",
             "timeout": 30
           }
         ]
@@ -100,7 +100,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
+            "command": "CPS_HOOK_RUNTIME=codex \"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
             "timeout": 10
           }
         ]

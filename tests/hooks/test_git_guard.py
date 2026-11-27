@@ -6,6 +6,8 @@ blocked everything (or nothing) fails half of each pair.
 
 from __future__ import annotations
 
+import io
+import json
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -300,11 +302,33 @@ def test_non_shell_tools_are_allowed(repo: Repo, tool_name: str) -> None:
         '{"tool_name": 7, "tool_input": {"command": "git push -f"}}',
     ],
 )
-def test_unusable_input_is_allowed_without_crashing(stdin: str) -> None:
-    result = run_script("git_guard.py", stdin)
+def test_malformed_input_passes_but_a_crash_would_block(stdin: str) -> None:
+    """Owner ruling "Block on crash only": malformed stdin passes (an unseen payload shape)."""
+    result = run_script("git_guard.py", stdin)  # weakened-ok: owner ruling "Block on crash only"
     assert result.returncode == 0
     assert result.stdout == ""
-    assert "Traceback" not in result.stderr
+    assert "Traceback" not in result.stderr  # absence-ok: malformed input is not a crash
+
+
+def test_an_internal_error_blocks_with_its_traceback(
+    repo: Repo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The other half of the ruling: an exception inside the guard exits 2 with a traceback."""
+    import git_guard
+
+    def boom(command: str, ctx: object) -> list[str]:
+        raise RuntimeError("injected crash")
+
+    monkeypatch.setattr(git_guard, "evaluate_command", boom)
+    stdin = json.dumps(
+        {
+            "tool_name": "shell",
+            "tool_input": {"command": "git status"},
+            "working_dir": str(repo.path),
+        }
+    )
+    monkeypatch.setattr("sys.stdin", io.StringIO(stdin))
+    assert git_guard.main() == 2
 
 
 def test_unusable_input_positive_control(repo: Repo) -> None:

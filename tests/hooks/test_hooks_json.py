@@ -258,10 +258,16 @@ def test_outbound_guard_blocks_when_it_fails_or_times_out() -> None:
         assert entry.get("onFailure") == "block", entry
 
 
-def test_git_guard_fails_open() -> None:
-    """goose's rule for the git guard: a broken guard must not brick a session."""
-    (entry,) = [e for e in ENTRIES if e["command"] == "git_guard.py"]
-    assert "onFailure" not in entry
+def test_shell_guards_block_when_they_fail_or_time_out() -> None:
+    """The owner's ruling "Block on crash only": a crashed or timed-out shell guard blocks.
+
+    Malformed stdin still passes these two (their own tests); a process failure,
+    which only the runtime can see, blocks via onFailure.
+    """
+    # weakened-ok: owner ruling "Block on crash only" replaces the old fails-open rule
+    for script in ("git_guard.py", "pre_commit_guard.py"):
+        (entry,) = [e for e in ENTRIES if e["command"] == script]
+        assert entry.get("onFailure") == "block", entry
 
 
 def test_shell_matcher_is_the_pattern_the_guards_check() -> None:
@@ -393,6 +399,7 @@ STDLIB_ROOTS = {
     "sys",
     "time",
     "tomllib",
+    "traceback",
     "typing",
     "unicodedata",
     "urllib",

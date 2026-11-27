@@ -22,7 +22,7 @@ import shlex
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
-from cps_harness import frontmatter
+from cps_harness import frontmatter, hookmap
 from cps_harness.mcp import servers as mcp_servers
 
 if TYPE_CHECKING:
@@ -146,7 +146,14 @@ def _matcher(matcher: str | None) -> str | None:
     if _ALTERNATION.match(matcher):
         mapped = dict.fromkeys(TOOL_TYPES.get(t, t) for t in matcher.split("|"))
         return "|".join(mapped)
-    return matcher  # regex the contract can't translate: passed through unchanged
+    return _closed_matcher(matcher)
+
+
+def _closed_matcher(matcher: str) -> str:
+    """A regex over a closed set of names (the shell guards' matcher) becomes the
+    same set in Cursor tool types, anchored; anything else passes through unchanged."""
+    names = hookmap.tool_names(matcher, TOOL_TYPES)
+    return matcher if names is None else hookmap.anchored(names)
 
 
 def _hooks(src: Path, ctx: RenderContext) -> str:

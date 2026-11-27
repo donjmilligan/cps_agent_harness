@@ -4,6 +4,7 @@
   "cwd": "__CWD__",
   "hook_event_name": "Stop",
   "model": "example-model",
+  "turn_id": "turn-test",
   "stop_hook_active": false,
   "last_assistant_message": "Done."
 }

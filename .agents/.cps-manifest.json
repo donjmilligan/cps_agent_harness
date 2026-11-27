@@ -350,8 +350,8 @@
       "kind": "render",
       "runtime": "claude",
       "source": ".agents/hooks/hooks.json",
-      "sha256": "94efbc2e9669691df0bdf7d7f60fa1cde0198b1093763fac107e643a86536b37",
-      "source_sha256": "13d87e34f1ff851de19ad81dc3f985b9f858f9b98294432bcea8f47e184ca243",
+      "sha256": "dafcd2c5f84e6c540c3b1a11f489ffcfaa8f576a18e8a00b935ea2e300c87378",
+      "source_sha256": "56e4eda14f821139c4d14916da4c9498423e37d4bf7635769b61f63f38babde4",
       "runtimes": [
         "claude"
       ]
@@ -577,8 +577,8 @@
       "kind": "render",
       "runtime": "codex",
       "source": ".agents/hooks/hooks.json",
-      "sha256": "148f34b5b2cf034c7a50cddf92b813d49c9ee12fb5bdc8a12956fa40ceba7196",
-      "source_sha256": "13d87e34f1ff851de19ad81dc3f985b9f858f9b98294432bcea8f47e184ca243",
+      "sha256": "b01c67faeebfbc89871fbd5c205221f30ae97ed915ab05c8e2649cc24453715c",
+      "source_sha256": "56e4eda14f821139c4d14916da4c9498423e37d4bf7635769b61f63f38babde4",
       "runtimes": [
         "codex"
       ]
@@ -885,8 +885,8 @@
       "kind": "render",
       "runtime": "cursor",
       "source": ".agents/hooks/hooks.json",
-      "sha256": "55668b9015509393d7535367bb8539f1be68ce30bd73d7dc082cd5efed68a8c6",
-      "source_sha256": "13d87e34f1ff851de19ad81dc3f985b9f858f9b98294432bcea8f47e184ca243",
+      "sha256": "dfcd0be69b4f59ef1ce83b63297de0481cc60b775486b197830460c2ea2384a6",
+      "source_sha256": "56e4eda14f821139c4d14916da4c9498423e37d4bf7635769b61f63f38babde4",
       "runtimes": [
         "cursor"
       ]
@@ -1325,8 +1325,8 @@
       "kind": "merge-json",
       "runtime": "gemini",
       "source": ".agents",
-      "sha256": "960fe357a86de6beb3b538156699444f567f92028daed01359b9e23745e1d42c",
-      "source_sha256": "d9e6bdf8d89d1e602f2660c6cd119e511025834b58b4dc23c37b044b4c6b1903",
+      "sha256": "7c5381e82354b8dc70caf3f0da1fa4163adf4e0477eecaeda2c34b1455eccdd6",
+      "source_sha256": "95147c27d9f8a979f626c916d31d14610b20687bafc4f066e8f113db1c38e75d",
       "runtimes": [
         "gemini"
       ],
@@ -1338,8 +1338,8 @@
         },
         "hooks": {
           "SessionStart": "f082e504522930e378228c70ebec1d2514f1eff89353fa585d48100cc6eef50d",
-          "BeforeTool": "026db87b96a11f4376a10dd7325c6611a06d0070f0b54f52902f771391d33845",
-          "AfterTool": "9bd3abeb494d2bc8e5161724c131c60d57eae9a2e1a577b9b3ff54e5ca112f63",
+          "BeforeTool": "35c04d843220eb7996f89b640a43adf02659df9e822efb251779ab06901ab344",
+          "AfterTool": "7040ad8cc4eadd6219e9d60840e5bccb55bab224c0e496164e82349b3a17d617",
           "AfterAgent": "38f8981e6bc7b540d03a3ec4b4af5bc576b167f71b13a383be18db6b9a67669c",
           "SessionEnd": "6a00f699471c0b7ed7daabd800461067d07bc31335b5ad77074d3e831e8e8174"
         }
@@ -1537,8 +1537,8 @@
       "kind": "render",
       "runtime": "copilot",
       "source": ".agents/hooks/hooks.json",
-      "sha256": "fba71b3d3ae249df041918c6c942af3b6553e9e798bca66ad2a2bb1d2e587e9e",
-      "source_sha256": "13d87e34f1ff851de19ad81dc3f985b9f858f9b98294432bcea8f47e184ca243",
+      "sha256": "87f27ca66d8a09e70c3fa5d55581e1b3f4f80b3701715dcef8a2fa50d56ea20b",
+      "source_sha256": "56e4eda14f821139c4d14916da4c9498423e37d4bf7635769b61f63f38babde4",
       "runtimes": [
         "copilot"
       ]
@@ -2164,8 +2164,8 @@
       "kind": "render",
       "runtime": "grok",
       "source": ".agents/hooks",
-      "sha256": "bb1a157b450d7de99a7ce75c1fbb24e93f80dac69b36d2c44a4035564e4b2e09",
-      "source_sha256": "1247ec6d775ea0722154cbec29d4b7e064a535e7d7613a80b058b58453d48401",
+      "sha256": "f7641647b6489d28aaac5df76c6ba4c8da7a4c3ad6d8e99b426813d3a5399fe1",
+      "source_sha256": "04aa8acebdbb7a8b1b8769cb11746a8867f5c82c7866eda2b6e8e69415e3fb96",
       "runtimes": [
         "grok"
       ]

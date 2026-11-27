@@ -10,8 +10,10 @@ Every hook reads one JSON object from stdin. Two payload dialects are spoken:
   PreToolUse hook allows only with exit 0 and empty stdout, denies with exit 2
   and the reason on stderr, and has no "ask".
 
-Other runtimes are wired by their adapters to send one of these two shapes.
-``runtime(event)`` tells them apart; ``CPS_HOOK_RUNTIME`` overrides it.
+Codex, Cursor and Gemini CLI send Claude-like payloads with their own output
+rules (no "ask" anywhere but Claude Code; Cursor and Gemini read only JSON on
+stdout). ``runtime(event)`` tells all five apart; ``CPS_HOOK_RUNTIME``
+overrides it, and the Codex renderer sets it on every command it writes.
 
 This module also turns a shell ``tool_input.command`` into the simple commands
 it would run, and classifies calls to the Slack/ClickUp CLIs and MCP servers
@@ -35,6 +37,7 @@ import os
 import re
 import shlex
 import sys
+import traceback
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -42,11 +45,40 @@ from typing import Any
 
 HOOKS_DIR = os.path.dirname(os.path.abspath(__file__))
 
-#: goose's developer extension is unprefixed (``shell``); older builds prefix it.
-SHELL_TOOL = re.compile(r"^(Bash|(developer__)?shell)$")
+#: The shell tool's name in each runtime's hook payloads: ``Bash`` (Claude Code;
+#: Codex sends shell and unified exec as ``Bash``), ``Shell`` (Cursor's
+#: preToolUse tool type), ``run_shell_command`` (Gemini CLI), ``shell`` (goose's
+#: developer extension; older builds prefix it ``developer__``). Sources: the
+#: docstring of ``tests/hooks/contract/contractkit.py``. hooks.json's shell
+#: matcher is this exact pattern (``tests/hooks/test_hooks_json.py``); each
+#: renderer narrows it to its own runtime's name (``cps_harness.hookmap``).
+SHELL_TOOL = re.compile(r"^(Bash|Shell|run_shell_command|(developer__)?shell)$")
 RUNTIME_VAR = "CPS_HOOK_RUNTIME"
 CLAUDE = "claude"
 GOOSE = "goose"
+CODEX = "codex"
+CURSOR = "cursor"
+GEMINI = "gemini"
+RUNTIMES = (CLAUDE, GOOSE, CODEX, CURSOR, GEMINI)
+#: Runtimes whose PreToolUse hooks cannot ask the user: goose has no "ask";
+#: Codex parses it, "marks the hook run as failed ... and continues the tool
+#: call"; Cursor accepts it "but [it is] not enforced for preToolUse today";
+#: Gemini's BeforeTool decides only allow/deny. A guard that would ask denies
+#: there instead (exit 2, reason on stderr, which all four read as a block).
+NO_ASK = frozenset({GOOSE, CODEX, CURSOR, GEMINI})
+#: Gemini CLI event names no other runtime uses (docs/hooks/reference.md).
+_GEMINI_EVENTS = frozenset(
+    {
+        "BeforeTool",
+        "AfterTool",
+        "BeforeAgent",
+        "AfterAgent",
+        "BeforeModel",
+        "AfterModel",
+        "BeforeToolSelection",
+        "PreCompress",
+    }
+)
 
 
 def read_event() -> dict[str, Any] | None:
@@ -63,25 +95,69 @@ def read_event() -> dict[str, Any] | None:
 
 
 def runtime(event: dict[str, Any] | None) -> str:
-    """``"goose"`` or ``"claude"``: which output protocol this payload expects.
+    """Which runtime sent this payload, so the hook answers in its protocol.
 
-    goose payloads carry ``event``/``working_dir`` and never Claude Code's
-    ``hook_event_name``/``transcript_path``. Anything else is answered in Claude
-    Code's protocol, which most other runtimes' hooks also accept.
+    One of ``RUNTIMES``. ``CPS_HOOK_RUNTIME`` wins when set to one of them (the
+    Codex renderer writes ``CPS_HOOK_RUNTIME=codex`` before every command).
+    Otherwise, from the payload, each signal a field the runtime's hooks docs
+    list and the others' do not (all checked 2026-11-27):
+
+    * goose: ``event``/``working_dir`` and never ``hook_event_name`` or
+      ``transcript_path`` (``crates/goose/src/hooks/mod.rs`` ``HookContext``).
+    * Cursor: ``cursor_version``, a common field of every Cursor hook, or a
+      camelCase event name (``preToolUse``, ``sessionEnd``):
+      https://cursor.com/docs/agent/hooks.
+    * Gemini CLI: one of its own event names (``BeforeTool``, ``AfterAgent``,
+      ...), or ``timestamp``, a common field of every Gemini hook that Claude
+      Code does not send:
+      https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md.
+    * Codex: ``turn_id``, which https://learn.chatgpt.com/docs/hooks labels a
+      "Codex-specific extension" on turn-scoped events (PreToolUse,
+      PostToolUse, Stop, ...). Claude Code identifies the prompt with
+      ``prompt_id`` instead (https://code.claude.com/docs/en/hooks). Codex's
+      other extension, ``model``, is no signal: Claude Code sends it on
+      SessionStart. SessionStart and SessionEnd carry no ``turn_id``, so a
+      Codex payload of those events reads as Claude Code's, whose protocol
+      Codex accepts for them; the environment variable covers them anyway.
+
+    Anything else is answered in Claude Code's protocol.
     """
     forced = os.environ.get(RUNTIME_VAR, "").strip().lower()
-    if forced in (CLAUDE, GOOSE):
+    if forced in RUNTIMES:
         return forced
     if not isinstance(event, dict):
         return CLAUDE
-    if "hook_event_name" in event or "transcript_path" in event:
+    name = event.get("hook_event_name")
+    if name is not None or "transcript_path" in event:
+        if "cursor_version" in event or (isinstance(name, str) and name[:1].islower()):
+            return CURSOR
+        if name in _GEMINI_EVENTS or "timestamp" in event:
+            return GEMINI
+        if "turn_id" in event:
+            return CODEX
         return CLAUDE
     tool_name = event.get("tool_name")
     if "working_dir" in event or "event" in event:
         return GOOSE
-    if isinstance(tool_name, str) and tool_name != "Bash" and SHELL_TOOL.match(tool_name):
+    if isinstance(tool_name, str) and tool_name in ("shell", "developer__shell"):
         return GOOSE
     return CLAUDE
+
+
+def crash(hook: str) -> int:
+    """A guard's own exception: block, with the traceback on stderr. Returns 2.
+
+    The owner's ruling on fail mode: "Block on crash only". A guard that
+    crashes open is no guard, and the traceback makes the bug obvious. Exit 2
+    blocks in every runtime here and needs no stdout, so it is valid whatever
+    protocol the payload asked for.
+    """
+    sys.stderr.write(
+        f"{hook}: internal error, so this call is blocked (a guard never crashes open). "
+        "Fix the guard; the traceback follows.\n"
+    )
+    traceback.print_exc(file=sys.stderr)
+    return 2
 
 
 def event_cwd(event: dict[str, Any]) -> str:
@@ -108,7 +184,7 @@ def project_dir(event: dict[str, Any] | None) -> str:
 
 
 def bash_command(event: dict[str, Any]) -> str | None:
-    """The command string of a shell tool call (``Bash`` or goose's ``shell``), else None."""
+    """The command string of a shell tool call (any name in ``SHELL_TOOL``), else None."""
     tool_name = event.get("tool_name")
     if not isinstance(tool_name, str) or not SHELL_TOOL.match(tool_name):
         return None

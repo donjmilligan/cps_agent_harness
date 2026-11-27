@@ -175,5 +175,42 @@ def test_outside_a_repository_is_allowed(run_hook, make_bash_event, tmp_path):
 
 
 @pytest.mark.parametrize("stdin", ["", "garbage", "[]", '{"tool_name": "Bash"}'])
-def test_malformed_input_is_allowed(run_hook, stdin):
-    assert_allowed(run_hook(HOOK, stdin))
+def test_malformed_input_passes_per_the_fail_mode_ruling(run_hook, stdin):
+    """Owner ruling "Block on crash only": malformed stdin passes (an unseen payload shape)."""
+    assert_allowed(run_hook(HOOK, stdin))  # weakened-ok: owner ruling "Block on crash only"
+
+
+def test_an_internal_error_blocks_with_its_traceback(monkeypatch, capsys, repo):
+    """The other half of the ruling: an exception inside the guard exits 2 with a traceback."""
+    import io
+    import json
+
+    import pre_commit_guard
+
+    def boom(command, cwd):
+        raise RuntimeError("injected crash")
+
+    monkeypatch.setattr(pre_commit_guard, "violations", boom)
+    event = {"tool_name": "Bash", "tool_input": {"command": "git commit -m x"}, "cwd": str(repo)}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(event)))
+    assert pre_commit_guard.main() == 2
+    err = capsys.readouterr().err
+    assert "internal error, so this call is blocked" in err
+    assert "RuntimeError: injected crash" in err
+
+
+def test_git_that_cannot_start_still_passes(monkeypatch, capsys, repo):
+    """The anticipated failure: no git binary means the commit cannot run either."""
+    import io
+    import json
+
+    import pre_commit_guard
+
+    def missing(*args, **kwargs):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(pre_commit_guard.subprocess, "run", missing)
+    event = {"tool_name": "Bash", "tool_input": {"command": "git commit -m x"}, "cwd": str(repo)}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(event)))
+    assert pre_commit_guard.main() == 0
+    assert "could not run git" in capsys.readouterr().err

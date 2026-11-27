@@ -19,7 +19,7 @@ import shlex
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from cps_harness import frontmatter
+from cps_harness import frontmatter, hookmap
 from cps_harness.context import RenderContext
 from cps_harness.mcp import servers as mcp_servers
 
@@ -123,7 +123,14 @@ def _matcher(matcher: str) -> str:
     parts = matcher.split("|")
     if all(p in TOOLS for p in parts):
         return "|".join(dict.fromkeys(TOOLS[p] for p in parts))
-    return matcher
+    return _closed_matcher(matcher)
+
+
+def _closed_matcher(matcher: str) -> str:
+    """A regex over a closed set of names (the shell guards' matcher) becomes the
+    same set in Gemini tool names, anchored; anything else passes through unchanged."""
+    names = hookmap.tool_names(matcher, TOOLS)
+    return matcher if names is None else hookmap.anchored(names)
 
 
 def _hook_command(command: str, ctx: RenderContext) -> str:

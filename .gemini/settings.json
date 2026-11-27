@@ -45,7 +45,7 @@
     ],
     "BeforeTool": [
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(run_shell_command)$",
         "hooks": [
           {
             "type": "command",
@@ -65,7 +65,7 @@
         ]
       },
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(run_shell_command)$",
         "hooks": [
           {
             "type": "command",
@@ -75,7 +75,7 @@
         ]
       },
       {
-        "matcher": "^(Bash|(developer__)?shell)$",
+        "matcher": "^(run_shell_command)$",
         "hooks": [
           {
             "type": "command",
@@ -87,7 +87,7 @@
     ],
     "AfterTool": [
       {
-        "matcher": "^(Bash|Read)$",
+        "matcher": "^(run_shell_command|read_file)$",
         "hooks": [
           {
             "type": "command",

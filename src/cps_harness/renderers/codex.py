@@ -19,7 +19,7 @@ import shlex
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from cps_harness import frontmatter
+from cps_harness import frontmatter, hookmap
 from cps_harness.context import RenderContext
 from cps_harness.mcp import servers as mcp_servers
 
@@ -142,7 +142,25 @@ def map_matcher(event: str, matcher: str | None) -> str | None:
     if event in TOOL_EVENTS and _PLAIN_MATCHER.match(matcher):
         names = list(dict.fromkeys(TOOL_NAMES.get(n, n) for n in matcher.split("|")))
         return "^(?:" + "|".join(names) + ")$"
+    if event in TOOL_EVENTS:
+        return _closed_matcher(matcher)
     return matcher
+
+
+def _closed_matcher(matcher: str) -> str:
+    """A regex over a closed set of names (the shell guards' matcher) becomes the
+    same set in Codex tool names, anchored; anything else passes through unchanged."""
+    names = hookmap.tool_names(matcher, TOOL_NAMES)
+    return matcher if names is None else "^(?:" + "|".join(names) + ")$"
+
+
+#: Set on every rendered command: the hooks then answer in Codex's protocol (no
+#: "ask"), whatever the payload carries. See ``hooklib.runtime``.
+RUNTIME_ENV = "CPS_HOOK_RUNTIME=codex"
+
+
+def _with_runtime(command: str) -> str:
+    return f"{RUNTIME_ENV} {command}"
 
 
 def _hooks(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
@@ -159,7 +177,7 @@ def _hooks(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
             command = shlex.quote(ctx.source_path(src.parent / entry["command"]))
         else:
             command = f'"$(git rev-parse --show-toplevel)"/{hooks_dir}/{entry["command"]}'
-        handler: dict[str, Any] = {"type": "command", "command": command}
+        handler: dict[str, Any] = {"type": "command", "command": _with_runtime(command)}
         if "timeout" in entry:
             handler["timeout"] = entry["timeout"]
         group: dict[str, Any] = {}

@@ -23,7 +23,7 @@ import shlex
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from cps_harness import frontmatter
+from cps_harness import frontmatter, hookmap
 from cps_harness.context import RenderContext
 from cps_harness.mcp import servers as mcp_servers
 
@@ -98,7 +98,16 @@ def _matcher(matcher: str) -> str:
     if all(p in TOOLS for p in parts):
         names = "|".join(dict.fromkeys(TOOLS[p] for p in parts))
         return f"^(developer__)?({names})$"
-    return matcher
+    return _closed_matcher(matcher)
+
+
+def _closed_matcher(matcher: str) -> str:
+    """A regex over a closed set of names (the shell guards' matcher) becomes the
+    same set in goose tool names; anything else passes through unchanged."""
+    names = hookmap.tool_names(matcher, TOOLS)
+    if names is None:
+        return matcher
+    return "^(developer__)?(" + "|".join(names) + ")$"
 
 
 def _hooks(hooks_json: Path, ctx: RenderContext) -> dict[str, list[dict[str, Any]]]:

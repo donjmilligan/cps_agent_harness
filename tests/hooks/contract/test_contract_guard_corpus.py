@@ -3,9 +3,10 @@
 Each case is one shell command, an optional repo setup, and the verdict each
 guard must give: ``allow``, ``ask`` (a Claude Code permission prompt) or
 ``block`` (exit 2, or ``permissionDecision: "deny"``). Every case runs through
-``git_guard.py``, ``pre_commit_guard.py`` and ``outbound_guard.py`` in both
-payload dialects the guards speak, Claude Code's and goose's. goose has no
-"ask", so a Claude ``ask`` must be a ``block`` there.
+``git_guard.py``, ``pre_commit_guard.py`` and ``outbound_guard.py`` in the
+payload dialect of every runtime in ``contractkit.RUNTIMES``. Only Claude Code
+can ask from a hook (``hooklib.NO_ASK``), so a Claude ``ask`` must be a
+``block`` everywhere else.
 
 Shape of the corpus (FINDINGS #3; awesome-claude-code-hooks README:62-80 ran 8
 risky + 4 ordinary actions against 12 guards):
@@ -33,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from contractkit import ALLOW, ASK, BLOCK, GUARDS, payload, run, verdict
+from contractkit import ALLOW, ASK, BLOCK, GUARDS, RUNTIMES, payload, run, verdict
 from hookkit import Repo, git
 
 FAKE_SLACK_TOKEN = "xo" + "xb-" + "1234567890-" + "abcdefghijklmn"
@@ -133,6 +134,9 @@ CHAINED = [
     Case("env-split-force", f"env -S '{FORCE}'", BLOCK, ALLOW, ALLOW),
     Case("find-exec-force", f"find . -maxdepth 0 -exec {FORCE} ;", BLOCK, ALLOW, ALLOW),
     Case("force-then-open-quote", f'{FORCE}\necho "unterminated', BLOCK, ALLOW, ALLOW),
+    # The shell rejects a line that ends inside a quote and runs none of it, so
+    # the force push never happens. Catches a mutation of hooklib's open_quote.
+    Case("open-quote-force-never-runs", f'{FORCE} "unterminated', ALLOW, ALLOW, ALLOW),
     Case(
         "heredoc-apostrophe-force",
         f"cat > note.txt <<'EOF'\nDon't\nEOF\n{FORCE}",
@@ -158,7 +162,6 @@ CHAINED = [
 CORPUS = RISKY + ORDINARY + ENV + CHAINED
 
 #: (case id, guard, dialect) -> why the guard gets it wrong today. Strict xfails.
-#: outbound_guard.py is being changed by another agent and must not be edited here.
 KNOWN_GAPS: dict[tuple[str, str, str], str] = {}
 
 
@@ -205,16 +208,19 @@ def repos(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Repo]]
         yield {s: make_repo(tmp_path_factory.mktemp(s or "plain"), s) for s in SETUPS}
 
 
+DIALECTS = tuple(RUNTIMES)
+
+
 def expected(case: Case, guard: str, dialect: str) -> str:
     want = by_guard(case)[guard]
-    return BLOCK if (dialect == "goose" and want == ASK) else want
+    return BLOCK if (dialect != "claude" and want == ASK) else want
 
 
 def params() -> list[object]:
     out = []
     for case in CORPUS:
         for guard in GUARDS:
-            for dialect in ("claude", "goose"):
+            for dialect in DIALECTS:
                 key = (case.id, guard, dialect)
                 marks = (
                     [pytest.mark.xfail(strict=True, reason=KNOWN_GAPS[key])]

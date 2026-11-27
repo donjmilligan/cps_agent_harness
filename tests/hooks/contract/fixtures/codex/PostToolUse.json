@@ -4,6 +4,7 @@
   "cwd": "__CWD__",
   "hook_event_name": "PostToolUse",
   "model": "example-model",
+  "turn_id": "turn-test",
   "tool_name": "Bash",
   "tool_input": {
     "command": "__COMMAND__"

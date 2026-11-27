@@ -106,7 +106,7 @@ GOOD_WRITES = [
     f"timeout 30 bin/slack send {SEND} {CONFIRM}",
     f"env FOO=1 bin/slack send {SEND}",
     f"nohup bin/clickup comment 1 --text-file draft.txt {CONFIRM} &",
-    f"sudo -u don bin/slack send {SEND}",
+    f"sudo -u robin bin/slack send {SEND}",
     f"time -p bin/slack send {SEND}",
     # HIGH-2: shells with combined short flags, and wrappers
     f"bash -c 'bin/slack send {SEND} {CONFIRM}'",
@@ -596,10 +596,63 @@ def test_mcp_reads_and_unrelated_tools_pass_silently(run_hook, make_mcp_event, t
 
 
 @pytest.mark.parametrize(
-    "stdin", ["", "not json", "[1, 2]", '{"tool_name": 5}', '{"tool_name": "Bash"}']
+    "stdin",
+    [
+        "",
+        "not json",
+        "[1, 2]",
+        '{"tool_name": 5}',
+        '{"hook_event_name": "PreToolUse"}',
+        '{"tool_name": "Bash"}',
+        '{"tool_name": "Shell", "tool_input": {"command": 7}}',
+    ],
 )
-def test_malformed_input_passes_without_crashing(run_hook, stdin):
-    result = run_hook(HOOK, stdin)
-    assert result.returncode == 0
+def test_malformed_input_is_blocked_without_crashing(run_hook, stdin):
+    """Owner ruling: outbound_guard blocks input it cannot judge (an unguarded send is worst)."""
+    result = run_hook(HOOK, stdin)  # weakened-ok: owner ruling "Block on crash only" (outbound)
+    assert result.returncode == 2
     assert result.stdout == ""
-    assert "Traceback" not in result.stderr
+    assert "so this call is blocked" in result.stderr
+    assert "Traceback" not in result.stderr  # absence-ok: malformed input is not a crash
+
+
+def test_well_formed_unrelated_input_still_passes(run_hook, make_bash_event):
+    """Control for the malformed cases: a judged, harmless shell call passes silently."""
+    result = run_hook(HOOK, make_bash_event("git status"))
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+def test_a_crash_blocks_with_its_traceback(run_hook, make_bash_event, monkeypatch, tmp_path):
+    """Owner ruling: an exception inside the guard exits 2 and prints the traceback."""
+    shim = tmp_path / "sitecustomize.py"
+    shim.write_text(
+        "import sys, os\n"
+        f"sys.path.insert(0, {str(HOOKS)!r})\n"
+        "import hooklib\n"
+        "def boom(*a, **k):\n"
+        "    raise RuntimeError('injected crash')\n"
+        "hooklib.analyze = boom\n"
+    )
+    result = run_hook(
+        HOOK,
+        make_bash_event("bin/slack send --channel C0TEST --text-file d.txt"),
+        env={"PYTHONPATH": str(tmp_path)},
+    )
+    assert (result.returncode, result.stdout) == (2, "")
+    assert "internal error, so this call is blocked" in result.stderr
+    assert "RuntimeError: injected crash" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "end",
+    [
+        {"hook_event_name": "SessionEnd", "session_id": "s", "reason": "exit"},
+        {"hook_event_name": "sessionEnd", "session_id": "s", "reason": "completed"},
+        {"event": "SessionEnd", "session_id": "s"},
+    ],
+    ids=["claude-codex-gemini", "cursor", "goose"],
+)
+def test_session_end_spellings_pass(run_hook, end):
+    """Every runtime's session end reaches the cleanup, not the malformed-input block."""
+    result = run_hook(HOOK, end)
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")

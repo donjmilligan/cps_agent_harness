@@ -88,5 +88,6 @@ def test_claude_passes_extra_hook_keys_through_and_others_ignore_them():
         if any("hook" in str(rel) or "settings" in str(rel) for rel in outputs)
     }
     claude = json.loads(texts["claude"])["hooks"]["PreToolUse"]
-    assert [h.get("onFailure") for g in claude for h in g["hooks"]].count("block") == 2
+    # all four guard entries: outbound x2, pre_commit, git (owner ruling "Block on crash only")
+    assert [h.get("onFailure") for g in claude for h in g["hooks"]].count("block") == 4
     assert [r for r, text in texts.items() if "onFailure" in text] == ["claude"]

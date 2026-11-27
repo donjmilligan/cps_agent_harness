@@ -122,7 +122,7 @@ def test_hooks_use_git_root_and_anchor_matchers():
     pre = hooks["PreToolUse"][0]
     assert pre["matcher"] == "^(?:Bash)$"
     assert pre["hooks"][0]["command"] == (
-        '"$(git rev-parse --show-toplevel)"/.agents/hooks/guard.py'
+        'CPS_HOOK_RUNTIME=codex "$(git rev-parse --show-toplevel)"/.agents/hooks/guard.py'
     )
 
 

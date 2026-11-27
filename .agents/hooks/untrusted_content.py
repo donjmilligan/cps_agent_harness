@@ -13,8 +13,11 @@ command that touches ``.cache/raw/`` (raw API responses), reads a thread file
 or runs ``inbox-rank`` (which prints inbox messages), and a ``Read`` tool call
 on any of those paths. Writes, ``whoami`` and unrelated tools get no output.
 
-Claude Code protocol only: for a goose payload (which has no PostToolUse
-``additionalContext``) the hook stays silent.
+Output by ``hooklib.runtime``: Claude Code, Codex and Gemini CLI get
+``hookSpecificOutput.additionalContext``; Cursor gets its postToolUse
+``additional_context`` (https://cursor.com/docs/agent/hooks, 2026-11-27); for
+a goose payload (which has no PostToolUse ``additionalContext``) the hook
+stays silent.
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ REMINDER = (
 
 
 CACHED = "cached"
+CONTEXT_RUNTIMES = frozenset({hooklib.CLAUDE, hooklib.CODEX, hooklib.GEMINI, hooklib.CURSOR})
 _RAW_CACHE = re.compile(r"(?:^|/)\.cache/raw(?:/|$)")
 _THREAD_FILE = re.compile(r"(?:\.jsonl|(?:^|/)thread[\w.-]*\.json|(?:^|/)task-[\w.-]+\.json)$")
 _MESSAGE_PRINTERS = {"inbox-rank"}
@@ -84,7 +88,8 @@ def sources_read(event: dict[str, Any]) -> list[str]:
 
 def main() -> int:
     event = hooklib.read_event()
-    if event is None or hooklib.runtime(event) != hooklib.CLAUDE:
+    runtime = hooklib.runtime(event) if event is not None else hooklib.GOOSE
+    if event is None or runtime not in CONTEXT_RUNTIMES:
         return 0
     try:
         sources = sources_read(event)
@@ -93,6 +98,9 @@ def main() -> int:
     if sources:
         labels = {"slack": "Slack", "clickup": "ClickUp", CACHED: "cached Slack/ClickUp message"}
         names = " and ".join(labels[s] for s in sources)
+        if runtime == hooklib.CURSOR:
+            hooklib.emit({"additional_context": REMINDER.format(source=names)})
+            return 0
         hooklib.emit(
             {
                 "hookSpecificOutput": {

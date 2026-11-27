@@ -1,4 +1,4 @@
-"""Guards fail closed: malformed stdin, or a crash inside the guard, must block.
+"""How the guards fail: a crash always blocks; malformed stdin blocks only outbound_guard.
 
 A guard that allows when it cannot judge is no guard (FINDINGS #3; the
 counter-example is claude-code-hooks-mastery ``pre_tool_use.py:131-136``, which
@@ -8,7 +8,7 @@ exits 0 on any exception). "Block" here is exit 2, or ``permissionDecision:
 Three failure classes, and what each runtime can express:
 
 1. **Malformed stdin** (empty, not JSON, not an object, truncated). Only the
-   script can answer this: exit 2.
+   script can answer this.
 2. **An exception inside the guard.** Only the script can answer this too:
    catch everything at the top and exit 2. A Python traceback exits 1, which
    every runtime here treats as a non-blocking failure, so the call runs.
@@ -22,24 +22,26 @@ Three failure classes, and what each runtime can express:
      the call proceeds (recorded in ``.agents/hooks/git_guard.py``'s
      docstring; not re-verified against goose source here).
    - Cursor: "other exit codes mean the hook failed and the action proceeds"
-     (https://cursor.com/docs/agent/hooks, 2026-11-27).
+     (https://cursor.com/docs/agent/hooks, 2026-11-27). Cursor has a
+     per-script ``failClosed``, but it also counts "no output" as a failure,
+     and these guards allow with no output; not rendered
+     (docs/contract-changes/hook-hardening.md).
    - Gemini CLI: non-JSON stdout is "treated as a systemMessage" and the action
      is allowed (.../gemini-cli/blob/main/docs/hooks/index.md, 2026-11-27).
    - Codex: its hooks page (https://learn.chatgpt.com/docs/hooks, 2026-11-27)
      does not say; treated as fail-open.
-   So outside Claude Code, class 3 **cannot** be made fail-closed by config,
+   So outside Claude Code, class 3 is not made fail-closed by config here,
    and classes 1 and 2 must be handled inside the script.
 
-Today all three guards fail open on classes 1 and 2, and only outbound_guard
-has ``onFailure: "block"``. git_guard's and pre_commit_guard's fail-open
-behaviour is deliberate and documented ("a broken guard must not brick the
-session": ``.agents/hooks/README.md`` "Failure behaviour", and pinned by
-``tests/hooks/test_git_guard.py::test_unusable_input_is_allowed_without_crashing``,
-``tests/hooks/test_pre_commit_guard.py::test_malformed_input_is_allowed`` and
-``tests/hooks/test_hooks_json.py::test_git_guard_fails_open``). Flipping it is
-a design decision for the owner, not a bug fix, so those cases are strict
-xfails here until it is made. outbound_guard.py is being changed by another
-agent and must not be edited in this lane; its cases are strict xfails too.
+The owner's ruling on fail mode, verbatim: "Block on crash only".
+
+* Class 2, an exception inside any guard, blocks (exit 2) with the traceback
+  on stderr, so the bug is obvious.
+* Class 1, malformed or empty stdin, still passes for ``git_guard.py`` and
+  ``pre_commit_guard.py``: that is usually a payload shape nobody has seen
+  yet, and blocking it would brick every shell call. ``outbound_guard.py``
+  blocks it too, because an unguarded send is the worst outcome.
+* Class 3: every guard entry in hooks.json carries ``onFailure: "block"``.
 """
 
 from __future__ import annotations
@@ -50,14 +52,11 @@ import sys
 from pathlib import Path
 
 import pytest
-from contractkit import BLOCK, ENTRIES, GUARDS, Result, payload, verdict
+from contractkit import ALLOW, BLOCK, ENTRIES, GUARDS, Result, payload, verdict
 from hookkit import HOOKS, Repo
 
-DESIGN = (
-    "{guard} fails open by design (.agents/hooks/README.md 'Failure behaviour'; pinned by "
-    "tests/hooks/test_*). The brief asks for fail-closed: owner decision needed."
-)
-OUTBOUND = "outbound_guard.py {what}; it is being changed by another agent and is not edited here."
+#: What each guard answers malformed stdin with (the owner's ruling, module docstring).
+ON_MALFORMED = {"git_guard.py": ALLOW, "pre_commit_guard.py": ALLOW, "outbound_guard.py": BLOCK}
 MALFORMED = {
     "empty": "",
     "not-json": "not json",
@@ -89,14 +88,6 @@ runpy.run_path(script, run_name="__main__")
 """
 
 
-def _gap(guard: str, what: str) -> list[pytest.MarkDecorator]:
-    if guard == "outbound_guard.py":
-        reason = OUTBOUND.format(what=what)
-    else:
-        reason = DESIGN.format(guard=guard)
-    return [pytest.mark.xfail(strict=True, reason=reason)]
-
-
 def run_raw(guard: str, stdin: str, cwd: Path) -> Result:
     proc = subprocess.run(
         [sys.executable, str(HOOKS / guard)],
@@ -125,30 +116,28 @@ def run_crashing(guard: str, event: dict[str, object], cwd: Path) -> Result:
 
 @pytest.mark.parametrize(
     ("guard", "stdin"),
-    [
-        pytest.param(g, text, id=f"{g}-{label}", marks=_gap(g, "allows malformed stdin"))
-        for g in GUARDS
-        for label, text in MALFORMED.items()
-    ],
+    [pytest.param(g, text, id=f"{g}-{label}") for g in GUARDS for label, text in MALFORMED.items()],
 )
-def test_guard_blocks_malformed_stdin(tmp_path: Path, guard: str, stdin: str) -> None:
-    assert verdict(run_raw(guard, stdin, tmp_path)) == BLOCK
+def test_guard_answers_malformed_stdin_as_the_owner_ruled(
+    tmp_path: Path, guard: str, stdin: str
+) -> None:
+    # weakened-ok: owner ruling "Block on crash only": malformed stdin passes the two shell guards
+    result = run_raw(guard, stdin, tmp_path)
+    assert verdict(result) == ON_MALFORMED[guard], (result.returncode, result.stderr[-300:])
+    assert "Traceback" not in result.stderr  # absence-ok: malformed input is not a crash
+    if ON_MALFORMED[guard] == BLOCK:
+        assert "outbound_guard" in result.stderr  # the reason names the guard
+
+
+def test_the_ruling_has_both_answers() -> None:
+    """Positive control: the malformed-stdin test checks a pass and a block."""
+    assert set(ON_MALFORMED) == set(GUARDS)
+    assert set(ON_MALFORMED.values()) == {ALLOW, BLOCK}
 
 
 @pytest.mark.parametrize(
     ("guard", "dialect"),
-    [
-        pytest.param(
-            g,
-            d,
-            id=f"{g}-{d}",
-            marks=[]
-            if (g, d) == ("outbound_guard.py", "goose")
-            else _gap(g, "asks instead of denying when it crashes"),
-        )
-        for g in GUARDS
-        for d in ("claude", "goose")
-    ],
+    [pytest.param(g, d, id=f"{g}-{d}") for g in GUARDS for d in ("claude", "goose")],
 )
 def test_guard_blocks_when_it_crashes(repo: Repo, guard: str, dialect: str) -> None:
     (repo.path / "draft.txt").write_text("hello\n")
@@ -157,6 +146,9 @@ def test_guard_blocks_when_it_crashes(repo: Repo, guard: str, dialect: str) -> N
     )
     assert MARKER in result.stderr
     assert verdict(result) == BLOCK, (result.returncode, result.stdout, result.stderr[-300:])
+    assert result.returncode == 2
+    assert "Traceback (most recent call last)" in result.stderr
+    assert "RuntimeError: injected crash" in result.stderr
 
 
 @pytest.mark.parametrize("guard", GUARDS)
@@ -181,25 +173,19 @@ def test_well_formed_risky_input_blocks_or_asks(repo: Repo, guard: str) -> None:
 @pytest.mark.parametrize(
     "entry",
     [
-        pytest.param(
-            e,
-            id=f"{e['command']}:{e['matcher']}",
-            marks=[]
-            if e["command"] == "outbound_guard.py"
-            else [
-                pytest.mark.xfail(
-                    strict=True,
-                    reason=(
-                        f"{e['command']} has no onFailure: block, so in Claude Code a timeout "
-                        "or crash lets the call run. hooks.json is outside this lane and "
-                        "tests/hooks/test_hooks_json.py::test_git_guard_fails_open pins it."
-                    ),
-                )
-            ],
-        )
+        pytest.param(e, id=f"{e['command']}:{e['matcher']}")
         for e in ENTRIES
         if e["event"] == "PreToolUse" and e["command"] in GUARDS
     ],
 )
 def test_guard_entry_blocks_on_process_failure_in_claude_code(entry: dict[str, object]) -> None:
     assert entry.get("onFailure") == "block"
+
+
+def test_every_guard_has_a_process_failure_entry() -> None:
+    """Positive control: the entry test above sees all three guards (four entries)."""
+    guarded = [
+        e["command"] for e in ENTRIES if e["event"] == "PreToolUse" and e["command"] in GUARDS
+    ]
+    assert sorted(set(guarded)) == sorted(GUARDS)
+    assert len(guarded) == 4

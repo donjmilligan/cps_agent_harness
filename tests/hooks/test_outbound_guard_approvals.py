@@ -291,6 +291,21 @@ def test_goose_session_end_is_handled_too(proj):
     assert not store.session_file(SESSION).exists()
 
 
+def test_cursor_session_end_ends_the_sessions_grants(proj):
+    """Cursor spells the event sessionEnd; its grants end with the Cursor session."""
+    approve(proj, "claim-post", "--session", SESSION)
+    assert store.session_file(SESSION).exists()
+    end = {
+        "hook_event_name": "sessionEnd",
+        "session_id": SESSION,
+        "cursor_version": "0.0.0",
+        "reason": "completed",
+    }
+    result = run_hook(HOOK, end, env=env_for(proj))
+    assert (result.returncode, result.stdout) == (0, "")
+    assert not store.session_file(SESSION).exists()
+
+
 # ------------------------------------------------------------------ always
 
 

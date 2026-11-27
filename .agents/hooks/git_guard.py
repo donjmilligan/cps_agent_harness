@@ -6,11 +6,16 @@ dialect: goose's (``tool_name`` ``shell``, ``working_dir``; see
 ``crates/goose/src/hooks/mod.rs`` ``HookContext``) and Claude Code's
 (``tool_name`` ``Bash``, ``cwd``). The command is ``tool_input.command``.
 
-Blocking protocol, the same in both: exit 2 denies and the runtime shows
-stderr to the model; exit 0 with empty stdout allows. goose reads anything
-else as a hook failure, so this script never writes to stdout and allows
-(exit 0) on any input it cannot understand: a broken guard must not brick the
-session.
+Blocking protocol, the same in every runtime (Claude Code, goose, Codex,
+Cursor, Gemini CLI): exit 2 denies and the runtime shows stderr to the model;
+exit 0 with empty stdout allows. goose reads anything else as a hook failure,
+so this script never writes to stdout.
+
+Fail mode, the owner's ruling "Block on crash only": stdin it cannot read as a
+payload (empty, not JSON, not an object, no shell command) is allowed, because
+that is usually a payload shape nobody has seen yet, and blocking it would
+brick every shell call; an exception inside the guard blocks (exit 2) with its
+traceback on stderr, because a guard that crashes open is no guard.
 
 ``pre_commit_guard.py`` is the sibling that inspects what a commit would
 *contain* (tokens, ``.env``, caches); this one refuses the *actions*: hook
@@ -34,7 +39,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -44,8 +48,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import hooklib
 
-SHELL_TOOL_PATTERN = r"^(Bash|(developer__)?shell)$"
-SHELL_TOOL = re.compile(SHELL_TOOL_PATTERN)
+SHELL_TOOL_PATTERN = hooklib.SHELL_TOOL.pattern
+SHELL_TOOL = hooklib.SHELL_TOOL
 PROTECTED_BRANCHES = frozenset({"main", "master"})
 GIT_TIMEOUT_S = 3
 
@@ -443,9 +447,18 @@ def check_gh(args: list[str]) -> list[str]:
     return []
 
 
+def parse_payload(raw: str) -> dict[str, object] | None:
+    """The payload object, or None when stdin is not one (allowed: see the docstring)."""
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def evaluate_payload(raw: str) -> list[str]:
-    payload = json.loads(raw)
-    if not isinstance(payload, dict):
+    payload = parse_payload(raw)
+    if payload is None:
         return []
     tool_name = payload.get("tool_name")
     if not isinstance(tool_name, str) or not SHELL_TOOL.match(tool_name):
@@ -467,9 +480,13 @@ def evaluate_payload(raw: str) -> list[str]:
 
 def main() -> int:
     try:
-        reasons = evaluate_payload(sys.stdin.read())
-    except Exception:  # noqa: BLE001 - a broken guard must not brick the session
-        return 0
+        raw = sys.stdin.read()
+    except (OSError, ValueError):
+        return 0  # unreadable stdin: allowed, like malformed stdin
+    try:
+        reasons = evaluate_payload(raw)
+    except Exception:  # noqa: BLE001 - owner ruling: block on crash only
+        return hooklib.crash("git_guard")
     if not reasons:
         return 0
     # goose appends ". Do not retry; ..." to the reason, so a final period doubles.

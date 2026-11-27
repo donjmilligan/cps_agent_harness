@@ -1,0 +1,20 @@
+{
+  "session_id": "sess-test",
+  "transcript_path": "/dev/null",
+  "cwd": "__CWD__",
+  "permission_mode": "default",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "__COMMAND__",
+    "description": "test"
+  },
+  "tool_response": {
+    "stdout": "",
+    "stderr": "",
+    "interrupted": false,
+    "isImage": false
+  },
+  "tool_use_id": "toolu_test",
+  "duration_ms": 12
+}

@@ -1,0 +1,9 @@
+{
+  "session_id": "sess-test",
+  "transcript_path": "/dev/null",
+  "cwd": "__CWD__",
+  "permission_mode": "default",
+  "hook_event_name": "Stop",
+  "stop_hook_active": false,
+  "last_assistant_message": "Done."
+}

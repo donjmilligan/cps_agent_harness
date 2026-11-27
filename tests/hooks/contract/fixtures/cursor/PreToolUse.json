@@ -1,0 +1,19 @@
+{
+  "conversation_id": "conv-test",
+  "generation_id": "gen-test",
+  "model": "example-model",
+  "hook_event_name": "preToolUse",
+  "cursor_version": "0.0.0",
+  "workspace_roots": [
+    "__CWD__"
+  ],
+  "user_email": null,
+  "transcript_path": null,
+  "tool_name": "Shell",
+  "tool_input": {
+    "command": "__COMMAND__",
+    "working_directory": "__CWD__"
+  },
+  "tool_use_id": "tool-test",
+  "cwd": "__CWD__"
+}

@@ -18,9 +18,15 @@ bypasses, force pushes, pushes to the default branch, admin merges, unnamed
 compose teardowns, commits on a protected branch, and ``git add`` of
 secret-looking paths.
 
-Chained commands are split on ``&&``, ``||``, ``;``, ``|``, ``&``, newlines,
-subshell parentheses and backticks; ``sh -c``/``bash -c``/``eval`` scripts
-are checked recursively. ``cd`` and branch switches earlier in the chain are
+Commands are split by ``hooklib.analyze``, the quote- and heredoc-aware
+splitter the other guards use: ``&&``, ``||``, ``;``, ``|``, ``&``, newlines,
+subshells, ``$(...)``, backticks, heredoc bodies fed to a shell, ``sh -c`` /
+``bash -c`` / ``eval`` / ``env -S`` scripts, ``find -exec``, and wrappers such
+as ``timeout``, ``nice``, ``sudo`` and ``xargs``. A segment shlex cannot split
+is still checked from its whitespace split, so a stray apostrophe elsewhere
+cannot hide a ``git push --force``; only the last line of a command that ends
+inside an unterminated quote is skipped, because the shell rejects that line
+without running it. ``cd`` and branch switches earlier in the chain are
 tracked so ``git switch -c feat && git commit`` on main is not a false block.
 """
 
@@ -29,23 +35,19 @@ from __future__ import annotations
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import PurePath
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import hooklib
+
 SHELL_TOOL_PATTERN = r"^(Bash|(developer__)?shell)$"
 SHELL_TOOL = re.compile(SHELL_TOOL_PATTERN)
 PROTECTED_BRANCHES = frozenset({"main", "master"})
 GIT_TIMEOUT_S = 3
-MAX_DEPTH = 4
-
-SEPARATOR_CHARS = frozenset("();|&\n")
-REDIRECT_CHARS = frozenset("<>")
-ASSIGNMENT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", re.DOTALL)
-SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
-WRAPPERS = frozenset({"command", "builtin", "exec", "nohup", "time", "sudo", "env", "xargs"})
 
 GIT_GLOBAL_OPTS_WITH_VALUE = frozenset(
     {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"}
@@ -144,82 +146,28 @@ class Context:
         return PROTECTED_BRANCHES
 
 
-def tokenize(command: str) -> list[str]:
-    lexer = shlex.shlex(command.replace("`", " ; "), posix=True, punctuation_chars="();<>|&\n")
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    return list(lexer)
-
-
-def split_segments(tokens: list[str]) -> list[list[str]]:
-    segments: list[list[str]] = [[]]
-    skip_next = False
-    for token in tokens:
-        if skip_next:
-            skip_next = False
-            continue
-        if token and set(token) <= SEPARATOR_CHARS:
-            segments.append([])
-        elif token and set(token) & REDIRECT_CHARS and set(token) <= REDIRECT_CHARS | {"&"}:
-            skip_next = True
-        else:
-            segments[-1].append(token)
-    return [segment for segment in segments if segment]
-
-
-def strip_prefix(tokens: list[str]) -> tuple[list[str], dict[str, str]]:
-    """Drop `VAR=value` assignments and wrappers like `env`/`sudo`/`command`."""
-    env: dict[str, str] = {}
-    i = 0
-    while i < len(tokens):
-        assignment = ASSIGNMENT.match(tokens[i])
-        if assignment:
-            env[assignment.group(1)] = assignment.group(2)
-            i += 1
-            continue
-        if PurePath(tokens[i]).name in WRAPPERS:
-            i += 1
-            while i < len(tokens) and tokens[i].startswith("-"):
-                i += 1
-            continue
-        break
-    return tokens[i:], env
-
-
-def evaluate_command(command: str, ctx: Context, depth: int = 0) -> list[str]:
-    if depth > MAX_DEPTH:
-        return []
+def evaluate_command(command: str, ctx: Context) -> list[str]:
+    analysis = hooklib.analyze(command)
+    top_level = [simple for simple in analysis.simples if simple.depth == 0]
+    rejected_line = top_level[-1] if analysis.open_quote and top_level else None
     reasons: list[str] = []
-    for segment in split_segments(tokenize(command)):
-        tokens, env = strip_prefix(segment)
-        if not tokens:
+    for simple in analysis.simples:
+        if simple is rejected_line and not simple.parsed:
+            continue  # ends inside an unterminated quote: the shell never runs it
+        if not simple.argv:
             continue
-        program = PurePath(tokens[0]).name
-        args = tokens[1:]
-        if program in SHELLS:
-            script = shell_c_script(args)
-            if script is not None:
-                reasons += evaluate_command(script, ctx, depth + 1)
-        elif program == "eval":
-            reasons += evaluate_command(" ".join(args), ctx, depth + 1)
-        elif program == "cd":
+        program = PurePath(simple.argv[0]).name
+        args = simple.argv[1:]
+        if program == "cd":
             target = args[0] if args else "~"
             ctx.cwd = os.path.normpath(os.path.join(ctx.cwd, os.path.expanduser(target)))
         elif program == "git":
             reasons += check_git(args, ctx)
         elif program in ("docker", "docker-compose"):
-            reasons += check_docker(program, args, env)
+            reasons += check_docker(program, args, simple.assigns)
         elif program == "gh":
             reasons += check_gh(args)
     return reasons
-
-
-def shell_c_script(args: list[str]) -> str | None:
-    for i, arg in enumerate(args):
-        if arg.startswith("-") and not arg.startswith("--") and "c" in arg[1:]:
-            return args[i + 1] if i + 1 < len(args) else None
-    return None
 
 
 def check_git(args: list[str], ctx: Context) -> list[str]:

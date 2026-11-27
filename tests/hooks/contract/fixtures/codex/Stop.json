@@ -1,0 +1,9 @@
+{
+  "session_id": "sess-test",
+  "transcript_path": null,
+  "cwd": "__CWD__",
+  "hook_event_name": "Stop",
+  "model": "example-model",
+  "stop_hook_active": false,
+  "last_assistant_message": "Done."
+}

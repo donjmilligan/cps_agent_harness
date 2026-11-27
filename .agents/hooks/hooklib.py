@@ -171,6 +171,8 @@ class _Scan:
     #: heredoc bodies, tagged with the segment index of their `<<` operator
     heredocs: list[tuple[int, str]] = field(default_factory=list)
     clean: bool = True
+    #: the text ends inside a quote: the shell rejects that last line unrun
+    open_quote: bool = False
 
 
 def _scan(s: str) -> _Scan:
@@ -295,6 +297,7 @@ def _scan(s: str) -> _Scan:
         i += 1
     if quote is not None or pending:
         out.clean = False
+    out.open_quote = quote is not None
     flush()
     return out
 
@@ -707,6 +710,9 @@ class Simple:
     cwd: str | None  # None when a `cd` before it was not a literal path
     depth: int
     shell_stdin: bool = False
+    #: False when shlex could not split the segment and ``tokens`` is a plain
+    #: whitespace split (an unbalanced quote, or quoting shlex does not know)
+    parsed: bool = True
 
 
 @dataclass
@@ -715,6 +721,10 @@ class Analysis:
     simples: list[Simple] = field(default_factory=list)
     assigns: dict[str, str] = field(default_factory=dict)
     clean: bool = True
+    #: the top-level command ends inside an unterminated quote. The shell
+    #: reports a syntax error for that line and runs none of it; earlier lines
+    #: still run.
+    open_quote: bool = False
 
     def cli_calls(self) -> list[CliCall]:
         calls: list[CliCall] = []
@@ -755,6 +765,8 @@ def _analyze_into(
     scan = _scan(command)
     if not scan.clean and taint:
         analysis.clean = False
+    if depth == 0 and scan.open_quote:
+        analysis.open_quote = True
     for index, segment in enumerate(scan.segments):
         tokens, ok = _tokenize(segment)
         if not ok and taint:
@@ -783,6 +795,7 @@ def _analyze_into(
                 cwd=cwd,
                 depth=depth,
                 shell_stdin=shell_stdin,
+                parsed=ok,
             )
         )
         bodies = [body for owner, body in scan.nested if owner == index]

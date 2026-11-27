@@ -1,0 +1,13 @@
+{
+  "session_id": "sess-test",
+  "transcript_path": null,
+  "cwd": "__CWD__",
+  "hook_event_name": "PostToolUse",
+  "model": "example-model",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "__COMMAND__"
+  },
+  "tool_response": "",
+  "tool_use_id": "call-test"
+}

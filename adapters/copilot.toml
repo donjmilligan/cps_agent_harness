@@ -28,6 +28,13 @@
 #   global commands  VS Code keeps user prompt files in a per-OS profile folder.
 #   global hooks  Scripts would need absolute paths (no scope in RenderContext).
 #   global mcp    ~/.copilot/mcp-config.json is user-owned and written by `/mcp add`.
+#   permissions   No file-based rule mechanism a repo can ship. Copilot CLI saves the user's
+#                 own approvals in ~/.copilot/permissions-config.json, which "doesn't support
+#                 deny rules, "ask" rules, ... or repository-local shared policy"; deny and
+#                 allow lists exist only as command-line options (--deny-tool,
+#                 --available-tools, --excluded-tools). VS Code's terminal auto-approve
+#                 setting can only require approval, never deny, so a deny would become
+#                 an ask: more permissive, so it is not used. See docs/permissions.md.
 # Also reads (`also_reads`, contract v1.1 f): .agents/skills natively, .claude/skills,
 # .claude/rules (VS Code) and hooks in .claude/settings.json (Copilot CLI). With the
 # claude adapter on too, a rule or skill can load twice, and a hook merged by hand
@@ -49,7 +56,7 @@ docs = [
   { url = "https://code.visualstudio.com/docs/agents/reference/mcp-configuration", checked = "2026-11-27" },
 ]
 also_reads = [".agents/skills", ".claude/skills", ".claude/rules", ".claude/settings.json"]
-unsupported = ["agents:model", "commands:global", "hooks:global", "mcp:global"]
+unsupported = ["agents:model", "commands:global", "hooks:global", "mcp:global", "permissions"]
 
 [[project]]
 kind = "link-file"

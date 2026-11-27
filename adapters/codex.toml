@@ -22,9 +22,22 @@
 #   agents        ~/.codex/agents (render).
 #   mcp           ~/.codex/config.toml (merge-toml, keys ["mcp_servers"]). The user's model,
 #                 profiles, comments and own servers are kept byte for byte.
+#   permissions   .codex/rules/cps.rules (render) and ~/.codex/rules/cps.rules (global):
+#                 one Starlark prefix_rule per Bash rule, decision allow / prompt /
+#                 forbidden for allow / ask / deny. Codex applies the most restrictive
+#                 matching rule. Project rules load only when the project .codex/ layer
+#                 is trusted. Lossy (`unsupported`, and a "not expressible" comment per
+#                 rule in the file): a pattern is a literal word prefix, so a wildcard
+#                 inside a Bash match (git push * --force*, curl *host*) is dropped, and
+#                 an exact allow is dropped because Codex would also approve longer
+#                 commands (an exact ask or deny is kept: matching more is stricter).
+#                 Read/Edit/Write, WebFetch and MCP rules are dropped: Codex rules cover
+#                 shell commands only, and per-tool MCP approval lives in the
+#                 [mcp_servers.<name>] tables that the mcp merge entry owns.
 # Not supported:
 #   rules         Codex has no path-scoped instruction files. Its .codex/rules are
-#                 command-execution policy (Starlark prefix_rule), a different concept.
+#                 command-execution policy (Starlark prefix_rule), a different concept;
+#                 cps writes permissions there (above), never rules.
 #   project commands  Custom prompts exist only in ~/.codex/prompts.
 # Supported since contract v1.1 (RenderContext.scope):
 #   global hooks  ~/.codex/hooks.json (render) with absolute paths to the .agents/hooks
@@ -47,6 +60,10 @@ unsupported = [
   "hooks:Notification",
   "rules",
   "commands:project",
+  "permissions:files",
+  "permissions:webfetch",
+  "permissions:mcp",
+  "permissions:wildcards",
 ]
 
 [[project]]
@@ -75,6 +92,13 @@ source = ".agents/mcp.json"
 target = ".codex/config.toml"
 renderer = "codex"
 keys = ["mcp_servers"]
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/permissions.json"
+target = ".codex/rules"
+renderer = "codex"
 when = "exists"
 
 [[global]]
@@ -117,4 +141,11 @@ source = ".agents/mcp.json"
 target = ".codex/config.toml"
 renderer = "codex"
 keys = ["mcp_servers"]
+when = "exists"
+
+[[global]]
+kind = "render"
+source = ".agents/permissions.json"
+target = ".codex/rules"
+renderer = "codex"
 when = "exists"

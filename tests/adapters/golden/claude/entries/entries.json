@@ -86,9 +86,8 @@
     {
       "kind": "render",
       "renderer": "claude",
-      "source": ".agents/hooks/hooks.json",
-      "target": ".claude",
-      "when": "exists"
+      "source": ".agents",
+      "target": ".claude"
     }
   ]
 }

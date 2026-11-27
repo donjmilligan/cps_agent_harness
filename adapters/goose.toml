@@ -54,6 +54,9 @@
 #                 targets under .agents/ stay forbidden (contract v1.1 k).
 #   hooks:SubagentStop, hooks:Notification, hooks:PreCompact   no goose event.
 #   agents:model, agents:tools   dropped (see agents).
+#   permissions   goose's per-tool levels (Always Allow, Ask Before, Never Allow) are set in
+#                 the Desktop settings or `goose configure`; the docs give no file or
+#                 shape for them, and the plugin format has no permission field.
 #
 # Shadowing risks (cps doctor "shadowed"): the first agent name found wins. A same-named
 # agent in .claude/agents is found before .agents/agents, but after .goose/agents. A
@@ -72,11 +75,12 @@ docs = [
   { url = "https://goose-docs.ai/docs/guides/context-engineering/hooks", checked = "2026-11-27" },
   { url = "https://goose-docs.ai/docs/guides/context-engineering/slash-commands", checked = "2026-11-27" },
   { url = "https://goose-docs.ai/docs/guides/config-files", checked = "2026-11-27" },
+  { url = "https://goose-docs.ai/docs/guides/managing-tools/tool-permissions", checked = "2026-11-27" },
 ]
 unsupported = [
   "commands", "rules", "hooks:project", "mcp:project",
   "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
-  "agents:model", "agents:tools",
+  "agents:model", "agents:tools", "permissions",
 ]
 
 [[project]]

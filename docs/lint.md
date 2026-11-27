@@ -91,6 +91,7 @@ and neither is `.agents/.cps-manifest.json`.
 | `mcp-json` | error | `.agents/mcp.json` doesn't parse, isn't `{"mcpServers": {...}}`, or has non-string `args`. |
 | `hook-broad-scope` | warn | A `PreToolUse` or `PostToolUse` entry in `.agents/hooks/hooks.json` has no `matcher`, or a match-all one (`""`, `*`, `.*`, `".+"`, `^.*$`). Any `UserPromptSubmit` entry also fires: Claude Code takes no matcher for that event, so it sees every prompt. |
 | `hooks-json` | error | `.agents/hooks/hooks.json` doesn't parse or isn't `{"hooks": [...]}`. |
+| `permissions-json` | error | `.agents/permissions.json` doesn't parse or breaks the schema in `docs/permissions.md` (one finding per problem). The renderers that read it refuse it the same way. |
 | `vendored-skill` | error | A skill with the `<skill>/source.json` marker is incomplete (see below). |
 
 **Runners checked.** These commands count as package runners:

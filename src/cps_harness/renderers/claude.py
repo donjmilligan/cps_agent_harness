@@ -8,6 +8,10 @@ dispatches on the source name:
 - ``.agents/hooks/hooks.json``: a settings fragment holding only ``hooks``.
   Claude Code reads hooks only from settings files, and ``.claude/settings.json``
   is hand-edited, so cps writes ``settings.cps.json`` beside it instead.
+- ``.agents`` (the project entry for ``settings.cps.json``): that fragment with
+  ``hooks`` from ``hooks/hooks.json`` plus ``permissions`` from ``permissions.json``
+  (docs/permissions.md). Claude Code is the source spelling, so every rule maps
+  one to one.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from cps_harness import frontmatter
+from cps_harness import permissions as perms
 from cps_harness.context import RenderContext
 
 # https://code.claude.com/docs/en/sub-agents: model accepts sonnet, opus, haiku,
@@ -35,6 +40,8 @@ def render(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         return _rules(src, ctx)
     if src.name == "hooks.json":
         return _hooks(src, ctx)
+    if src.name == ".agents":
+        return _settings_fragment(src, ctx)
     raise ValueError(f"claude renderer has no mapping for {src.name!r}")
 
 
@@ -177,3 +184,49 @@ def hook_events(
         group["hooks"] = [handler]
         events.setdefault(entry["event"], []).append(group)
     return events
+
+
+# --------------------------------------------------------------------------- permissions
+
+
+def permission_translation(policy: perms.Policy) -> perms.Translation:
+    """Every rule at its own level, in Claude Code's string form.
+
+    https://code.claude.com/docs/en/permissions: rules are evaluated deny, then
+    ask, then allow; Bash patterns, gitignore paths with ``!`` carve-outs,
+    ``WebFetch(domain:...)`` and ``mcp__<server>__<tool>`` (``mcp__<server>__*``)
+    are all native, so nothing is lossy."""
+    out = perms.Translation()
+    for rule in policy.rules:
+        out.add(rule.level, rule, rule.claude())
+    return perms.check_translation(policy, out, "claude")
+
+
+def permission_block(policy: perms.Policy) -> dict[str, list[str]]:
+    """``{"allow": [...], "ask": [...], "deny": [...]}``, empty levels left out."""
+    translation = permission_translation(policy)
+    block: dict[str, list[str]] = {}
+    for level in perms.LEVELS:
+        natives = [m.native for m in translation.at(level)]
+        if natives:
+            block[level] = natives
+    return block
+
+
+def _settings_fragment(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    """``settings.cps.json``: the hooks fragment plus the permission rules.
+
+    Both live in one file so one ``claude --settings .claude/settings.cps.json``
+    loads them; Claude Code merges permission lists across settings sources."""
+    doc: dict[str, Any] = {}
+    hooks_json = src / "hooks" / "hooks.json"
+    if hooks_json.is_file():
+        doc.update(json.loads(_hooks(hooks_json, ctx)[PurePosixPath(SETTINGS_FRAGMENT)]))
+    rules = perms.find(src)
+    if rules.is_file():
+        block = permission_block(perms.load(rules))
+        if block:
+            doc["permissions"] = block
+    if not doc:
+        return {}
+    return {PurePosixPath(SETTINGS_FRAGMENT): json.dumps(doc, indent=2) + "\n"}

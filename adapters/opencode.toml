@@ -21,7 +21,18 @@
 #                 Global: merged into ~/.config/opencode/opencode.json (merge-json, keys
 #                 ["mcp.servers"], same renderer); only the server names cps added are
 #                 cps's, and the user's providers, models and own servers are kept.
+#   permissions   project: V2 `permissions` in .opencode/opencode.json, an ordered list
+#                 of {action, resource, effect}. The last match wins, so cps writes every
+#                 allow, then every ask, then every deny (deny beats both, as in Claude
+#                 Code). Bash -> action "shell" (`X *` -> "X" and "X *"), Read -> "read",
+#                 Edit/Write -> "edit" (`**/x` -> "x" and "*/x"), <server>__<tool> ->
+#                 action "<server>_<tool>". Lossy: OpenCode's `*` also crosses "/", so a
+#                 path allow with a single `*` or `?` is dropped (a deny or ask of it only
+#                 gets stricter); a '!' carve-out is dropped; WebFetch rules are dropped
+#                 (the webfetch resource format is not documented).
 # Not supported:
+#   permissions:global  ~/.config/opencode/opencode.json `permissions` is one ordered
+#                 array; a merge key spec can't own items of it.
 #   rules:globs   no glob-scoped rules; such rules are not loaded.
 #   hooks         OpenCode hooks are TypeScript plugins (.opencode/plugins), not config.
 #   agents:tools, agents:model   see above.
@@ -38,12 +49,14 @@ docs = [
   { url = "https://opencode.ai/docs/config/", checked = "2026-11-27" },
   { url = "https://opencode.ai/docs/plugins/", checked = "2026-11-27" },
   { url = "https://opencode.ai/docs/migrate-v1/", checked = "2026-11-27" },
+  { url = "https://opencode.ai/docs/permissions/", checked = "2026-11-27" },
 ]
 unsupported = [
   "rules:globs", "rules:on-request",
   "hooks:PreToolUse", "hooks:PostToolUse", "hooks:UserPromptSubmit", "hooks:SessionStart",
   "hooks:SessionEnd", "hooks:Stop", "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
   "agents:tools", "agents:model",
+  "permissions:global", "permissions:negation", "permissions:webfetch", "permissions:wildcards",
 ]
 
 [[project]]

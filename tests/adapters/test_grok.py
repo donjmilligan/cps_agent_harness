@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import tomllib
 
-from _helpers_cli import ADAPTERS, check_golden, contract_errors, load, render_all
+from _helpers_cli import ADAPTERS, GOLDEN, check_golden, contract_errors, load, render_all
 
 from cps_harness import frontmatter
 
@@ -40,9 +40,15 @@ def test_hooks_keep_claude_shape_and_matcher():
 
 def test_mcp_config_toml():
     config = tomllib.loads(render_all(NAME, load(NAME))["project/.grok/config.toml"])
-    assert config == {
-        "mcp_servers": {"coord": {"command": "uv", "args": ["run", "harness-coord-mcp"]}}
+    # the project config.toml also carries [permission] (tests/permissions/); the
+    # whole parsed document is pinned against the reviewed golden, not a key subset
+    golden = GOLDEN / NAME / "project" / ".grok" / "config.toml"
+    assert config == tomllib.loads(golden.read_text(encoding="utf-8"))
+    assert set(config) == {"mcp_servers", "permission"}
+    assert config["mcp_servers"] == {
+        "coord": {"command": "uv", "args": ["run", "harness-coord-mcp"]}
     }
+    assert config["permission"]["deny"][0] == "Bash(rm -rf *)"
 
 
 def test_glob_rule_names_its_globs_in_the_body():

@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "deny": [
+      "Shell(rm:-rf)",
+      "Shell(rm:-rf *)",
+      "Shell(rm:-fr)",
+      "Shell(rm:-fr *)",
+      "Shell(git:push --force*)",
+      "Shell(git:push -f)",
+      "Shell(git:push -f *)",
+      "Shell(git:push * --force*)",
+      "Shell(git:push * -f *)",
+      "Shell(git:reset --hard)",
+      "Shell(git:reset --hard *)",
+      "Shell(git:commit --no-verify*)",
+      "Shell(git:commit * --no-verify*)",
+      "Shell(git:push --no-verify*)",
+      "Shell(git:push * --no-verify*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Shell(curl:*slack.com/api*)",
+      "Shell(curl:*api.clickup.com*)",
+      "Shell(wget:*slack.com/api*)",
+      "Shell(wget:*api.clickup.com*)"
+    ]
+  }
+}

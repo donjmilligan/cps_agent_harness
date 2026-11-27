@@ -6,6 +6,7 @@
     ".claude/rules",
     ".codex",
     ".codex/agents",
+    ".codex/rules",
     ".cursor",
     ".cursor/agents",
     ".cursor/commands",
@@ -349,9 +350,9 @@
       "target": ".claude/settings.cps.json",
       "kind": "render",
       "runtime": "claude",
-      "source": ".agents/hooks/hooks.json",
-      "sha256": "dafcd2c5f84e6c540c3b1a11f489ffcfaa8f576a18e8a00b935ea2e300c87378",
-      "source_sha256": "56e4eda14f821139c4d14916da4c9498423e37d4bf7635769b61f63f38babde4",
+      "source": ".agents",
+      "sha256": "0f6acd61acaa3c9587ff77b162c3e63b0a263667722a2e84eab9a1b34480845f",
+      "source_sha256": "b6d771da794e792175bc902b54f32fd8c349cc1251addc59af27337df9fa8fe4",
       "runtimes": [
         "claude"
       ]
@@ -584,6 +585,17 @@
       ]
     },
     {
+      "target": ".codex/rules/cps.rules",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/permissions.json",
+      "sha256": "dd9ca96a95acf1e14f3d8381e1ff2368aab89d3f3f8e8f7057751c358b7ad857",
+      "source_sha256": "10ef278090e99c4f698b3db4de4e967fa26492fdf2abd491bac0fe34761d4be9",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
       "target": ".cursor/agents/analyst.md",
       "kind": "render",
       "runtime": "cursor",
@@ -769,6 +781,22 @@
       "runtimes": [
         "cursor"
       ]
+    },
+    {
+      "target": ".cursor/cli.json",
+      "kind": "merge-json",
+      "runtime": "cursor",
+      "source": ".agents/permissions.json",
+      "sha256": "cd3f449afcca6ba50905fee804cd2e78bd250e3238345245da344c3c3b3afce2",
+      "source_sha256": "10ef278090e99c4f698b3db4de4e967fa26492fdf2abd491bac0fe34761d4be9",
+      "runtimes": [
+        "cursor"
+      ],
+      "owned": {
+        "permissions": {
+          "deny": "fcfa171c09f3fa4c7f886549475038f7536fc86c8fa6000908bca341f6a389f2"
+        }
+      }
     },
     {
       "target": ".cursor/commands/build.md",
@@ -1326,7 +1354,7 @@
       "runtime": "gemini",
       "source": ".agents",
       "sha256": "7c5381e82354b8dc70caf3f0da1fa4163adf4e0477eecaeda2c34b1455eccdd6",
-      "source_sha256": "95147c27d9f8a979f626c916d31d14610b20687bafc4f066e8f113db1c38e75d",
+      "source_sha256": "b6d771da794e792175bc902b54f32fd8c349cc1251addc59af27337df9fa8fe4",
       "runtimes": [
         "gemini"
       ],
@@ -2152,9 +2180,9 @@
       "target": ".grok/config.toml",
       "kind": "render",
       "runtime": "grok",
-      "source": ".agents/mcp.json",
-      "sha256": "f89b829263949b3e5eafcd312b7160055a6f7d163aa3927e0fb093e1c6416437",
-      "source_sha256": "05ffcf6a6cc9e7d726ae3b9620a93d3c11f66be2110ee23824cbfad9ca42a450",
+      "source": ".agents",
+      "sha256": "20549f7009596244a1e254b14d0bc63c141a33e96b52c5568db4ed20a1070c64",
+      "source_sha256": "b6d771da794e792175bc902b54f32fd8c349cc1251addc59af27337df9fa8fe4",
       "runtimes": [
         "grok"
       ]

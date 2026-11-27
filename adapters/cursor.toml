@@ -30,6 +30,23 @@
 #
 #                 global: ~/.cursor/hooks.json (render, contract v1.1), with absolute
 #                 paths to the .agents/hooks scripts of the cps checkout.
+#   permissions   .agents/permissions.json -> .cursor/cli.json `permissions` (merge-json,
+#                 keys ["permissions"]: cps owns the `allow` and `deny` lists it wrote;
+#                 every other key in the file is the user's). Read by the cursor-agent
+#                 CLI only. Tokens: Bash -> Shell(cmd) / Shell(cmd:args), Read -> Read(glob),
+#                 Edit/Write -> Write(glob), WebFetch(domain:x) -> WebFetch(x),
+#                 <server>__<tool> -> Mcp(server:tool). Deny wins in Cursor.
+#                 Lossy (`unsupported`):
+#                   ask       Cursor has no ask list. An ask is left unwritten, so the CLI's
+#                             default prompt applies (--force skips it), and every allow of
+#                             the same tool or MCP server is dropped so it can't approve
+#                             the asked call. Never ask -> allow.
+#                   negation  a '!' carve-out is dropped; the broader deny stays (stricter).
+#                   wildcards Cursor documents globs only as Shell(curl:*); an allow with a
+#                             mid-pattern wildcard is dropped, a deny is passed as
+#                             Shell(cmd:args-glob).
+#                   global    ~/.cursor/cli-config.json is the user's own CLI config and
+#                             approval list; a merge would own their whole deny list.
 #
 # Also reads (`also_reads`, contract v1.1 f): .agents/skills natively, plus
 # .claude/agents and .claude/skills. With the claude adapter on, an agent or a
@@ -49,6 +66,7 @@ docs = [
   { url = "https://cursor.com/docs/agent/hooks", checked = "2026-11-27" },
   { url = "https://cursor.com/docs/context/mcp", checked = "2026-11-27" },
   { url = "https://forum.cursor.com/t/commands-are-not-detected-in-the-global-cursor-directory/150967", checked = "2026-11-27" },
+  { url = "https://cursor.com/docs/cli/reference/permissions", checked = "2026-11-27" },
 ]
 also_reads = [".agents/skills", ".claude/agents", ".claude/skills"]
 unsupported = [
@@ -58,6 +76,10 @@ unsupported = [
   "agents:tools",
   "agents:model",
   "commands:$ARGUMENTS",
+  "permissions:ask",
+  "permissions:negation",
+  "permissions:wildcards",
+  "permissions:global",
 ]
 
 [[project]]
@@ -93,6 +115,14 @@ kind     = "render"
 source   = ".agents/mcp.json"
 target   = ".cursor"
 renderer = "cursor"
+when     = "exists"
+
+[[project]]
+kind     = "merge-json"
+source   = ".agents/permissions.json"
+target   = ".cursor/cli.json"
+renderer = "cursor"
+keys     = ["permissions"]
 when     = "exists"
 
 [[global]]

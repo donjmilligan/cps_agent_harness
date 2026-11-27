@@ -39,8 +39,10 @@ EVENTS = frozenset(
     }
 )
 _TOP_KEYS = {"name", "display", "detect", "docs", "unsupported", "also_reads", "project", "global"}
-_ENTRY_KEYS = {"kind", "source", "target", "renderer", "when", "mode"}
-_KINDS = {"link-dir", "link-file", "render", "copy"}
+_ENTRY_KEYS = {"kind", "source", "target", "renderer", "when", "mode", "keys"}
+#: contract v1.2 (b) added the merge kinds; their `keys` is required, `renderer` optional
+_MERGE_KINDS = {"merge-json", "merge-toml"}
+_KINDS = {"link-dir", "link-file", "render", "copy", *_MERGE_KINDS}
 
 
 def load_adapter(name: str) -> dict[str, Any]:
@@ -100,9 +102,15 @@ def _entry_errors(entry: dict[str, Any]) -> list[str]:
     target = PurePosixPath(str(entry.get("target", "")))
     if not str(target) or target.is_absolute() or ".." in target.parts:
         errors.append(f"target must be a relative path inside the root: {target}")
-    if (kind == "render") != ("renderer" in entry):
+    if kind in _MERGE_KINDS:
+        keys = entry.get("keys")
+        if not isinstance(keys, list) or not keys or not all(isinstance(k, str) for k in keys):
+            errors.append(f"a merge entry needs keys, a non-empty list of key specs: {entry}")
+    elif "keys" in entry:
+        errors.append(f"keys is valid on merge entries only: {entry}")
+    if kind not in _MERGE_KINDS and (kind == "render") != ("renderer" in entry):
         errors.append(f"renderer is required for render entries only: {entry}")
-    if kind == "render":
+    if "renderer" in entry:
         module = importlib.import_module(f"cps_harness.renderers.{entry['renderer']}")
         if not callable(getattr(module, "render", None)):
             errors.append(f"renderer {entry['renderer']} has no render()")

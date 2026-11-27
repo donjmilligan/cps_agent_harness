@@ -21,7 +21,17 @@
 #                 same entry into ~/.qwen/settings.json (beside auth and model choice),
 #                 with absolute hook paths. A hook event the user already has is a
 #                 collision: reported, and cps's hooks for that event are not written.
+#   permissions   project: merged into .qwen/settings.json too (the project entry's keys
+#                 add "permissions": cps owns the allow / ask / deny lists it wrote).
+#                 Qwen takes Claude's rule strings (deny > ask > allow), so rules map one
+#                 to one, except: a '!' carve-out is dropped (the broader deny stays),
+#                 and WebFetch(domain:x) becomes WebFetch(x), which also covers
+#                 subdomains, so an allow of it is dropped. mcp__<server>__* becomes
+#                 mcp__<server>. Mid-pattern Bash wildcards are passed as written; Qwen
+#                 documents only trailing ones.
 # Not supported:
+#   permissions:global  ~/.qwen/settings.json holds the user's own permission lists
+#                 (/permissions writes them); a merge would own a whole list.
 #   rules:on-request  Qwen has no "on request" rule; such a rule becomes a baseline rule.
 #   agents:model      tiers `balanced` and `deep` have no Qwen value; they inherit.
 name    = "qwen"
@@ -37,7 +47,10 @@ docs = [
   { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/hooks.md", checked = "2026-11-27" },
   { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md", checked = "2026-11-27" },
 ]
-unsupported = ["rules:on-request", "agents:model"]
+unsupported = [
+  "rules:on-request", "agents:model",
+  "permissions:global", "permissions:negation", "permissions:webfetch",
+]
 
 [[project]]
 kind   = "link-file"
@@ -71,7 +84,7 @@ kind     = "merge-json"
 source   = ".agents"
 target   = ".qwen/settings.json"
 renderer = "qwen"
-keys     = ["mcpServers", "hooks"]
+keys     = ["mcpServers", "hooks", "permissions"]
 
 [[global]]
 kind   = "link-file"

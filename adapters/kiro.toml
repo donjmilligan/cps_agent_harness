@@ -28,6 +28,12 @@
 #
 # Not supported (see `unsupported`): the Notification hook, model tiers, and
 # global hooks/MCP.
+#
+# permissions   Kiro's rules (capability / match / effect deny, ask, allow) live in
+#               ~/.kiro/settings/permissions.yaml (user) and in a per-user workspace file
+#               under ~/.kiro/workspace-roots/<hash>/; the docs say "A cloned repo cannot
+#               inject permission rules". The user file is the user's own YAML, and cps
+#               has no YAML merge kind, so nothing is rendered.
 
 name    = "kiro"
 display = "Kiro"
@@ -42,6 +48,7 @@ docs = [
   { url = "https://kiro.dev/docs/hooks/actions.md", checked = "2026-11-27" },
   { url = "https://kiro.dev/docs/ide/whats-new-v1/hooks.md", checked = "2026-11-27" },
   { url = "https://kiro.dev/docs/mcp/configuration.md", checked = "2026-11-27" },
+  { url = "https://kiro.dev/docs/permissions/", checked = "2026-11-27" },
 ]
 unsupported = [
   "hooks:Notification",
@@ -49,6 +56,7 @@ unsupported = [
   "mcp:global",
   "agents:model",
   "commands:$ARGUMENTS",
+  "permissions",
 ]
 
 [[project]]

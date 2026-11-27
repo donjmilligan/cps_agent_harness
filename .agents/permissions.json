@@ -1,0 +1,377 @@
+{
+  "ask": [
+    {
+      "tool": "slack__post_message",
+      "reason": "Posts a chat message others can see (messaging-safety.md section 2)."
+    },
+    {
+      "tool": "slack__reply",
+      "reason": "Posts a thread reply others can see (messaging-safety.md section 2)."
+    },
+    {
+      "tool": "clickup__create_task",
+      "reason": "Creates a tracker task others can see."
+    },
+    {
+      "tool": "clickup__add_comment",
+      "reason": "Posts a tracker comment others can see."
+    },
+    {
+      "tool": "clickup__update_task",
+      "reason": "Changes a tracker task others can see."
+    },
+    {
+      "tool": "clickup__set_status",
+      "reason": "Moves a tracker task; a status change is an outbound write."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_send_message",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_schedule_message",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_add_reaction",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_create_canvas",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_update_canvas",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_create_conversation",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_add_list_record",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_update_list",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_update_list_record",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_create_list",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_send_message_draft",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_complete_file_upload",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_get_file_upload_url",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_add_list_comment",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_Slack__slack_update_list_comment",
+      "reason": "Hosted Slack connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_task_comment",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_comment",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_send_chat_message",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_update_chat_message",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_delete_chat_message",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_react_to_chat_message",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_update_task",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_task",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_delete_task",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_delete_comment",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_update_comment",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_move_task",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_merge_tasks",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_execute_operator",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_add_tag_to_task",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_remove_tag_from_task",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_add_task_dependency",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_remove_task_dependency",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_add_task_link",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_remove_task_link",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_add_task_to_list",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_remove_task_from_list",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_add_time_entry",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_start_time_tracking",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_stop_time_tracking",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_attach_task_file",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_request_attachment_upload",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_document",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_document_page",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_update_document_page",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_folder",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_update_folder",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_list",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_list_in_folder",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_update_list",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_reminder",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_update_reminder",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "claude_ai_ClickUp__clickup_create_space_tag",
+      "reason": "Hosted ClickUp connector write: visible to others."
+    },
+    {
+      "tool": "Bash",
+      "match": "bin/slack send *",
+      "reason": "Sends a chat message through the project CLI."
+    },
+    {
+      "tool": "Bash",
+      "match": "bin/clickup comment *",
+      "reason": "Posts a tracker comment through the project CLI."
+    },
+    {
+      "tool": "Bash",
+      "match": "bin/clickup status *",
+      "reason": "Changes a tracker status through the project CLI."
+    },
+    {
+      "tool": "Bash",
+      "match": "./bin/slack send *",
+      "reason": "Sends a chat message through the project CLI."
+    },
+    {
+      "tool": "Bash",
+      "match": "./bin/clickup comment *",
+      "reason": "Posts a tracker comment through the project CLI."
+    },
+    {
+      "tool": "Bash",
+      "match": "./bin/clickup status *",
+      "reason": "Changes a tracker status through the project CLI."
+    },
+    {
+      "tool": "Bash",
+      "match": "slack send *",
+      "reason": "Sends a chat message through the project CLI."
+    },
+    {
+      "tool": "Bash",
+      "match": "clickup comment *",
+      "reason": "Posts a tracker comment through the project CLI."
+    },
+    {
+      "tool": "Bash",
+      "match": "clickup status *",
+      "reason": "Changes a tracker status through the project CLI."
+    }
+  ],
+  "deny": [
+    {
+      "tool": "Bash",
+      "match": "rm -rf *",
+      "reason": "Recursive force delete is banned for agents (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "rm -fr *",
+      "reason": "Recursive force delete is banned for agents (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git push --force*",
+      "reason": "Force push rewrites shared history (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git push -f *",
+      "reason": "Force push rewrites shared history (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git push * --force*",
+      "reason": "Force push rewrites shared history (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git push * -f *",
+      "reason": "Force push rewrites shared history (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git reset --hard *",
+      "reason": "Discards work irrecoverably (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git commit --no-verify*",
+      "reason": "Skips the hooks that guard commits and pushes (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git commit * --no-verify*",
+      "reason": "Skips the hooks that guard commits and pushes (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git push --no-verify*",
+      "reason": "Skips the hooks that guard commits and pushes (git-workflow.md)."
+    },
+    {
+      "tool": "Bash",
+      "match": "git push * --no-verify*",
+      "reason": "Skips the hooks that guard commits and pushes (git-workflow.md)."
+    },
+    {
+      "tool": "Read",
+      "match": "**/.env",
+      "reason": "Secrets never enter the context (secrets-and-public-repo.md)."
+    },
+    {
+      "tool": "Read",
+      "match": "**/.env.*",
+      "reason": "Secrets never enter the context (secrets-and-public-repo.md)."
+    },
+    {
+      "tool": "Read",
+      "match": "!.env.example",
+      "reason": "The example file holds no secrets, so it stays readable."
+    },
+    {
+      "tool": "Bash",
+      "match": "curl *slack.com/api*",
+      "reason": "Raw API calls bypass the guarded chat CLI and MCP server."
+    },
+    {
+      "tool": "Bash",
+      "match": "curl *api.clickup.com*",
+      "reason": "Raw API calls bypass the guarded tracker CLI and MCP server."
+    },
+    {
+      "tool": "Bash",
+      "match": "wget *slack.com/api*",
+      "reason": "Raw API calls bypass the guarded chat CLI and MCP server."
+    },
+    {
+      "tool": "Bash",
+      "match": "wget *api.clickup.com*",
+      "reason": "Raw API calls bypass the guarded tracker CLI and MCP server."
+    }
+  ]
+}

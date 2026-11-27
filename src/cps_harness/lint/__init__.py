@@ -10,8 +10,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from cps_harness import permissions
 from cps_harness.lint import content, supply, suppress
-from cps_harness.lint.findings import ERROR, SEVERITIES, WARN, Finding
+from cps_harness.lint.findings import ERROR, SEVERITIES, WARN, Finding, show
 from cps_harness.lint.tree import Item, load_items
 
 __all__ = ["CHECKS", "ERROR", "SEVERITIES", "WARN", "Finding", "failed", "run", "text_lines"]
@@ -31,6 +32,7 @@ CHECKS = frozenset(
         "mcp-json",
         "hook-broad-scope",
         "hooks-json",
+        "permissions-json",
         "vendored-skill",
     }
 )
@@ -47,7 +49,21 @@ def _checks(items: list[Item]) -> list[Callable[[Path], list[Finding]]]:
         supply.check_mcp_launchers,
         supply.check_broad_hooks,
         supply.check_vendored_skills,
+        check_permissions,
     ]
+
+
+def check_permissions(agents_dir: Path) -> list[Finding]:
+    """``permissions-json``: ``.agents/permissions.json`` breaks docs/permissions.md."""
+    path = permissions.find(agents_dir)
+    if not path.is_file():
+        return []
+    where = show(agents_dir, path)
+    try:
+        permissions.load(path)
+    except permissions.PermissionsError as exc:
+        return [Finding("permissions-json", where, problem, ERROR) for problem in exc.problems]
+    return []
 
 
 def run(agents_dir: Path, suppressions_file: Path | None = None) -> list[Finding]:

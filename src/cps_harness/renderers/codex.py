@@ -9,6 +9,8 @@ dispatches on the source name:
   ``tools`` is dropped: Codex restricts features, not individual tools.
 - ``.agents/hooks/hooks.json``: ``.codex/hooks.json``, in the Claude-like nested shape.
 - ``.agents/mcp.json``: ``[mcp_servers.<name>]`` tables for ``.codex/config.toml``.
+- ``.agents/permissions.json``: ``.codex/rules/cps.rules``, one Starlark
+  ``prefix_rule`` per Bash rule Codex can express (docs/permissions.md).
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from cps_harness import frontmatter, hookmap
+from cps_harness import permissions as perms
 from cps_harness.context import RenderContext
 from cps_harness.mcp import servers as mcp_servers
 
@@ -62,6 +65,8 @@ def render(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         return _hooks(src, ctx)
     if src.name == "mcp.json":
         return _mcp(src, ctx)
+    if src.name == perms.FILE_NAME:
+        return _rules_file(src, ctx)
     raise ValueError(f"codex renderer has no mapping for {src.name!r}")
 
 
@@ -235,3 +240,63 @@ def _mcp(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         lines.append("")
         lines.extend(_server_table(name, server))
     return {PurePosixPath("config.toml"): "\n".join(lines) + "\n"}
+
+
+# --- permissions ----------------------------------------------------------------------
+
+# https://learn.chatgpt.com/docs/agent-configuration/rules (checked 2026-11-27):
+# prefix_rule(pattern, decision, justification); decision is allow, prompt or
+# forbidden, and the most restrictive matching rule wins.
+DECISIONS: dict[str, str] = {"allow": "allow", "ask": "prompt", "deny": "forbidden"}
+RULES_FILE = "cps.rules"
+
+
+def permission_translation(policy: perms.Policy) -> perms.Translation:
+    """Bash rules whose pattern is a literal prefix become ``prefix_rule``s.
+
+    A ``pattern`` is a list of literal words matched as a prefix of the command,
+    so:
+
+    * ``git push *`` -> ``["git", "push"]`` at any level;
+    * an exact command (no ``*``) also matches longer commands in Codex: kept for
+      ask and deny (stricter), dropped for allow (it would approve more);
+    * any other wildcard (``git push * --force*``, ``curl *host*``) is dropped;
+    * Read, Edit, Write, WebFetch and MCP rules are dropped: Codex rules cover
+      shell commands only.
+    """
+    out = perms.Translation()
+    for rule in policy.rules:
+        if rule.tool != perms.BASH:
+            out.drop(rule, "Codex rules cover shell commands only")
+            continue
+        shape = perms.bash_shape(rule.match)
+        if shape.kind == "any":
+            out.drop(rule, "a whole-tool Bash rule has no Codex prefix")
+        elif shape.kind == "glob":
+            out.drop(rule, "a wildcard inside the pattern has no Codex prefix form")
+        elif shape.kind == "exact" and rule.level == "allow":
+            out.drop(rule, "an exact allow would approve longer commands as a Codex prefix")
+        else:
+            out.add(rule.level, rule, json.dumps(list(shape.words)))
+    return perms.check_translation(policy, out, "codex")
+
+
+def _rules_file(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    policy = perms.load(src)
+    translation = permission_translation(policy)
+    lines = [ctx.header(_rel(src, ctx), "# {}")]
+    for m in translation.mapped:
+        lines += [
+            "",
+            f"# {m.rule.level}: {m.rule.claude()}",
+            "prefix_rule(",
+            f"    pattern = {m.native},",
+            f"    decision = {json.dumps(DECISIONS[m.level])},",
+            f"    justification = {json.dumps(m.rule.reason, ensure_ascii=False)},",
+            ")",
+        ]
+    for rule, why in translation.dropped:
+        lines.append(f"# not expressible: {rule.level} {rule.claude()} ({why})")
+    if not translation.mapped:
+        return {}
+    return {PurePosixPath(RULES_FILE): "\n".join(lines) + "\n"}

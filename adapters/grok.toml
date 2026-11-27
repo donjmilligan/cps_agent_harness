@@ -20,11 +20,21 @@
 #   hooks         rendered to .grok/hooks/cps.json (Claude's shape and event names;
 #                 Grok maps Claude tool names in matchers itself). Project hooks run
 #                 only after the user runs /hooks-trust.
-#   mcp           rendered to .grok/config.toml, holding only [mcp_servers.*] (all a
-#                 project config.toml may hold, so it stays a whole-file render).
+#   mcp           rendered to .grok/config.toml, holding [mcp_servers.*] and the
+#                 [permission] table below (a project config.toml contributes only
+#                 [mcp_servers], [plugins] and [permission], so it stays a whole-file
+#                 render; its entry reads the whole .agents folder for both parts).
 #                 Global: merged into ~/.grok/config.toml (merge-toml, keys
 #                 ["mcp_servers"]); the user's settings and own servers are kept.
+#   permissions   project: [permission] allow / ask / deny in .grok/config.toml, Grok's
+#                 own rule strings (deny > ask > allow): Bash(...) and Read(...) as
+#                 written, Write -> Edit(...), <server>__<tool> -> MCPTool(server__tool).
+#                 Lossy: a '!' carve-out is dropped (the broader deny stays), and
+#                 WebFetch rules are dropped (the WebFetch filter's syntax is not
+#                 documented). Grok's glob details are not documented beyond examples.
 # Not supported:
+#   permissions:global  ~/.grok/config.toml is the user's; a merge would own their whole
+#                 allow / ask / deny lists.
 #   agents:model, agents:tools   see above.
 #   instructions:global, rules:global   docs say only "Global rules in ~/.grok/";
 #                         no file or folder name is given.
@@ -46,10 +56,14 @@ docs = [
   { url = "https://docs.x.ai/build/features/subagents", checked = "2026-11-27" },
   { url = "https://docs.x.ai/build/features/hooks", checked = "2026-11-27" },
   { url = "https://docs.x.ai/build/features/mcp-servers", checked = "2026-11-27" },
+  { url = "https://docs.x.ai/build/features/permissions", checked = "2026-11-27" },
   { url = "https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-agent/README.md", checked = "2026-11-27" },
 ]
 also_reads = ["CLAUDE.md", ".claude/rules", ".claude/settings.json", ".mcp.json", "~/.claude.json"]
-unsupported = ["agents:model", "agents:tools", "commands:project", "instructions:global", "rules:global"]
+unsupported = [
+  "agents:model", "agents:tools", "commands:project", "instructions:global", "rules:global",
+  "permissions:global", "permissions:negation", "permissions:webfetch",
+]
 
 [[project]]
 kind   = "link-file"
@@ -86,10 +100,9 @@ when     = "exists"
 
 [[project]]
 kind     = "render"
-source   = ".agents/mcp.json"
+source   = ".agents"
 target   = ".grok"
 renderer = "grok"
-when     = "exists"
 
 [[global]]
 kind     = "render"

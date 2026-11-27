@@ -10,16 +10,21 @@ dispatches on the source name:
 - ``.agents`` (the folder itself): ``.gemini/settings.json`` with ``mcpServers``
   from ``mcp.json`` and ``hooks`` from ``hooks/hooks.json``. Both live in the one
   settings file, so this entry reads two sources.
+- ``.agents/permissions.json``: ``~/.gemini/policies/cps.toml``, policy-engine
+  ``[[rule]]`` tables (docs/permissions.md). Global only: the workspace policy
+  tier is documented as disabled.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shlex
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from cps_harness import frontmatter, hookmap
+from cps_harness import permissions as perms
 from cps_harness.context import RenderContext
 from cps_harness.mcp import servers as mcp_servers
 
@@ -59,6 +64,8 @@ def render(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         return _commands(src, ctx)
     if src.name == ".agents":
         return _settings(src, ctx)
+    if src.name == perms.FILE_NAME:
+        return _policy_file(src, ctx)
     raise ValueError(f"gemini renderer has no mapping for {src.name!r}")
 
 
@@ -184,3 +191,133 @@ def _settings(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
     if not settings:
         return {}
     return {PurePosixPath("settings.json"): json.dumps(settings, indent=2) + "\n"}
+
+
+# --------------------------------------------------------------------------- permissions
+# docs/reference/policy-engine.md (gemini-cli main, checked 2026-11-27): [[rule]]
+# with toolName, mcpName, commandPrefix, commandRegex or argsPattern, decision
+# allow / deny / ask_user and priority 0-999; the highest priority that matches
+# wins. Patterns are RE2 over the arguments as stable JSON, where each top-level
+# argument starts with \x00; commandRegex becomes \x00"command":"(?:<regex>)
+# (packages/core/src/policy/utils.ts buildArgsPatterns).
+DECISIONS: dict[str, str] = {"allow": "allow", "ask": "ask_user", "deny": "deny"}
+#: Higher wins, so deny > ask > allow inside cps.toml as in Claude Code.
+PRIORITIES: dict[str, int] = {"allow": 100, "ask": 500, "deny": 900}
+POLICY_FILE = "cps.toml"
+FILE_TOOL_NAMES: dict[str, list[str]] = {
+    "Read": ["read_file"],
+    "Edit": ["write_file", "replace"],
+    "Write": ["write_file", "replace"],
+}
+#: The body of a JSON string: any char but a quote or backslash, or an escape.
+_JSON_CHARS = r'(?:[^"\\]|\\.)*'
+_RE2_SPECIAL = re.compile(r"([\\.^$|?*+()\[\]{}])")
+
+
+def _re2_literal(text: str) -> str:
+    """``text`` as it appears inside a JSON string, escaped for RE2."""
+    encoded = json.dumps(text, ensure_ascii=False)[1:-1]
+    return _RE2_SPECIAL.sub(r"\\\1", encoded)
+
+
+def command_regex(match: str) -> str:
+    """A Claude Code Bash pattern as a Gemini ``commandRegex``, anchored at both ends.
+
+    ``*`` is any run of JSON-string characters; a trailing `` *`` that is the only
+    wildcard also matches the bare command, as in Claude Code. The closing quote
+    of the ``command`` value anchors the end."""
+    if match.endswith(" *") and match.count("*") == 1:
+        return _re2_literal(match[:-2]) + rf'(?: {_JSON_CHARS})?"'
+    return _JSON_CHARS.join(_re2_literal(part) for part in match.split("*")) + '"'
+
+
+def _path_regex(glob: str) -> str:
+    """A gitignore glob as RE2 over a JSON-encoded path: ``**`` crosses folders,
+    ``*`` and ``?`` stay inside one."""
+    out = []
+    i = 0
+    while i < len(glob):
+        if glob.startswith("**", i):
+            out.append(r'[^"]*')
+            i += 2
+        elif glob[i] == "*":
+            out.append(r'[^"/]*')
+            i += 1
+        elif glob[i] == "?":
+            out.append(r'[^"/]')
+            i += 1
+        else:
+            out.append(_re2_literal(glob[i]))
+            i += 1
+    return "".join(out)
+
+
+def _file_rule(rule: perms.Rule) -> tuple[dict[str, Any] | None, str]:
+    if rule.negated:
+        return None, "the policy engine has no '!' carve-out; the broader rule stays (stricter)"
+    glob = rule.match or "**"
+    any_depth = glob.startswith("**/") or "/" not in glob
+    if not any_depth and rule.level == "allow":
+        return None, "file_path may be absolute, so a rooted allow can't be anchored"
+    body = _path_regex(glob.removeprefix("**/"))
+    pattern = rf'\x00"file_path":"(?:[^"]*/)?{body}"'
+    return {"toolName": FILE_TOOL_NAMES[rule.tool], "argsPattern": pattern}, ""
+
+
+def _policy_fields(rule: perms.Rule) -> tuple[dict[str, Any] | None, str]:
+    if rule.is_mcp:
+        fields: dict[str, Any] = {"mcpName": rule.server}
+        if rule.mcp_tool != "*":
+            fields["toolName"] = rule.mcp_tool
+        return fields, ""
+    if rule.tool == perms.BASH:
+        shape = perms.bash_shape(rule.match)
+        fields = {"toolName": "run_shell_command"}
+        if shape.kind == "prefix":
+            fields["commandPrefix"] = " ".join(shape.words)
+        elif shape.kind != "any":
+            assert rule.match is not None
+            fields["commandRegex"] = command_regex(rule.match)
+        return fields, ""
+    if rule.tool == perms.WEBFETCH:
+        return None, "web_fetch takes a prompt with URLs, not a domain argument"
+    return _file_rule(rule)
+
+
+def permission_translation(policy: perms.Policy) -> perms.Translation:
+    out = perms.Translation()
+    for rule in policy.rules:
+        fields, why = _policy_fields(rule)
+        if fields is None:
+            out.drop(rule, why)
+        else:
+            out.add(rule.level, rule, json.dumps(fields, sort_keys=True))
+    return perms.check_translation(policy, out, "gemini")
+
+
+def _toml(value: Any) -> str:
+    if isinstance(value, list):
+        return "[" + ", ".join(_toml(v) for v in value) + "]"
+    if isinstance(value, int):
+        return str(value)
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _policy_file(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    translation = permission_translation(perms.load(src))
+    if not translation.mapped:
+        return {}
+    lines = [ctx.header(_rel(src, ctx), "# {}")]
+    for m in translation.mapped:
+        fields = json.loads(m.native)
+        lines += ["", f"# {m.rule.level}: {m.rule.claude()}", "[[rule]]"]
+        for key in ("mcpName", "toolName", "commandPrefix", "commandRegex", "argsPattern"):
+            if key in fields:
+                lines.append(f"{key} = {_toml(fields[key])}")
+        lines.append(f"decision = {_toml(DECISIONS[m.level])}")
+        lines.append(f"priority = {PRIORITIES[m.level]}")
+        if m.level == "deny":
+            lines.append(f"denyMessage = {_toml(m.rule.reason)}")
+    for rule, why in translation.dropped:
+        lines.append(f"# not expressible: {rule.level} {rule.claude()} ({why})")
+    return {PurePosixPath(POLICY_FILE): "\n".join(lines) + "\n"}

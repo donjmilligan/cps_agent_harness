@@ -1,0 +1,25 @@
+{
+  "allow": [
+    {"tool": "Bash", "match": "git status *", "reason": "Read-only status check."},
+    {"tool": "Bash", "match": "npm run build", "reason": "The exact build command."},
+    {"tool": "Read", "match": "docs/**", "reason": "Docs are public."},
+    {"tool": "WebFetch", "match": "domain:docs.example.com", "reason": "Reference docs."},
+    {"tool": "coord__*", "reason": "Local coordination tools only touch git."},
+    {"tool": "slack__read_thread", "reason": "Reading is not an outbound write."}
+  ],
+  "ask": [
+    {"tool": "Bash", "match": "git push *", "reason": "A push is visible to others."},
+    {"tool": "Edit", "match": "**/*.lock", "reason": "Lock files change dependencies."},
+    {"tool": "slack__reply", "reason": "Posts a reply others can see."},
+    {"tool": "tracker__set_status", "reason": "Moves a task others can see."}
+  ],
+  "deny": [
+    {"tool": "Bash", "match": "rm -rf *", "reason": "Recursive force delete."},
+    {"tool": "Bash", "match": "git push * --force*", "reason": "Force push after other arguments."},
+    {"tool": "Bash", "match": "curl *api.example.com*", "reason": "Raw API calls bypass the guarded client."},
+    {"tool": "Read", "match": "**/.env", "reason": "Secrets stay out of the context."},
+    {"tool": "Read", "match": "!.env.example", "reason": "The example file holds no secrets."},
+    {"tool": "WebFetch", "match": "domain:paste.example.com", "reason": "No pastebins."},
+    {"tool": "tracker__delete_task", "reason": "Deletes are never an agent's call."}
+  ]
+}

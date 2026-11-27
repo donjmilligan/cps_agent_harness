@@ -20,7 +20,23 @@
 #                 user's auth and model settings, with absolute hook paths.
 #                 A hook event the user already has (say BeforeTool) is a collision:
 #                 reported, and cps's hooks for that event are not written.
+#   permissions   global only: ~/.gemini/policies/cps.toml (render), policy-engine [[rule]]
+#                 tables in the User tier. allow / ask / deny -> decision allow / ask_user /
+#                 deny with priority 100 / 500 / 900, so deny beats ask beats allow as in
+#                 Claude Code (ask_user is treated as deny in non-interactive runs).
+#                 Bash `X *` -> commandPrefix "X"; any other Bash pattern -> commandRegex,
+#                 anchored at both ends. Read -> read_file, Edit/Write -> write_file and
+#                 replace, with an argsPattern on file_path. <server>__<tool> -> mcpName +
+#                 toolName (<server>__* -> mcpName only). Gemini warns that a server name
+#                 with "_" can confuse its FQN parsing (claude_ai_Slack, for example).
 # Not supported:
+#   permissions:project  the Workspace policy tier ($WORKSPACE_ROOT/.gemini/policies) is
+#                      documented as "currently non-functional", and tools.exclude in
+#                      settings.json is deprecated in favour of deny policies.
+#   permissions:webfetch web_fetch has no domain argument to match.
+#   permissions:negation a '!' carve-out is dropped; the broader deny stays (stricter).
+#                      A rooted (not **/) file allow is dropped too: file_path may be
+#                      absolute, so it can't be anchored at the project.
 #   rules              Gemini has no glob-scoped rule files.
 #   hooks:SubagentStop no Gemini event.
 #   settings.json with comments  Gemini tolerates comments; JSON does not, so cps refuses
@@ -37,8 +53,12 @@ docs = [
   { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/index.md", checked = "2026-11-27" },
   { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md", checked = "2026-11-27" },
   { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/file-system.md", checked = "2026-11-27" },
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/policy-engine.md", checked = "2026-11-27" },
 ]
-unsupported = ["rules", "hooks:SubagentStop", "agents:model"]
+unsupported = [
+  "rules", "hooks:SubagentStop", "agents:model",
+  "permissions:project", "permissions:webfetch", "permissions:negation",
+]
 
 [[project]]
 kind   = "link-file"
@@ -99,3 +119,10 @@ source   = ".agents"
 target   = ".gemini/settings.json"
 renderer = "gemini"
 keys     = ["mcpServers", "hooks"]
+
+[[global]]
+kind     = "render"
+source   = ".agents/permissions.json"
+target   = ".gemini/policies"
+renderer = "gemini"
+when     = "exists"

@@ -63,7 +63,10 @@ def validate_adapter(name: str, data: dict[str, Any]) -> None:
             assert entry["kind"] in KINDS, f"{where}: bad kind"
             _check_rel(entry["source"], f"{where}.source")
             _check_rel(entry["target"], f"{where}.target")
-            assert entry["source"].startswith(".agents/"), f"{where}: source outside .agents"
+            # contract v1.1 (d): the whole .agents folder is a valid source, as in _helpers_cli
+            assert PurePosixPath(entry["source"]).parts[0] == ".agents", (  # weakened-ok: v1.1 (d)
+                f"{where}: source outside .agents"
+            )
             assert (FIXTURE / entry["source"]).exists(), f"{where}: fixture lacks the source"
             if entry["kind"] == "render" or "renderer" in entry:
                 assert entry["kind"] in {"render", *MERGE_KINDS}, f"{where}: stray renderer"

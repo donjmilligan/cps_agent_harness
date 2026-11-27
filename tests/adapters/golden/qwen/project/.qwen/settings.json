@@ -33,5 +33,28 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(npm run build)",
+      "Read(docs/**)",
+      "mcp__coord",
+      "mcp__slack__read_thread"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Edit(**/*.lock)",
+      "mcp__slack__reply",
+      "mcp__tracker__set_status"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(git push * --force*)",
+      "Bash(curl *api.example.com*)",
+      "Read(**/.env)",
+      "WebFetch(paste.example.com)",
+      "mcp__tracker__delete_task"
+    ]
   }
 }

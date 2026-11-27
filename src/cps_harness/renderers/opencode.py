@@ -9,17 +9,20 @@ dispatches on the source name:
 - ``.agents/commands``: ``.opencode/commands/*.md``. OpenCode already expands
   ``$ARGUMENTS``; only unknown frontmatter is dropped.
 - ``.agents`` (the folder itself): ``.opencode/opencode.json`` with V2
-  ``mcp.servers`` from ``mcp.json`` and ``instructions`` listing every
-  ``always: true`` rule.
+  ``mcp.servers`` from ``mcp.json``, ``instructions`` listing every
+  ``always: true`` rule, and V2 ``permissions`` from ``permissions.json``
+  (docs/permissions.md).
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from cps_harness import frontmatter
+from cps_harness import permissions as perms
 from cps_harness.context import RenderContext
 from cps_harness.mcp import servers as mcp_servers
 
@@ -101,7 +104,82 @@ def _config(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         servers = mcp_servers(mcp, ctx)
         if servers:
             config["mcp"] = {"servers": {n: _server(s) for n, s in servers.items()}}
+    rules = perms.find(src)
+    if rules.is_file():
+        entries = permission_entries(perms.load(rules))
+        if entries:
+            config["permissions"] = entries
     if not config:
         return {}
     text = json.dumps({"$schema": SCHEMA, **config}, indent=2) + "\n"
     return {PurePosixPath("opencode.json"): text}
+
+
+# --------------------------------------------------------------------------- permissions
+# https://opencode.ai/docs/permissions/ (V2, checked 2026-11-27): an ordered
+# `permissions` array of {action, resource, effect}; effect allow / ask / deny;
+# the LAST matching rule wins and no match means ask. `*` matches any run of
+# characters including "/", `?` one character; a resource is the whole command
+# (action "shell") or the whole normalized path ("read", "edit"). An MCP tool's
+# action is <server>_<tool> with unsupported characters turned into "_".
+_UNSAFE = re.compile(r"[^A-Za-z0-9_*-]")
+
+
+def _paths(rule: perms.Rule) -> tuple[list[str] | None, str]:
+    if rule.negated:
+        return None, "OpenCode has no '!' carve-out; the broader rule stays (stricter)"
+    glob = rule.match or "**"
+    any_depth = glob.startswith("**/") or "/" not in glob
+    rest = glob.removeprefix("**/")
+    widens = "?" in rest or "*" in rest.replace("**", "")
+    if widens and rule.level == "allow":
+        return None, "OpenCode's * also crosses '/', which would widen an allow"
+    path = rest.replace("**", "*")
+    if any_depth or rule.level != "allow":
+        return [path, f"*/{path}"], ""
+    return [path], ""
+
+
+def _natives(rule: perms.Rule) -> tuple[list[tuple[str, str]] | None, str]:
+    if rule.is_mcp:
+        action = _UNSAFE.sub("_", f"{rule.server}_{rule.mcp_tool}")
+        return [(action, "*")], ""
+    if rule.tool == perms.BASH:
+        shape = perms.bash_shape(rule.match)
+        if shape.kind == "any":
+            return [("shell", "*")], ""
+        assert rule.match is not None
+        if shape.kind == "prefix":
+            bare = " ".join(shape.words)  # Claude's `X *` also matches the bare X
+            return [("shell", bare), ("shell", f"{bare} *")], ""
+        return [("shell", rule.match)], ""
+    if rule.tool == perms.WEBFETCH:
+        return None, "the webfetch resource format is not documented"
+    paths, why = _paths(rule)
+    if paths is None:
+        return None, why
+    action = "read" if rule.tool == "Read" else "edit"
+    return [(action, p) for p in paths], ""
+
+
+def permission_translation(policy: perms.Policy) -> perms.Translation:
+    out = perms.Translation()
+    for rule in policy.rules:
+        natives, why = _natives(rule)
+        if natives is None:
+            out.drop(rule, why)
+            continue
+        for action, resource in natives:
+            out.add(rule.level, rule, f"{action}\t{resource}")
+    return perms.check_translation(policy, out, "opencode")
+
+
+def permission_entries(policy: perms.Policy) -> list[dict[str, str]]:
+    """allow first, then ask, then deny: the last match wins, so deny beats both."""
+    translation = permission_translation(policy)
+    entries: list[dict[str, str]] = []
+    for level in perms.LEVELS:
+        for native in dict.fromkeys(m.native for m in translation.at(level)):
+            action, resource = native.split("\t")
+            entries.append({"action": action, "resource": resource, "effect": level})
+    return entries

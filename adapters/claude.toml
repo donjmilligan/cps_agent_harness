@@ -30,7 +30,23 @@
 #                 PreToolUse hooks would collide and block cps's, and Copilot CLI and Devin
 #                 also read .claude/settings.json, so merged hooks would run twice there
 #                 (docs/adapter-contract.md section 2, "Merge entries").
+# Supported, project only:
+#   permissions   .claude/settings.cps.json `permissions` (render, the same file and entry
+#                 as hooks, so the entry's source is the whole .agents folder). The rules
+#                 in .agents/permissions.json are Claude Code spellings, so allow, ask
+#                 and deny map one to one: Bash(...), Read(...) with ! carve-outs,
+#                 WebFetch(domain:...), and <server>__<tool> -> mcp__<server>__<tool>.
+#                 Like the hooks, they apply when Claude Code runs with
+#                 `--settings .claude/settings.cps.json` (or after a manual copy into
+#                 .claude/settings.json). The settings docs say list keys combine across
+#                 files; whether --settings lists combine or override is not spelled out.
+#                 Why not merge into .claude/settings.json: docs/permissions.md.
+#                 Docs checked 2026-11-27: code.claude.com/docs/en/permissions and
+#                 /settings ("Lists merge instead of overriding"; deny > ask > allow).
 # Not supported:
+#   global permissions  ~/.claude/settings.json is user-owned, and a merge key spec owns
+#                 a whole list (permissions.deny), so the user's own list would collide;
+#                 it waits for per-item ownership, like global hooks.
 #   global hooks  ~/.claude/settings.json is user-owned. A merge-json entry could write
 #                 its `hooks`, but per-event ownership collides with the user's own
 #                 handlers for the same event; it waits for per-handler ownership.
@@ -47,8 +63,9 @@ docs = [
   { url = "https://code.claude.com/docs/en/settings", checked = "2026-11-27" },
   { url = "https://code.claude.com/docs/en/hooks", checked = "2026-11-27" },
   { url = "https://code.claude.com/docs/en/mcp", checked = "2026-11-27" },
+  { url = "https://code.claude.com/docs/en/permissions", checked = "2026-11-27" },
 ]
-unsupported = ["hooks:global", "rules:on-request"]
+unsupported = ["hooks:global", "rules:on-request", "permissions:global"]
 
 [[project]]
 kind = "link-file"
@@ -90,10 +107,9 @@ when = "exists"
 
 [[project]]
 kind = "render"
-source = ".agents/hooks/hooks.json"
+source = ".agents"
 target = ".claude"
 renderer = "claude"
-when = "exists"
 
 [[global]]
 kind = "link-file"

@@ -9,8 +9,12 @@ dispatches on the source name:
   so a glob rule says in its body which files it is for.
 - ``.agents/hooks``: ``.grok/hooks/cps.json``. Grok uses Claude's event names and
   maps Claude tool names in matchers itself, so only the command path changes.
-- ``.agents/mcp.json``: ``.grok/config.toml`` holding only ``[mcp_servers.*]``,
-  which is all a project config.toml may contain anyway.
+- ``.agents/mcp.json``: ``.grok/config.toml`` holding only ``[mcp_servers.*]``
+  (the global merge entry reads this one).
+- ``.agents`` (the project entry for ``.grok/config.toml``): the same
+  ``[mcp_servers.*]`` plus a ``[permission]`` table from ``permissions.json``.
+  A project config.toml contributes only ``[mcp_servers]``, ``[plugins]`` and
+  ``[permission]`` (docs.x.ai/build/settings/reference), so both live in one file.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from cps_harness import frontmatter
+from cps_harness import permissions as perms
 from cps_harness.context import RenderContext
 from cps_harness.mcp import servers as mcp_servers
 
@@ -50,6 +55,8 @@ def render(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         return _hooks(src, ctx)
     if src.name == "mcp.json":
         return _config(src, ctx)
+    if src.name == ".agents":
+        return _project_config(src, ctx)
     raise ValueError(f"grok renderer has no mapping for {src.name!r}")
 
 
@@ -146,4 +153,63 @@ def _config(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
             lines.append("args = [" + ", ".join(_str(a) for a in server["args"]) + "]")
         if server.get("env"):
             lines.append(f"env = {_inline(server['env'])}")
+    return {PurePosixPath("config.toml"): "\n".join(lines) + "\n"}
+
+
+# --------------------------------------------------------------------------- permissions
+# docs.x.ai/build/settings/reference (checked 2026-11-27): [permission] with allow,
+# ask and deny arrays of rule strings such as Bash(git *), Read(src/**),
+# Edit(**/*.rs) and MCPTool(server__*); evaluation order deny > ask > allow.
+
+
+def _grok_rule(rule: perms.Rule) -> tuple[str | None, str]:
+    if rule.is_mcp:
+        return f"MCPTool({rule.tool})", ""
+    if rule.negated:
+        return None, "Grok documents no '!' carve-out; the broader rule stays (stricter)"
+    if rule.tool == perms.WEBFETCH:
+        return None, "Grok's WebFetch rule syntax is not documented"
+    tool = "Edit" if rule.tool == "Write" else rule.tool
+    return (tool if rule.match is None else f"{tool}({rule.match})"), ""
+
+
+def permission_translation(policy: perms.Policy) -> perms.Translation:
+    out = perms.Translation()
+    for rule in policy.rules:
+        native, why = _grok_rule(rule)
+        if native is None:
+            out.drop(rule, why)
+        else:
+            out.add(rule.level, rule, native)
+    return perms.check_translation(policy, out, "grok")
+
+
+def _permission_lines(policy: perms.Policy) -> list[str]:
+    translation = permission_translation(policy)
+    lines = []
+    for level in perms.LEVELS:
+        natives = list(dict.fromkeys(m.native for m in translation.at(level)))
+        if natives:
+            lines.append(f"{level} = [")
+            lines.extend(f"  {_str(n)}," for n in natives)
+            lines.append("]")
+    for rule, why in translation.dropped:
+        lines.append(f"# not expressible: {rule.level} {rule.claude()} ({why})")
+    return lines
+
+
+def _project_config(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    lines = [ctx.header(_rel(src, ctx), "# {}")]
+    mcp = src / "mcp.json"
+    if mcp.is_file():
+        servers = _config(mcp, ctx).get(PurePosixPath("config.toml"))
+        if servers:
+            lines += servers.rstrip("\n").split("\n")[1:]  # without its own header
+    rules = perms.find(src)
+    if rules.is_file():
+        body = _permission_lines(perms.load(rules))
+        if any(not line.startswith("#") for line in body):
+            lines += ["", "[permission]", *body]
+    if len(lines) == 1:
+        return {}
     return {PurePosixPath("config.toml"): "\n".join(lines) + "\n"}

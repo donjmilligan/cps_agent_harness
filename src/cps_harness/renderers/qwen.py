@@ -9,7 +9,9 @@ dispatches on the source name:
   deprecated). ``$ARGUMENTS`` becomes ``{{args}}``.
 - ``.agents/rules``: ``.qwen/rules/*.md``. ``globs`` becomes ``paths``.
 - ``.agents`` (the folder itself): ``.qwen/settings.json`` with ``mcpServers``
-  and ``hooks``. Qwen uses Claude's event names and seconds for timeouts.
+  and ``hooks``. Qwen uses Claude's event names and seconds for timeouts. It also
+  carries ``permissions`` from ``permissions.json``, which only the project merge
+  entry takes (docs/permissions.md).
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from cps_harness import frontmatter
+from cps_harness import permissions as perms
 from cps_harness.context import RenderContext
 from cps_harness.mcp import servers as mcp_servers
 
@@ -174,6 +177,56 @@ def _settings(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
         hooks = _hooks(hooks_json, ctx)
         if hooks:
             settings["hooks"] = hooks
+    rules = perms.find(src)
+    if rules.is_file():
+        block = permission_block(perms.load(rules))
+        if block:
+            settings["permissions"] = block
     if not settings:
         return {}
     return {PurePosixPath("settings.json"): json.dumps(settings, indent=2) + "\n"}
+
+
+# --------------------------------------------------------------------------- permissions
+# docs/users/configuration/settings.md "permissions" (qwen-code main, checked
+# 2026-11-27): permissions.allow / ask / deny lists of "Tool" or "Tool(specifier)",
+# deny > ask > allow, merged across user, project and system scopes. Bash, Read,
+# Edit and Write are accepted aliases; MCP tools are mcp__<server>__<tool>, a whole
+# server mcp__<server>; WebFetch(<host>) also covers the host's subdomains.
+
+
+def _qwen_rule(rule: perms.Rule) -> tuple[str | None, str]:
+    if rule.is_mcp:
+        if rule.mcp_tool == "*":
+            return f"mcp__{rule.server}", ""
+        return f"mcp__{rule.tool}", ""
+    if rule.negated:
+        return None, "Qwen documents no '!' carve-out; the broader rule stays (stricter)"
+    if rule.tool == perms.WEBFETCH:
+        assert rule.match is not None
+        host = rule.match.removeprefix("domain:").removeprefix("*.")
+        if rule.level == "allow":
+            return None, "WebFetch(<host>) also covers subdomains, which would widen an allow"
+        return f"WebFetch({host})", ""
+    return rule.claude(), ""
+
+
+def permission_translation(policy: perms.Policy) -> perms.Translation:
+    out = perms.Translation()
+    for rule in policy.rules:
+        native, why = _qwen_rule(rule)
+        if native is None:
+            out.drop(rule, why)
+        else:
+            out.add(rule.level, rule, native)
+    return perms.check_translation(policy, out, "qwen")
+
+
+def permission_block(policy: perms.Policy) -> dict[str, list[str]]:
+    translation = permission_translation(policy)
+    block: dict[str, list[str]] = {}
+    for level in perms.LEVELS:
+        natives = list(dict.fromkeys(m.native for m in translation.at(level)))
+        if natives:
+            block[level] = natives
+    return block

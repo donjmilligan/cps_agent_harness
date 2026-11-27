@@ -43,6 +43,13 @@
       "source": ".agents/mcp.json",
       "target": ".codex/config.toml",
       "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "codex",
+      "source": ".agents/permissions.json",
+      "target": ".codex/rules",
+      "when": "exists"
     }
   ],
   "project": [
@@ -74,6 +81,13 @@
       "renderer": "codex",
       "source": ".agents/mcp.json",
       "target": ".codex/config.toml",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "codex",
+      "source": ".agents/permissions.json",
+      "target": ".codex/rules",
       "when": "exists"
     }
   ]

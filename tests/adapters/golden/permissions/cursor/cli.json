@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(docs/**)",
+      "WebFetch(docs.example.com)",
+      "Mcp(coord:*)"
+    ],
+    "deny": [
+      "Shell(rm:-rf)",
+      "Shell(rm:-rf *)",
+      "Shell(git:push * --force*)",
+      "Shell(curl:*api.example.com*)",
+      "Read(**/.env)",
+      "WebFetch(paste.example.com)",
+      "Mcp(tracker:delete_task)"
+    ]
+  }
+}

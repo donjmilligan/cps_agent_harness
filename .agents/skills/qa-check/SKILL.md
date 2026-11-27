@@ -155,6 +155,16 @@ Take the test files changed in step 1 that still exist.
   re-run one (the `tdd-mutation-check` skill): break the line, see the named
   test go red for the stated reason, restore, confirm
   `git -C "$R" status --porcelain` is clean.
+- **Bug-fix branches: revert-to-base proof.** If the branch fixes a bug (a
+  `fix/<slug>` branch, or the task, commit messages or report call it a fix), run
+  the `revert-to-base` skill:
+  `python3 scripts/revert_to_base.py --repo "$R" --main <base>` (the script
+  sits in the harness checkout; give its absolute path from another project).
+  Record the verdict and both exit codes. **proves** passes. **does not
+  prove** or **broken** means not DONE. **no verdict** is a concern
+  (DONE_WITH_CONCERNS) unless a test of the changed existing behaviour is
+  proved. Exit 2 with "no test files added or modified" is the
+  missing-regression-test finding.
 
 ## 6. Offer the slow lane, never run it unasked
 
@@ -183,6 +193,7 @@ Workflows read: <paths>   Prose/config vs workflow discrepancies: <none | list>
 | clients/slack | uv run pyright | clients/slack | CANNOT RUN: `pyright: command not found` |
 
 Changed tests: <list | none>   Vacuous-assertion scan: <clean | findings>
+Revert-to-base (bug fix): <verdict (base exit N, head exit N) | not a bug fix>
 Slow lane: <ran: results | offered, declined | none defined>
 NOT VERIFIED: <list | none>
 
@@ -213,4 +224,5 @@ Then run the `concerns-pass` skill, which cites this output.
 - `concerns-pass`: step (e) cites this output.
 - `build`, `fan-out`: every slice and every integration tree runs this.
 - `tdd-mutation-check`: how the mutation in step 5 is done.
+- `revert-to-base`: the bug-fix proof in step 5.
 - goose: the `qa-check` recipe runs this skill with a `gate_command` parameter.

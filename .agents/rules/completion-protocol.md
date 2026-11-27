@@ -53,6 +53,7 @@ STATUS: DONE_WITH_CONCERNS
 Branch: feature/x @ <sha> (pushed | local only)
 What changed: <files, one line each>
 Evidence: <gate commands + result lines; mutation -> red test>
+Revert-to-base: <bug fix: verdict (base exit N, head exit N), from scripts/revert_to_base.py | not a bug fix>
 Decision records: <paths | none>
 Concerns:
   [MED] <concern> -> <follow-up>

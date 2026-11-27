@@ -1,0 +1,60 @@
+{
+  "global": [
+    {
+      "kind": "link-file",
+      "source": ".agents/AGENTS.md",
+      "target": ".codex/AGENTS.md",
+      "when": "exists"
+    },
+    {
+      "kind": "link-dir",
+      "mode": "dir-per-item",
+      "source": ".agents/skills",
+      "target": ".agents/skills",
+      "when": "exists"
+    },
+    {
+      "kind": "link-dir",
+      "mode": "dir-per-item",
+      "source": ".agents/commands",
+      "target": ".codex/prompts",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "codex",
+      "source": ".agents/agents",
+      "target": ".codex/agents",
+      "when": "exists"
+    }
+  ],
+  "project": [
+    {
+      "kind": "link-file",
+      "source": ".agents/AGENTS.md",
+      "target": "AGENTS.md",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "codex",
+      "source": ".agents/agents",
+      "target": ".codex/agents",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "codex",
+      "source": ".agents/hooks/hooks.json",
+      "target": ".codex",
+      "when": "exists"
+    },
+    {
+      "kind": "render",
+      "renderer": "codex",
+      "source": ".agents/mcp.json",
+      "target": ".codex",
+      "when": "exists"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+# OpenAI Codex CLI adapter.
+#
+# Supported, project:
+#   instructions  AGENTS.md -> .agents/AGENTS.md (link; the same entry as agentsmd.toml).
+#   skills        No entry: Codex reads .agents/skills natively, from the cwd up to the
+#                 repo root, and follows symlinked skill folders.
+#   agents        .codex/agents/<name>.toml (render: name, description,
+#                 developer_instructions; tier fast/balanced/deep -> model_reasoning_effort
+#                 low/medium/high, model left to Codex; tools dropped).
+#   hooks         .codex/hooks.json (render). Notification has no Codex event. Scripts
+#                 resolve from the git root because Codex may start in a subdirectory.
+#                 Codex asks you to review and trust non-managed hooks (/hooks) first.
+#   mcp           .codex/config.toml (render: [mcp_servers.<name>]). Codex loads project
+#                 .codex/ layers only in trusted projects. cps owns this file: put other
+#                 project settings in ~/.codex/config.toml (see the contract gap in the
+#                 slice report: render must refuse to overwrite a foreign file).
+# Supported, global ($HOME):
+#   instructions  ~/.codex/AGENTS.md (link).
+#   skills        ~/.agents/skills (link each skill; the same entry as copilot.toml).
+#   commands      ~/.codex/prompts (link each file). Codex custom prompts are global-only
+#                 and deprecated in favour of skills, but share our frontmatter and $ARGUMENTS.
+#   agents        ~/.codex/agents (render).
+# Not supported:
+#   rules         Codex has no path-scoped instruction files. Its .codex/rules are
+#                 command-execution policy (Starlark prefix_rule), a different concept.
+#   project commands  Custom prompts exist only in ~/.codex/prompts.
+#   global hooks, global mcp  ~/.codex/hooks.json needs absolute script paths that a
+#                 renderer can't know (no scope in RenderContext); ~/.codex/config.toml is
+#                 user-owned.
+
+name = "codex"
+display = "OpenAI Codex CLI"
+detect = [".codex", "bin:codex"]
+docs = [
+  { url = "https://learn.chatgpt.com/docs/agent-configuration/agents-md", checked = "2026-11-27" },
+  { url = "https://learn.chatgpt.com/docs/build-skills", checked = "2026-11-27" },
+  { url = "https://learn.chatgpt.com/docs/custom-prompts", checked = "2026-11-27" },
+  { url = "https://learn.chatgpt.com/docs/agent-configuration/subagents", checked = "2026-11-27" },
+  { url = "https://learn.chatgpt.com/docs/hooks", checked = "2026-11-27" },
+  { url = "https://learn.chatgpt.com/docs/extend/mcp", checked = "2026-11-27" },
+  { url = "https://learn.chatgpt.com/docs/config-file/config-basic", checked = "2026-11-27" },
+  { url = "https://learn.chatgpt.com/docs/agent-configuration/rules", checked = "2026-11-27" },
+]
+unsupported = [
+  "hooks:Notification",
+  "rules",
+  "commands:project",
+  "hooks:global",
+  "mcp:global",
+]
+
+[[project]]
+kind = "link-file"
+source = ".agents/AGENTS.md"
+target = "AGENTS.md"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/agents"
+target = ".codex/agents"
+renderer = "codex"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/hooks/hooks.json"
+target = ".codex"
+renderer = "codex"
+when = "exists"
+
+[[project]]
+kind = "render"
+source = ".agents/mcp.json"
+target = ".codex"
+renderer = "codex"
+when = "exists"
+
+[[global]]
+kind = "link-file"
+source = ".agents/AGENTS.md"
+target = ".codex/AGENTS.md"
+when = "exists"
+
+[[global]]
+kind = "link-dir"
+source = ".agents/skills"
+target = ".agents/skills"
+mode = "dir-per-item"
+when = "exists"
+
+[[global]]
+kind = "link-dir"
+source = ".agents/commands"
+target = ".codex/prompts"
+mode = "dir-per-item"
+when = "exists"
+
+[[global]]
+kind = "render"
+source = ".agents/agents"
+target = ".codex/agents"
+renderer = "codex"
+when = "exists"

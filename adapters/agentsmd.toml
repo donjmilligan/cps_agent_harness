@@ -1,0 +1,21 @@
+# Generic AGENTS.md adapter, for any tool that reads a root AGENTS.md (Codex, Copilot,
+# Cursor, Gemini CLI, goose, Zed, Warp, Aider, Jules, Amp and others; see agents.md).
+#
+# Supported, project:
+#   instructions  AGENTS.md -> .agents/AGENTS.md (link). Other adapters repeat this exact
+#                 entry; the engine dedupes identical entries.
+# Not supported: everything else. AGENTS.md is plain Markdown with no frontmatter, and
+# the format defines no agents, skills, commands, rules, hooks or MCP, and no global
+# location (each tool picks its own, e.g. ~/.codex/AGENTS.md in codex.toml).
+
+name = "agentsmd"
+display = "AGENTS.md (generic)"
+detect = ["AGENTS.md", ".agents"]
+docs = [{ url = "https://agents.md/", checked = "2026-11-27" }]
+unsupported = ["agents", "skills", "commands", "rules", "hooks", "mcp", "global"]
+
+[[project]]
+kind = "link-file"
+source = ".agents/AGENTS.md"
+target = "AGENTS.md"
+when = "exists"

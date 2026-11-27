@@ -1,0 +1,11 @@
+{
+  "global": [],
+  "project": [
+    {
+      "kind": "link-file",
+      "source": ".agents/AGENTS.md",
+      "target": "AGENTS.md",
+      "when": "exists"
+    }
+  ]
+}

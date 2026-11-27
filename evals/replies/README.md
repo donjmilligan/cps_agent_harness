@@ -54,7 +54,7 @@ and `bad_draft.txt` must fail with exactly the FAIL rules it lists.
 ## Run the judgment half
 
 Do this after changing `.agents/agents/reply-drafter.md`, the `reply-voice` or
-`thread-context` skills, `docs/voice/VOICE.md`, or the `/reply` command.
+`thread-context` skills, the project's voice guide (if one is configured), or the `/reply` command.
 
 1. **Make a scratch directory outside the repo:**
    `SCRATCH=$(mktemp -d -t cps-reply-eval)`.

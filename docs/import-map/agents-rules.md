@@ -21,7 +21,7 @@ user", "the owner", placeholders, or a "configure in your project's
 | `.claude/README.md` | dropped | Describes `.claude/settings.json` permissions and hook wiring (Claude-only; slice 7 and the Claude adapter). Its "add a rule" note -> `.agents/rules/agent-config.md`. |
 | `.claude/agents/README.md` | `.agents/rules/delegation.md` | When to delegate, never auto-chain, brief like a peer, verify the report. The roster table -> `delegation.md` and `AGENTS.md`. "Adding an agent" -> `agent-config.md`. No README stays in `.agents/agents/` (every file there must be an agent). |
 | `.claude/agents/code-reviewer.md` | `.agents/agents/code-reviewer.md` | Kept as review stage 2; restructured to the shared layout; `tools` as a list. |
-| `.claude/agents/day-cycle.md` | `.agents/agents/day-cycle.md` | De-specialised; `model: sonnet` -> `balanced`; procedure references point at the `inbox-triage` and `reply-drafter` agents. |
+| `.claude/agents/day-cycle.md` | `.agents/agents/day-cycle.md` | De-specialised; `model: sonnet` -> `balanced`. Its START/END procedure moved to the `start-day` and `end-day` skills (slice 6); slice 9 shrank the agent to a pointer at them. |
 | `.claude/agents/implementer.md` | `.agents/agents/implementer.md` | Merged with goose `dev` (see below). Kept: brief input, owned paths, report-back format, stop list, concerns pass. |
 | `.claude/agents/inbox-triage.md` | `.agents/agents/inbox-triage.md` | De-specialised (chat/tracker wording, "the user"); `model: sonnet` -> `balanced`. Needs the messaging CLIs (slice 7). |
 | `.claude/agents/planner.md` | `.agents/agents/planner.md` | Kept, distinct from `architect`. Example path de-specialised. |

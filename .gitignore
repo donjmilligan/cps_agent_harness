@@ -10,3 +10,9 @@ __pycache__/
 /build/
 *.egg-info/
 .DS_Store
+
+# Raw API dumps the messaging clients write (clients/*/.cache/raw/)
+.cache/
+
+# Personal overrides of project-owned config (contract v1.1 i)
+.agents/config/*.local.toml

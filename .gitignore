@@ -16,3 +16,10 @@ __pycache__/
 
 # Personal overrides of project-owned config (contract v1.1 i)
 .agents/config/*.local.toml
+
+# Message exports: real third-party content, never committed (from wall3_agent)
+exports/
+
+# Claude Code per-developer state (from wall3_agent)
+.claude/settings.local.json
+.claude/worktrees/

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "coord": {
+      "command": "uv",
+      "args": [
+        "run",
+        "harness-coord-mcp"
+      ]
+    }
+  }
+}

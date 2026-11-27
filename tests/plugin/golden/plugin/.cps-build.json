@@ -1,0 +1,16 @@
+{
+  "generator": "cps plugin",
+  "files": {
+    ".claude-plugin/plugin.json": "df5208997871ff2b4989a45da1a53ee66c06600c991d994f01d9d1f56a497549",
+    ".mcp.json": "c5914c46b671191e3d2080a69454a8b9c6ce7a08295537bcd5f4735b4a4805e1",
+    "agents/reviewer.md": "1d0345c2f9f764b3b7edf6e0686afacbe8b728c44860617ee327acda75358f14",
+    "commands/qa-check.md": "0e54dd567a361a0cd7c038ebd6c5b16f51e9ddb87160bea24861ebb4f15029e0",
+    "hooks/guard.py": "6121d83f4ae1abe1dfa5518cb0253bcf18476f0425238e2a2c34964df422f692",
+    "hooks/hooks.json": "00252d74a1b501059f1d6a47ac21c8330a36beca49d16a59a9ea2e3101f7f6bb",
+    "hooks/session_start.py": "688f11c193a35df1d5b293a444efdc041c1fd879e0fd693c285abbbf1fe6d1c6",
+    "skills/demo-skill/SKILL.md": "36735e8df7c5fdeda2d54953f13c608aa5881b7d9c7d2e4083d67fe84e99529e",
+    "skills/demo-skill/notes.md": "733b4fc55b8f3804ec6cb6c7c328642895c8af50bd9c8e9a46504296dcae7d56",
+    "skills/rule-secrets/SKILL.md": "2efcbbf306c83159d672c89c97df9181e7bf20518a0d07eebb39b7aa36a01387",
+    "skills/rule-testing/SKILL.md": "3b8b90674824b9c62330b80b88f3156586139b11bb9761d6039568d780b72d42"
+  }
+}

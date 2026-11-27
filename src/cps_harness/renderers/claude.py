@@ -13,6 +13,7 @@ dispatches on the source name:
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -90,40 +91,81 @@ def _globs(meta: dict[str, Any]) -> list[str]:
     return [str(g) for g in globs]
 
 
+def rule_frontmatter(meta: dict[str, Any]) -> dict[str, Any]:
+    """The Claude frontmatter for one contract rule: ``globs`` become ``paths``.
+
+    https://code.claude.com/docs/en/memory: `paths` is the only field Claude reads
+    from a rule. A rule without `paths` loads at launch, so `always: true` drops it.
+    Skills read `paths` the same way (https://code.claude.com/docs/en/skills).
+    """
+    globs = _globs(meta)
+    new: dict[str, Any] = {}
+    if globs and not meta.get("always", False):
+        new["paths"] = globs
+    return new
+
+
 def _rules(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
-    # https://code.claude.com/docs/en/memory: `paths` is the only field Claude reads
-    # from a rule. A rule without `paths` loads at launch, so `always: true` drops it.
     out: dict[PurePosixPath, str] = {}
     for path, meta, body in _markdown_items(src):
-        globs = _globs(meta)
-        new: dict[str, Any] = {}
-        if globs and not meta.get("always", False):
-            new["paths"] = globs
+        new = rule_frontmatter(meta)
         out[PurePosixPath(path.name)] = _with_header(new, body, ctx.header(_rel(path, ctx)))
     return out
 
 
+def markdown_items(src: Path) -> list[tuple[Path, dict[str, Any], str]]:
+    """Public alias of the frontmatter scan, for the plugin emitter."""
+    return _markdown_items(src)
+
+
+def agents(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    """Render ``.agents/agents`` as Claude subagents (public, for the plugin emitter)."""
+    return _agents(src, ctx)
+
+
 HOOK_KEYS = frozenset({"event", "matcher", "command", "timeout"})
+
+
+def hook_command(script: str, *, python: bool) -> str:
+    """Shell-form command for one hook script.
+
+    The whole path is double-quoted, so a root variable that expands to a path
+    with spaces (``${CLAUDE_PROJECT_DIR}``, ``${CLAUDE_PLUGIN_ROOT}``) stays one
+    shell word.
+    """
+    quoted = f'"{script}"'
+    return f"python3 {quoted}" if python else quoted
 
 
 def _hook_command(src: Path, entry: dict[str, Any], ctx: RenderContext) -> str:
     script = ctx.source_path(src.parent / entry["command"])
     if ctx.scope == "project":
         script = "${CLAUDE_PROJECT_DIR}/" + script
-    quoted = f'"{script}"'
-    return f"python3 {quoted}" if entry["command"].endswith(".py") else quoted
+    return hook_command(script, python=entry["command"].endswith(".py"))
 
 
 def _hooks(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
-    # https://code.claude.com/docs/en/hooks: event -> [{matcher, hooks: [handler]}].
-    # Every contract event exists in Claude Code, and matchers use Claude spelling.
     # Contract v1.1 (a): a project render names scripts under ${CLAUDE_PROJECT_DIR};
     # a global one (not wired in adapters/claude.toml) would use absolute paths.
-    # Extra keys on an entry (g), such as onFailure, pass through to the handler.
     spec = json.loads(src.read_text(encoding="utf-8"))
+    events = hook_events(spec, lambda entry: _hook_command(src, entry, ctx))
+    text = json.dumps({"hooks": events}, indent=2) + "\n"
+    return {PurePosixPath(SETTINGS_FRAGMENT): text}
+
+
+def hook_events(
+    spec: dict[str, Any], command: Callable[[dict[str, Any]], str]
+) -> dict[str, list[dict[str, Any]]]:
+    """Map a contract hooks.json to Claude's ``event -> [{matcher, hooks: [handler]}]``.
+
+    https://code.claude.com/docs/en/hooks. Every contract event exists in Claude
+    Code, and matchers use Claude spelling. ``command(entry)`` gives each
+    handler's command. Extra keys on an entry (contract v1.1 g), such as
+    onFailure, pass through to the handler.
+    """
     events: dict[str, list[dict[str, Any]]] = {}
     for entry in spec.get("hooks", []):
-        handler: dict[str, Any] = {"type": "command", "command": _hook_command(src, entry, ctx)}
+        handler: dict[str, Any] = {"type": "command", "command": command(entry)}
         if "timeout" in entry:
             handler["timeout"] = entry["timeout"]
         for key, value in entry.items():
@@ -134,5 +176,4 @@ def _hooks(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
             group["matcher"] = entry["matcher"]
         group["hooks"] = [handler]
         events.setdefault(entry["event"], []).append(group)
-    text = json.dumps({"hooks": events}, indent=2) + "\n"
-    return {PurePosixPath(SETTINGS_FRAGMENT): text}
+    return events

@@ -1,0 +1,14 @@
+{
+  "name": "fixture-market",
+  "description": "Self-hosted marketplace for fixture-plugin, built by cps from .agents/.",
+  "owner": {
+    "name": "Example Team"
+  },
+  "plugins": [
+    {
+      "name": "fixture-plugin",
+      "source": "./plugins/fixture-plugin",
+      "description": "Agents, skills, commands, hooks and MCP servers from fixture-plugin's .agents/, built by cps."
+    }
+  ]
+}

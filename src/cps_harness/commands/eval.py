@@ -1,8 +1,14 @@
-"""``cps eval``: A/B evals for agent instructions on Claude Code (docs/evals.md).
+"""``cps eval``: A/B evals for agent instructions (docs/evals.md).
+
+``--runtime claude`` (the default, v1) wraps ``claude plugin eval``.
+``--runtime codex`` (v2) is cps's own isolated runner
+(:mod:`cps_harness.eval.isolated`).
 
 Exit codes: 0 every case met its expectation; 1 a case missed it, a run was
-partial, ``claude`` produced no result, or ``--compare`` found a regression;
-2 bad input (case files, flags); 3 ``claude`` is missing or too old.
+partial, contaminated or a harness error, ``claude`` produced no result, or
+``--compare`` found a regression; 2 bad input (case files, flags, a baseline
+that is not comparable); 3 the runtime is missing or too old, or (codex) its
+API key is not set; 4 (codex) the isolation preflight refused to start.
 """
 
 from __future__ import annotations
@@ -20,11 +26,13 @@ from pathlib import Path
 from typing import Any
 
 from cps_harness.engine import CpsError
-from cps_harness.eval import plugin, report, runner
+from cps_harness.eval import conditions, isolated, plugin, report, runner
 from cps_harness.eval.cases import ABLATIONS, MAX_RUNS, CaseError, load_cases
 from cps_harness.manifest import state_home
 
 EXIT_CLAUDE = 3
+RUNTIMES = ("claude", "codex")
+CODEX_ONLY = ("condition", "defects", "timeout")
 
 
 def _out(text: str = "") -> None:
@@ -40,7 +48,10 @@ def _now() -> datetime:
 
 
 def register(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
-    help_text = "A/B-test .agents/evals cases with and without the rendered plugin (Claude Code)"
+    help_text = (
+        "A/B-test .agents/evals cases: with and without the rendered plugin (Claude Code), "
+        "or under isolated conditions (--runtime codex)"
+    )
     p = sub.add_parser("eval", parents=[common], help=help_text, description=help_text)
     p.add_argument("repo", nargs="?", metavar="REPO", help="repo root (default: .)")
     p.add_argument("--case", action="append", metavar="GLOB", help="only cases matching (repeat)")
@@ -58,6 +69,26 @@ def register(sub: argparse._SubParsersAction, common: argparse.ArgumentParser) -
     p.add_argument("--out", metavar="DIR", help="report folder (default: under the cps state dir)")
     p.add_argument("--compare", metavar="REPORT", help="an earlier report.json to diff against")
     p.add_argument("--keep-temp", action="store_true", help="keep the rendered plugin folder")
+    p.add_argument(
+        "--runtime",
+        choices=RUNTIMES,
+        default="claude",
+        help="claude (v1, claude plugin eval) or codex (v2, the isolated runner)",
+    )
+    p.add_argument(
+        "--condition",
+        action="append",
+        choices=conditions.CONDITIONS,
+        help="codex: only these conditions (repeat; default: all four)",
+    )
+    p.add_argument("--defects", metavar="FILE", help="codex: TOML of one seeded defect per case")
+    p.add_argument(
+        "--key-env",
+        metavar="NAME",
+        default="CODEX_API_KEY",
+        help="codex: variable holding the API key passed to codex as CODEX_API_KEY",
+    )
+    p.add_argument("--timeout", type=float, metavar="S", help="codex: seconds per codex exec")
     p.set_defaults(func=cmd_eval)
 
 
@@ -94,6 +125,16 @@ def cmd_eval(args: argparse.Namespace) -> int:
         previous = _read_json(Path(args.compare))
         if previous is None:
             raise CpsError(f"--compare: not a readable report: {args.compare}")
+
+    if args.runtime == "codex":
+        return _cmd_codex(args, repo, cases, previous)
+    used = [f"--{name.replace('_', '-')}" for name in CODEX_ONLY if getattr(args, name)]
+    if used:
+        raise CpsError(f"{', '.join(used)} only apply to --runtime codex")
+    if previous is not None:
+        problems = report.comparable({"runtime": "claude", "threshold": args.threshold}, previous)
+        if problems:
+            raise CpsError(f"--compare: not a comparable baseline: {'; '.join(problems)}")
 
     groups = plugin.plan_groups(cases, model=args.model, runs=args.runs, ablation=args.ablation)
     stamp = _now().strftime("%Y%m%dT%H%M%SZ")
@@ -194,6 +235,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
         "schema": report.REPORT_SCHEMA,
         "created": _now().isoformat(timespec="seconds"),
         "repo": repo.name,
+        "runtime": "claude",
         "claude_version": claude.version,
         "threshold": args.threshold,
         "judge_model": args.judge_model,
@@ -219,3 +261,59 @@ def cmd_eval(args: argparse.Namespace) -> int:
     regressed = any(c["change"] == "regressed" for c in changes)
     ok = all(r.met for r in results) and not failed_groups and not regressed
     return 0 if ok else 1
+
+
+def _cmd_codex(args: argparse.Namespace, repo: Path, cases: list, previous: dict | None) -> int:
+    """``cps eval --runtime codex``: flags checked here, the run in :mod:`isolated`."""
+    if args.max_cost_usd is not None:
+        raise CpsError("--max-cost-usd has no codex exec equivalent; cap the cost with --runs")
+    if args.keep_temp:
+        raise CpsError("--keep-temp applies to claude only; codex run folders are always kept")
+    if not args.model:
+        raise CpsError(
+            "--runtime codex needs --model <id>: an eval pins its model, and the codex "
+            "renderer maps tiers to reasoning effort only"
+        )
+    if args.timeout is not None and args.timeout <= 0:
+        raise CpsError("--timeout must be positive")
+    defects = {}
+    if args.defects:
+        try:
+            defects = conditions.load_defects(Path(args.defects))
+        except conditions.ConditionError as exc:
+            raise CpsError(str(exc)) from exc
+        unknown = sorted(set(defects) - {c.name for c in load_cases(repo / ".agents" / "evals")})
+        if unknown:
+            raise CpsError(f"--defects names unknown case(s): {', '.join(unknown)}")
+    stamp = _now().strftime("%Y%m%dT%H%M%SZ")
+    out = Path(args.out).absolute() if args.out else state_home() / "cps" / "eval" / stamp
+    settings = isolated.Settings(
+        repo=repo,
+        out=out,
+        model=args.model,
+        judge_model=args.judge_model or args.model,
+        threshold=args.threshold,
+        key_source=args.key_env,
+        conditions=tuple(args.condition or conditions.CONDITIONS),
+        explicit_conditions=bool(args.condition),
+        runs=args.runs,
+        ablation=args.ablation,
+        defects=defects,
+        timeout=args.timeout,
+    )
+    if previous is not None:
+        meta = {"runtime": "codex", "model": settings.model, "threshold": settings.threshold}
+        problems = report.comparable(meta, previous)
+        if problems:
+            raise CpsError(f"--compare: not a comparable baseline: {'; '.join(problems)}")
+        previous = {**previous, "_path": args.compare}
+    try:
+        return isolated.run_eval(
+            cases,
+            settings,
+            previous,
+            dry=args.dry_run,
+            now=_now().isoformat(timespec="seconds"),
+        )
+    except (isolated.PlanError, conditions.ConditionError) as exc:
+        raise CpsError(str(exc)) from exc

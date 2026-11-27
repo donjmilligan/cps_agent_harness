@@ -32,6 +32,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from cps_harness.eval.cases import Expect
+from cps_harness.eval.stats import clopper_pearson, fmt_interval
 
 DEFAULT_THRESHOLD = 1.0
 FLIPS = ("gain", "loss", "same-pass", "same-fail", "single-arm", "no-data")
@@ -223,4 +224,183 @@ def markdown(results: list[CaseResult], meta: dict[str, Any]) -> str:
     if unmet:
         out += ["", "## Unmet", ""]
         out += [f"- `{r.name}`: {'; '.join(r.reasons)}" for r in unmet]
+    return "\n".join(out) + "\n"
+
+
+# --------------------------------------------------------------------------- v2: isolated runs
+#
+# ``cps eval --runtime codex`` (docs/evals.md, "v2: isolated runs") reuses the
+# maths above unchanged: a run that is not ``accepted`` carries its outcome
+# class as ``error``, so ``arm_stats`` leaves it out of k/n; ``real`` plays the
+# with-arm and ``none`` the without-arm, so ``flip``, ``check_expect`` and
+# ``compare`` (the pinned-baseline gate) apply as they are. v2 adds per
+# condition the Clopper-Pearson interval and the outcome counts, the
+# placebo contrasts, and the seeded-defect sensitivity check.
+
+REPORT_SCHEMA_V2 = "cps-eval-report/2"
+#: Outcome classes, highest precedence first (docs/FINDINGS.md section 5.1,
+#: adapted from eval-coding-agent-harness ``src/run-record/outcome.ts:8-20``).
+#: Only ``accepted`` runs are graded; "not reported" is never a zero.
+OUTCOMES = ("harness-error", "contaminated", "host-failure", "no-artifact", "accepted")
+SENSITIVITY = ("detected", "missed", "real-not-passing", "no-data", "not-run")
+
+
+@dataclass
+class IsolatedCaseResult(CaseResult):
+    conditions: dict[str, ArmStats] = field(default_factory=dict)
+    intervals: dict[str, tuple[float, float] | None] = field(default_factory=dict)
+    outcomes: dict[str, dict[str, int]] = field(default_factory=dict)
+    contrasts: dict[str, str] = field(default_factory=dict)
+    sensitivity: str = "not-run"
+    notes: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        out = super().to_dict()
+        out["conditions"] = {
+            name: {
+                **asdict(stats),
+                "ci95": list(self.intervals[name]) if self.intervals.get(name) else None,
+                "outcomes": self.outcomes.get(name, {}),
+            }
+            for name, stats in self.conditions.items()
+        }
+        out["contrasts"] = self.contrasts
+        out["sensitivity"] = self.sensitivity
+        out["notes"] = self.notes
+        return out
+
+
+def sensitivity(real: ArmStats, seeded: ArmStats | None) -> str:
+    """Did the seeded defect change the verdict? It is a positive control: a
+    case that cannot see a deliberate break cannot see a regression."""
+    if seeded is None:
+        return "not-run"
+    if real.verdict != "pass":
+        return "real-not-passing"
+    if seeded.verdict == "none":
+        return "no-data"
+    return "detected" if seeded.verdict == "fail" else "missed"
+
+
+def isolated_case_result(
+    name: str,
+    group: str,
+    expect: Expect,
+    runs: dict[str, list[dict[str, Any]]],
+    threshold: float = DEFAULT_THRESHOLD,
+    notes: list[str] | None = None,
+) -> IsolatedCaseResult:
+    """Score one case from its runs per condition. Each run is
+    ``{"score": float, "error": None | <outcome class>}``."""
+    stats = {cond: arm_stats(rs, threshold) for cond, rs in runs.items()}
+    real = stats.get("real", NO_RUNS)
+    none = stats.get("none")
+    placebo = stats.get("placebo")
+    contrasts = {"real-vs-none": flip(real, none)}
+    if placebo is not None:
+        contrasts["real-vs-placebo"] = flip(real, placebo)
+        contrasts["placebo-vs-none"] = flip(placebo, none)
+    sens = sensitivity(real, stats.get("seeded-defect"))
+    reasons = check_expect(expect, real, none)
+    if sens == "missed":
+        reasons.append("the seeded defect was not detected: real and seeded-defect both pass")
+    outcomes = {
+        cond: {
+            o: n
+            for o in OUTCOMES
+            if (n := sum(1 for r in rs if (r.get("error") or "accepted") == o))
+        }
+        for cond, rs in runs.items()
+    }
+    return IsolatedCaseResult(
+        name=name,
+        group=group,
+        with_=real,
+        without=none,
+        delta=None,
+        flip=contrasts["real-vs-none"],
+        expect=expect,
+        met=not reasons,
+        reasons=reasons,
+        conditions=stats,
+        intervals={c: clopper_pearson(s.k, s.n) for c, s in stats.items()},
+        outcomes=outcomes,
+        contrasts=contrasts,
+        sensitivity=sens,
+        notes=list(notes or []),
+    )
+
+
+def comparable(meta: dict[str, Any], previous: dict[str, Any]) -> list[str]:
+    """Why ``previous`` cannot serve as the pinned baseline for this run. A
+    report without ``runtime`` is a v1 report, from Claude Code."""
+    problems = []
+    was, now = previous.get("runtime", "claude"), meta.get("runtime", "claude")
+    if was != now:
+        problems.append(f"baseline is from runtime {was}, this run is {now}")
+    if "model" in previous and "model" in meta and previous["model"] != meta["model"]:
+        problems.append(f"baseline model {previous['model']} differs from {meta['model']}")
+    if "threshold" in previous and previous["threshold"] != meta.get("threshold"):
+        problems.append(f"baseline threshold {previous['threshold']} differs")
+    return problems
+
+
+def isolated_table(results: list[IsolatedCaseResult], conditions: list[str]) -> str:
+    def kn(r: IsolatedCaseResult, cond: str) -> str:
+        return r.conditions[cond].kn() if cond in r.conditions else "-"
+
+    header = ("CASE", *(c.upper() for c in conditions), "FLIP", "R-VS-P", "SEEDED", "EXPECT", "OK")
+    rows = [
+        (
+            r.name,
+            *(kn(r, c) for c in conditions),
+            r.flip,
+            r.contrasts.get("real-vs-placebo", "-"),
+            r.sensitivity,
+            f"{r.expect.with_}/{r.expect.without}",
+            "yes" if r.met else "NO",
+        )
+        for r in results
+    ]
+    widths = [max(len(row[i]) for row in [header, *rows]) for i in range(len(header))]
+    lines = [
+        "  ".join(c.ljust(w) for c, w in zip(row, widths, strict=True)).rstrip()
+        for row in [header, *rows]
+    ]
+    met = sum(r.met for r in results)
+    counts = ", ".join(f"{k} {v}" for k, v in flip_counts(results).items() if v)
+    lines.append("")
+    lines.append(f"{len(results)} case(s): {met} met, {len(results) - met} unmet; flips: {counts}")
+    return "\n".join(lines)
+
+
+def isolated_markdown(
+    results: list[IsolatedCaseResult], conditions: list[str], meta: dict[str, Any]
+) -> str:
+    out = ["# cps eval report (isolated runner)", ""]
+    for key in ("created", "runtime", "runtime_version", "model", "judge_model", "threshold"):
+        out.append(f"- {key}: `{meta.get(key)}`")
+    out += ["", "k/n per condition, with the 95% Clopper-Pearson interval.", ""]
+    out.append("| Case | " + " | ".join(conditions) + " | Flip | Real vs placebo | Seeded | Met |")
+    out.append("|---|" + "---|" * (len(conditions) + 4))
+    for r in results:
+        cells = [
+            f"{r.conditions[c].kn()} {fmt_interval(r.intervals.get(c))}"
+            if c in r.conditions
+            else "-"
+            for c in conditions
+        ]
+        out.append(
+            f"| `{r.name}` | " + " | ".join(cells) + f" | {r.flip} | "
+            f"{r.contrasts.get('real-vs-placebo', '-')} | {r.sensitivity} | "
+            f"{'yes' if r.met else '**no**'} |"
+        )
+    unmet = [r for r in results if not r.met]
+    if unmet:
+        out += ["", "## Unmet", ""]
+        out += [f"- `{r.name}`: {'; '.join(r.reasons)}" for r in unmet]
+    noted = [r for r in results if r.notes]
+    if noted:
+        out += ["", "## Notes", ""]
+        out += [f"- `{r.name}`: {'; '.join(r.notes)}" for r in noted]
     return "\n".join(out) + "\n"

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": ".agents/hooks/session_start.py",
+        "timeout": 30
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": ".agents/hooks/outbound_guard.py",
+        "timeout": 10,
+        "matcher": "^(Bash|(developer__)?shell)$"
+      },
+      {
+        "command": ".agents/hooks/outbound_guard.py",
+        "timeout": 10,
+        "matcher": "^mcp__.*([Ss]lack|[Cc]lick[Uu]p).*__"
+      },
+      {
+        "command": ".agents/hooks/pre_commit_guard.py",
+        "timeout": 60,
+        "matcher": "^(Bash|(developer__)?shell)$"
+      },
+      {
+        "command": ".agents/hooks/git_guard.py",
+        "timeout": 15,
+        "matcher": "^(Bash|(developer__)?shell)$"
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": ".agents/hooks/untrusted_content.py",
+        "timeout": 10,
+        "matcher": "^(Bash|Read)$"
+      },
+      {
+        "command": ".agents/hooks/untrusted_content.py",
+        "timeout": 10,
+        "matcher": "^mcp__.*([Ss]lack|[Cc]lick[Uu]p).*__"
+      }
+    ],
+    "stop": [
+      {
+        "command": ".agents/hooks/notify.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

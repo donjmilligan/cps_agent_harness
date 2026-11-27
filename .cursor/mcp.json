@@ -1,0 +1,37 @@
+{
+  "mcpServers": {
+    "slack": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--project",
+        "clients/slack",
+        "harness-slack-mcp"
+      ]
+    },
+    "clickup": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--project",
+        "clients/clickup",
+        "harness-clickup-mcp"
+      ]
+    },
+    "coord": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--project",
+        "clients/coord",
+        "harness-coord-mcp"
+      ]
+    }
+  }
+}

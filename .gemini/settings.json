@@ -1,0 +1,122 @@
+{
+  "mcpServers": {
+    "slack": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--project",
+        "clients/slack",
+        "harness-slack-mcp"
+      ]
+    },
+    "clickup": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--project",
+        "clients/clickup",
+        "harness-clickup-mcp"
+      ]
+    },
+    "coord": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--project",
+        "clients/coord",
+        "harness-coord-mcp"
+      ]
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/session_start.py",
+            "timeout": 30000
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "matcher": "^(Bash|(developer__)?shell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/outbound_guard.py",
+            "timeout": 10000
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__.*([Ss]lack|[Cc]lick[Uu]p).*__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/outbound_guard.py",
+            "timeout": 10000
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|(developer__)?shell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/pre_commit_guard.py",
+            "timeout": 60000
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|(developer__)?shell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/git_guard.py",
+            "timeout": 15000
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "^(Bash|Read)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/untrusted_content.py",
+            "timeout": 10000
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__.*([Ss]lack|[Cc]lick[Uu]p).*__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/untrusted_content.py",
+            "timeout": 10000
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$GEMINI_PROJECT_DIR\"/.agents/hooks/notify.py",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  }
+}

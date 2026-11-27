@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/session_start.py",
+        "timeoutSec": 30
+      }
+    ],
+    "PreToolUse": [
+      {
+        "type": "command",
+        "matcher": "^(Bash|(developer__)?shell)$",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
+        "timeoutSec": 10
+      },
+      {
+        "type": "command",
+        "matcher": "^mcp__.*([Ss]lack|[Cc]lick[Uu]p).*__",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/outbound_guard.py",
+        "timeoutSec": 10
+      },
+      {
+        "type": "command",
+        "matcher": "^(Bash|(developer__)?shell)$",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/pre_commit_guard.py",
+        "timeoutSec": 60
+      },
+      {
+        "type": "command",
+        "matcher": "^(Bash|(developer__)?shell)$",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/git_guard.py",
+        "timeoutSec": 15
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "matcher": "^(Bash|Read)$",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/untrusted_content.py",
+        "timeoutSec": 10
+      },
+      {
+        "type": "command",
+        "matcher": "^mcp__.*([Ss]lack|[Cc]lick[Uu]p).*__",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/untrusted_content.py",
+        "timeoutSec": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "bash": "\"$(git rev-parse --show-toplevel)\"/.agents/hooks/notify.py",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

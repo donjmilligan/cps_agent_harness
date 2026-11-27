@@ -1,0 +1,2333 @@
+{
+  "version": 1,
+  "dirs": [
+    ".claude",
+    ".claude/agents",
+    ".claude/rules",
+    ".codex",
+    ".codex/agents",
+    ".cursor",
+    ".cursor/agents",
+    ".cursor/commands",
+    ".cursor/rules",
+    ".gemini",
+    ".gemini/agents",
+    ".gemini/commands",
+    ".github",
+    ".github/agents",
+    ".github/hooks",
+    ".github/instructions",
+    ".github/prompts",
+    ".goose",
+    ".goose/agents",
+    ".grok",
+    ".grok/agents",
+    ".grok/hooks",
+    ".grok/rules"
+  ],
+  "entries": [
+    {
+      "target": ".claude/agents/analyst.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "80a8c5ea66cb30172a891c08be0e64c7b397094d5dfa0166699375b1c8cf0be9",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/architect.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "fe4ab74e0f9bf73cd20b8736745d609b485619d2e40fad55536133168c5e471a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/code-reviewer.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "f9fb0fc035d137c337ec3b01c2734f07d3403990ff1e40b082a4f0af23463315",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/day-cycle.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "8059eced8ae6f0267025f6459630be74433af29711dee99f6f31cdf53aea531c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/drift-identifier.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "4b0851c907a40bd96ad7309ffbc9bd3b0a8bf38a366bca23efa8e866c47c1d12",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/implementer.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "e247e8b61f3f46bc4c554d47d16ddd89b5623a350eaf74884887836d817fb59c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/inbox-triage.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "3f1cfe3fca79dc2d7efa131c98651ffe6ddb9ea2148b110ef98af77d0c604e45",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/planner.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "c97146f185e3b6546119ba2aab6b9c32f49c427869e5d0c0f503cb81afc5717c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/pm.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "6986a7b4a6b7b9c9af9fabc07f6db39f94db5a8f9518b734aad6c8d44cbc2991",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/po.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "a9faf5dbf0255885604ef6b8d796736b9c882cbf0a3677bf0e02a26eeac250f8",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/qa.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "d2c6bffb1ff629728f76f9fb45f4ba07598c6ca187602bb6487558ea61a5e719",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/regression.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "ef2666d12408462cb71efa365b22de88e2f964c5e11b93fa3222439bc3b3bb33",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/reply-drafter.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "59d09a49111d25f9b5f4afca49977154846dbd82ebd4b7b58ebaa537d05034a9",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/security-reviewer.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "d361315c0e08f03aad359b237b1f244bb3228feb2f35a0e83d439c4d87d04250",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/sm.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "face26f0c99c8b4bd1cb1db6952acf4a7041bc1067c2a63d97097f9573546e3a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/spec-reviewer.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "58b49344fe841ba7c4dc606dd64139edaf9d26407cddb42dba00f970b4d252ae",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/agents/test-writer.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/agents",
+      "sha256": "925477f85bcabad8e21bb3af5804eb5643ce13a48d60bc050b4d2a2cee8651f6",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/commands",
+      "kind": "link-dir",
+      "runtime": "claude",
+      "source": ".agents/commands",
+      "sha256": "68a4abd700e9bbc0859e1facaf6eaf3b2e8727d1b828d87d37261ca60cfe5c91",
+      "source_sha256": null,
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/agent-config.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "e9c97725c09734b8cdd3073b2c8f6388ab875fd748fd7a7dd70190a64739d8a7",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/completion-protocol.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "729b0a0bc9e7397f41953141982b72acf093581185cbba4dc7e92b5de11abd29",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/core-rules.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "e1dcb477c0b2bb021db337abc5dd1043a3c860f172b4b9f92079747de667b785",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/decision-records.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "2b52c41cffb304ddbcf103d9986f8b83a2bdad13b904c8844bc33dee25788d93",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/delegation.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "f1989fe9a090c1cb3129a14eaf89b4b5f9d453eba8fa4d9c28456abcd9758f5a",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/evidence.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "d08f57da9e3a0f97246996ef939ba1e50019b60ae4244030eb9b373a3dab9076",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/git-workflow.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "fac5f8027aa0e6a94949925983ca7f059fc4b3567ca523a54dc6d343d9105007",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/messaging-safety.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "e9ce171bc3c176d968ca8abfd75a2f78b6639787046f5de493974f133a5df245",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/secrets-and-public-repo.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "479e488fbf58c7e36e1af4044f81fff26735c2b8393545c810b5b8a5f0c81f5a",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/task-lifecycle.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "2a51733c7c7a3d1ff89b3277676eca014021a7ce26cdea5f43404f125f73a53b",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/rules/testing.md",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/rules",
+      "sha256": "aff6e94c63d781bc0bdf0376589154c8fe484df0408cf6bf564b257278ac4dc2",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/settings.cps.json",
+      "kind": "render",
+      "runtime": "claude",
+      "source": ".agents/hooks/hooks.json",
+      "sha256": "5f9d970250c7fb316081fb0c4a752c7bc7619db43636f7f7cd6a060e3912bb01",
+      "source_sha256": "ab609f54cd01f2f21816d22e723002659ad8a3e3e90524804208ffc6d337bf1b",
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".claude/skills",
+      "kind": "link-dir",
+      "runtime": "claude",
+      "source": ".agents/skills",
+      "sha256": "3c74c93317f015d16370349a76529b6f8332c808bdd589e7640eeba6a1b1b874",
+      "source_sha256": null,
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": ".codex/agents/analyst.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "a7e997efd449327c22768e14e889e3f82321d19b759ef0ffd3179d5b4b1aa50d",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/architect.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "d6b735651577490f709998db31ff4c05b7c3309aae242f71b6156bb060a69772",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/code-reviewer.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "caf3d9ccd282e20eef364e766f67b57c8abc3f1363ba8171735a40ca80596e0b",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/day-cycle.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "f09031fec256d8ef091663f03c940212f8d002e8e9453947325bfadcddcaf629",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/drift-identifier.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "63b678f2da42919f76326d180a2e23612ec500ddc0a4edc151a61ce2d4126493",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/implementer.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "aab084a7970e53c77e2c68cfc26ce744449acd57b3308bde79cbe46b3e4354dd",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/inbox-triage.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "cd696421de350f9b493e6adbccd6091cbf86588d3f4abb2ba97719a273d5216d",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/planner.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "b09c7f8d2ea91989cef4d8a88f332bf56068567b566642115ce161e5e0289c2b",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/pm.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "2b7747f3049f9993e43441d41a45fa90603b235b2b22481055201e11fd6506c1",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/po.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "94c1a7c79fc29bedb30471b156bc8c1991d2f6b8d3a9a76872ff604cf63de2fc",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/qa.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "9a7f9663d7241d4b0ced789b27cbf00a4714fd9479f6f16eb340b9628d5329ad",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/regression.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "3af1701da400751bc4e939922cf516a6b788c98fa44743a48f5b7f6fec4fcb5e",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/reply-drafter.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "2419728691fa88b6d4061344c7f0cbe7f12a0b825f05ab5c592e0f9fde031944",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/security-reviewer.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "72295098d0ba9bb673e57b83c613774e66900a08cb0662286ef20594763fe724",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/sm.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "dd86aacb87af9a44bf48b0c61e32eb3fd68ead1fb86b7fb5f1ad8dba7e90e5af",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/spec-reviewer.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "39e5578b46d78e4f20dad8dad82682d993a9b8953e6f1a838100b89ec1cd641a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/agents/test-writer.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/agents",
+      "sha256": "48b7ebe30b1054a2ff435c53ec9ba31a25f715d6c5c325caf9fa3647ff003968",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/config.toml",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/mcp.json",
+      "sha256": "f89b829263949b3e5eafcd312b7160055a6f7d163aa3927e0fb093e1c6416437",
+      "source_sha256": "05ffcf6a6cc9e7d726ae3b9620a93d3c11f66be2110ee23824cbfad9ca42a450",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".codex/hooks.json",
+      "kind": "render",
+      "runtime": "codex",
+      "source": ".agents/hooks/hooks.json",
+      "sha256": "758514166e1619ff1ce1199a133280054f9c71caa2fa2557cf2d84f2fc36ab2c",
+      "source_sha256": "ab609f54cd01f2f21816d22e723002659ad8a3e3e90524804208ffc6d337bf1b",
+      "runtimes": [
+        "codex"
+      ]
+    },
+    {
+      "target": ".cursor/agents/analyst.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "048540ef660da73c516a0e854e36ca368de6e32d856c5b2fb0b40713cb93c1cd",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/architect.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "83116e122cb9e03d9a9b233aa8fef4095b7ce86cd114fe830c90825c7457d03f",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/code-reviewer.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "c0ad2028a14cd9be6702ade16f0eb5bbf8533bfce76d30405f18cd44b41480d8",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/day-cycle.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "962e89aef057032213c88aebabd7084c4b8a76f60e960afe6c805dab0076ceef",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/drift-identifier.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "f8a002a63854e4bbd0cadc5c14accec1c5c998c5543493d5f82d4e9841cb89f9",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/implementer.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "ab3629fc42e8a0a6dc320b2926443b8aaf62cd13795df881337909c2cade6bd1",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/inbox-triage.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "eca90b0557ecc5b9e0f4b4144d5639391c5a667c99b40fbb2bc6bd8bc0cb768d",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/planner.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "57c34265ae8de08bf63244fddf97d25b4bff114f2da6ab471912835510e38fdd",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/pm.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "35f654a2564f3973bfbac820a9bf3d354a0c0c29221eef4624db1de94be4e29a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/po.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "025c17512988995be6b351298b7e684f4ebcd0e2f6c664a0d4641552bd3800b4",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/qa.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "e1c1da02d1e264308f9ad2bb6441d3e6539d0a85bb9bf671add856f7001fc368",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/regression.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "3c7d62370e6193215509db5db44254b6df4b6eef224e98f7caecd09380fad4f3",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/reply-drafter.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "bec59c723ef69d4e75d6bbd3b6d9abdf4f9322eb93d52eb1f738f6ccf07b60f2",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/security-reviewer.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "88edc4298662981c72f3d6ca2115b97a77b20d6d5782886ec4ef4acda8d19b2c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/sm.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "005326f4974c586211382be1260b47fb0c0fc12ffe638254852fb7f9297a87f3",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/spec-reviewer.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "d8b08552ff359df37e51b0a5f49f853c9b42fc7efec3517cbbf77c31b338c9bd",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/agents/test-writer.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/agents",
+      "sha256": "392662d61a7a612927ffc961ecddf03ce4391e4da30d60d2d0825613ad92e7ff",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/build.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "73610294f98c1ce4c6ce00ca7ded543924b7ee0885208450318c898c4bd3e8b9",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/catch-up.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "542f930c8ec71fd9c5d480736875e177d0f390f31e1f3a26f605543fddcce835",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/debug.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "a54a6fef098e69785c3a68e2c82500fb43676f1918f2bda2cada1f6704b651e3",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/end-day.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "52fb1a1c2f12751d229bc9eab8a7189a111d10746e0183e40a74be129611cd26",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/fan-out.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "c6ce78d6e084f6a40607741a7625627ed17c23ef098491342bfec2e35a1ce360",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/inbox.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "adab4d949b978689d526c32ee736b9986ae5ff86ed43c8ec4c669f6e2abe2deb",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/plan.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "516c4da88b630bdb072ed5f016d37d1327064146651a411d52efd0258ba54df4",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/qa-check.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "8c8320e11bc15e2446bd9cb866598146956acd297a8bab29999a7b9ae4082cf5",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/reply.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "b0e3c51fc1d263961513fe261591eedab6d1237b0aa683eb86459edfeda4e00e",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/commands/start-day.md",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/commands",
+      "sha256": "f1311554ecbaae0438aeaec42ce07ce582d44b65cb4f7000671faf2c15c0dc1a",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/hooks.json",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/hooks/hooks.json",
+      "sha256": "04d8f8fa95e168592103167fc48bb383f86f09ae0c258b6030cffa211590f545",
+      "source_sha256": "ab609f54cd01f2f21816d22e723002659ad8a3e3e90524804208ffc6d337bf1b",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/mcp.json",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/mcp.json",
+      "sha256": "f9a8ac3fb14a4c16d089011754ca43309aa4dd9a6504c1f5c64c924d65db6561",
+      "source_sha256": "05ffcf6a6cc9e7d726ae3b9620a93d3c11f66be2110ee23824cbfad9ca42a450",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/agent-config.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "36d761ca9c5205c5349b0ff740bd37ee959606951dd541ae042a9c2b5b533d0c",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/completion-protocol.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "a0c5d101a4b3bb4e9189a5b3a7efbaa0a589a21d58986166dbbe488f7a5293c4",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/core-rules.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "0673033161bc5b75073b37a61391408e7c879917f75fc7c550919e057736e3d8",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/decision-records.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "c4673e9c4be3a4cf92209bb51aa949fbae4f2e9a240cbe3f6d78ba16695b2072",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/delegation.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "b1dee1c899883653ac1847a1b5bbc82246f0d08232977faf57d9e8dbfb6c9024",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/evidence.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "3159528d12cea85e3d07b67ffb38e3e46129d56a8cb1c5d819f5957347e7cdfe",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/git-workflow.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "9676480346140ca44477d5d48295849c2f3ba23295d5a003b9b0d0645e6c94ed",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/messaging-safety.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "5c2967414ee214fbfeeaf2d62d220dfb6699e40c4321b50eac4397e6478443db",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/secrets-and-public-repo.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "05841c2333be9b9b8ad13fa0ed60cbdc42a56b8d69fdfdc6d7d07ef65a0610f7",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/task-lifecycle.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "6abdc15bd4a657234d79b6a40eeedd00deaa496cff74156cb2f1c17a2417f935",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".cursor/rules/testing.mdc",
+      "kind": "render",
+      "runtime": "cursor",
+      "source": ".agents/rules",
+      "sha256": "7476791a03cb7b46051555531466c31b47126a54ab61f86ce3ec60e1bed20172",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "cursor"
+      ]
+    },
+    {
+      "target": ".gemini/agents/analyst.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "80a8c5ea66cb30172a891c08be0e64c7b397094d5dfa0166699375b1c8cf0be9",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/architect.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "fe4ab74e0f9bf73cd20b8736745d609b485619d2e40fad55536133168c5e471a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/code-reviewer.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "0e97d482ca3180df6367b04cd1a0fd1f8ee528b1fd940c0016d8461f1206a889",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/day-cycle.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "b8360a1eec3361318e45e4d0d5aa6bdea6246c425783f2f71cb7bfb5a99c11f1",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/drift-identifier.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "d8d8e06d7c7bf7e56b0d3b81d50d921806d2b0d11d6ef6837638e18068cfbfc4",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/implementer.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "e247e8b61f3f46bc4c554d47d16ddd89b5623a350eaf74884887836d817fb59c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/inbox-triage.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "05d707737b31dbf268d4d385fd5c32cb1f11d17266b037d8ccbe641288a9484c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/planner.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "e2c24d34a7b3267047ccd659cd11f2b2c59a39c99bab015443b698d0af479491",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/pm.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "6986a7b4a6b7b9c9af9fabc07f6db39f94db5a8f9518b734aad6c8d44cbc2991",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/po.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "a9faf5dbf0255885604ef6b8d796736b9c882cbf0a3677bf0e02a26eeac250f8",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/qa.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "d2c6bffb1ff629728f76f9fb45f4ba07598c6ca187602bb6487558ea61a5e719",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/regression.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "3f50e87a7fead6d9f0cbc3e5af9ed52d5c8db84abb9aa16746a161f72112de90",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/reply-drafter.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "3b9ec94a15500f315e2c6f49be04a56aeb582d7d39eb775744bd8ff39b080ca9",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/security-reviewer.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "1ec25bc715e0fe98e2e8aeb011a1b6942b3a6032bbb48986b71c6bbe0fbab680",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/sm.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "face26f0c99c8b4bd1cb1db6952acf4a7041bc1067c2a63d97097f9573546e3a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/spec-reviewer.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "eab423a325832ccc02f2834140414dd861c421d1908d39093c4d84c87dc469bd",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/agents/test-writer.md",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/agents",
+      "sha256": "339d2a1b65771c5b4bd68af10c565fce7df393e178acea11e5414d8ec9db7ad5",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/build.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "f591554eafa49db15d58548027fbc3bdf17587f4ddf0f31c063a47c5f73e11d4",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/catch-up.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "cadbd9fcaa707f5030b7181b77783eeb07933f0e0cc06b278ea30e48f2f75a40",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/debug.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "456ae4d0321ba4397b7870be09cd74fbde1d4f04783fbe9d01507c5d4ef0f9fc",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/end-day.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "916ab981b84bc80831e2aaaed72d0c482ae1040262ee491c12ce0ac76913facc",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/fan-out.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "9bb1d89c883194fb52d45d2d33681cbd48b691c8e8b01a29948016bbf480e0e7",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/inbox.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "7a42ce254f0c32344e013380852005c410e3b22292ca007dcc06d117d342c6be",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/plan.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "586c217fec92ea1ee0f7d1a0a55adf08c3d42725b5924ebd6e833ec8443366d7",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/qa-check.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "f5a48c302178cbab8f0df9958c386bd1a9be72e58050bd42ffa4834b98a4f871",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/reply.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "386b37760ad9388865ee83f8bd8101282f9c0a170d3aef0604f7cabdd6ea0bf4",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/commands/start-day.toml",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents/commands",
+      "sha256": "9a3d4659e902cb2eb08bef668aaaeee4fcb69bff606bdac230d13032a842d616",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".gemini/settings.json",
+      "kind": "render",
+      "runtime": "gemini",
+      "source": ".agents",
+      "sha256": "921eb7b50a8428ca5e2cae66b136c5188cc3722bf3edd6b59d31780f7a1669ea",
+      "source_sha256": "9b17c9f2946c212955f8871f41b773b45dfb28171568610a4181de5271e34430",
+      "runtimes": [
+        "gemini"
+      ]
+    },
+    {
+      "target": ".github/agents/analyst.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "80a8c5ea66cb30172a891c08be0e64c7b397094d5dfa0166699375b1c8cf0be9",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/architect.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "fe4ab74e0f9bf73cd20b8736745d609b485619d2e40fad55536133168c5e471a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/code-reviewer.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "a681659405122cfee5d3fbe18ec7034def5fdf5a88418ad67b887317e1881c2e",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/day-cycle.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "d890ee5cc9c7532531aea15351dd908267291e5c43033b52c0483048cec4ec86",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/drift-identifier.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "fcb505f5d0fe7d3af1e1a8cf3159830929b7359a5be5898f644a54c124012184",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/implementer.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "e247e8b61f3f46bc4c554d47d16ddd89b5623a350eaf74884887836d817fb59c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/inbox-triage.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "beab8c6547812293fc6f0f587a34cac25310c294b111b5bea793343eb0c7a953",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/planner.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "01ea582216e3712aef37a6129c011ee05763ef2164b3fd1a1aa32fedba6391be",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/pm.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "6986a7b4a6b7b9c9af9fabc07f6db39f94db5a8f9518b734aad6c8d44cbc2991",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/po.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "a9faf5dbf0255885604ef6b8d796736b9c882cbf0a3677bf0e02a26eeac250f8",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/qa.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "d2c6bffb1ff629728f76f9fb45f4ba07598c6ca187602bb6487558ea61a5e719",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/regression.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "e3f4b029da7b3d4011f069fd497c3d781f81c462581259bd3d3d48668b36a8c2",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/reply-drafter.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "fd6132a672c697bf058077d0fecad9128625da6b04853f0342ec5e8276f5c56e",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/security-reviewer.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "b695c3ed0d84ec2a22b673520416602d83e3f020727941fc95baf02d662281f5",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/sm.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "face26f0c99c8b4bd1cb1db6952acf4a7041bc1067c2a63d97097f9573546e3a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/spec-reviewer.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "f626c81c892158823ddc3e9b1b12cde177781909b0e54c38092611f7394c05cd",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/agents/test-writer.agent.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/agents",
+      "sha256": "9c5e7bcd3b78055bd9775c92a68801713a74ce9f1ee406a4e040860c12d3ad7d",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/hooks/cps.json",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/hooks/hooks.json",
+      "sha256": "b0fd75693be9b2f6b087442a392684d581dcb0622fee184ed24b5c42817105dc",
+      "source_sha256": "ab609f54cd01f2f21816d22e723002659ad8a3e3e90524804208ffc6d337bf1b",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/agent-config.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "283aaf4123cf0d6d8b0ca4e7fddb4ae423600b0cdb096f43726576270d02a8eb",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/completion-protocol.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "5a50ede149866ff40bc466df5569a770401d11bd8564d4f5fe8701dbeac7cfae",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/core-rules.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "c1cb8bb83bd183c0ea0dc857064825c78f6afe872c72bd120971278f59ab5a74",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/decision-records.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "6315b3f86e54a101f1db68c132fab0ecff36ca44b8c1ea6d5dda106cfd4d7057",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/delegation.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "a4feccf6a0abcaeef96daa5e233eb827483fc91b8866be0df0da6f2294553319",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/evidence.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "251fbcf6c7007cb5e80aeccb5128e1b6352d7357ff53e6ee9dd3262edf7567b9",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/git-workflow.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "b67ac7ba95a7cd2fa3449203d851b4cfc2377f98ac0f8b3cf4bf4935e6a35662",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/messaging-safety.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "30a7133c864f8f623710891c7bff951a8c9469b68b26307d6fc07ca36eff29b3",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/secrets-and-public-repo.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "3dbff1808198ff4e04e1793cdec988fb3d2ec2ca84e6d4b219953334bd9a4374",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/task-lifecycle.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "dc9923713d666521e910e76013c512429ce2cba1df5b71381f2c32f9da87f299",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/instructions/testing.instructions.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/rules",
+      "sha256": "a7d66b5abbe6bf6762d989592e26510339cfc588326a4afbe2ba02c3cf5214ae",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/build.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "b1c3baf971d334d281170861d797eaa59291cbecbf8f3a41cee9baa4b7eae26e",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/catch-up.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "311ba425ca5005810572fad105cddd6aa56f23e4ea7f3da3f40ad7e5e1d9d1e8",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/debug.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "f57c8a03aa8b59fb195664bb0de677c9407dad753cd8f92e6d73bd3ccaa4a0ec",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/end-day.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "187f67dbbeda8963f7d8d9836622d392443a577c4960ced54128d38eddec583e",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/fan-out.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "9e06086af253aa75b5d999d196e1d0923e431c1cd94702165026791d052ff285",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/inbox.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "5bc2c4e7107b712da51d6ba5f7f40182640498aa07775582603c2fa71f86285f",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/plan.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "1c57694b3983e7232ca543124c95721b21c77350d6f2baeaf2f5a29aad7e1409",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/qa-check.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "7e18a721a59c6b927411b7e2977dbfb252501bba678cc675d068b95520335bb3",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/reply.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "22dca3eb90eb463d4253a5b6fc0cc07067036526597843cf1e03152f144dbfe9",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".github/prompts/start-day.prompt.md",
+      "kind": "render",
+      "runtime": "copilot",
+      "source": ".agents/commands",
+      "sha256": "bc9082dec48913c8d8c5841b68286149a4630c7b84814d9cdf1bb74226c1cb5b",
+      "source_sha256": "8b9a34c6ae70466d5527f6030e540a53f1f83f43023ecdcbfd93c13cf4af86b9",
+      "runtimes": [
+        "copilot"
+      ]
+    },
+    {
+      "target": ".goose/agents/analyst.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "80a8c5ea66cb30172a891c08be0e64c7b397094d5dfa0166699375b1c8cf0be9",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/architect.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "fe4ab74e0f9bf73cd20b8736745d609b485619d2e40fad55536133168c5e471a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/code-reviewer.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "15887713b46e988fbfede6b2ca409957ba7a84cbac2a585a7db481fe6f39bda6",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/day-cycle.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "4892c0a5c90dc92daac8e967361d6ff193600848102dded60cd717c357e4d333",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/drift-identifier.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "a91223d4747932b3dc31893b490c2080190120f8b8cc450f8637fdb924744437",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/implementer.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "e247e8b61f3f46bc4c554d47d16ddd89b5623a350eaf74884887836d817fb59c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/inbox-triage.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "4de109c2dbcbc9532cc98e71409447b0672b0c68504ff1d4c728cbb9e6fd6b77",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/planner.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "7a290a0fe6d8559715991c0c05815f90a6b62917606ce1ecfb9805cf77c47ba0",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/pm.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "6986a7b4a6b7b9c9af9fabc07f6db39f94db5a8f9518b734aad6c8d44cbc2991",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/po.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "a9faf5dbf0255885604ef6b8d796736b9c882cbf0a3677bf0e02a26eeac250f8",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/qa.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "d2c6bffb1ff629728f76f9fb45f4ba07598c6ca187602bb6487558ea61a5e719",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/regression.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "9c6b3b75c51932d1cc109b101d63c6f84bd4b3bc5f0bb2c89c16096a121cbe16",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/reply-drafter.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "ab1cfc8b84c26997cf03f78352c85591a799dcc721bf4dbacd008541b048879d",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/security-reviewer.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "0e6d4e49c1b097c26e5f36e07a54fb948c8761077400ec2ff7016d5322f1c014",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/sm.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "face26f0c99c8b4bd1cb1db6952acf4a7041bc1067c2a63d97097f9573546e3a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/spec-reviewer.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "c31edf9c0e67ae17e276880e3a08b83a322fbd9001b0468c46af162e3a1522d4",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".goose/agents/test-writer.md",
+      "kind": "render",
+      "runtime": "goose",
+      "source": ".agents/agents",
+      "sha256": "a7b2479c5914c66556dc5a43c45f310c44d34e14aad122896ba0882db61c9c7c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "goose"
+      ]
+    },
+    {
+      "target": ".grok/agents/analyst.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "80a8c5ea66cb30172a891c08be0e64c7b397094d5dfa0166699375b1c8cf0be9",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/architect.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "fe4ab74e0f9bf73cd20b8736745d609b485619d2e40fad55536133168c5e471a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/code-reviewer.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "15887713b46e988fbfede6b2ca409957ba7a84cbac2a585a7db481fe6f39bda6",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/day-cycle.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "4892c0a5c90dc92daac8e967361d6ff193600848102dded60cd717c357e4d333",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/drift-identifier.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "a91223d4747932b3dc31893b490c2080190120f8b8cc450f8637fdb924744437",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/implementer.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "e247e8b61f3f46bc4c554d47d16ddd89b5623a350eaf74884887836d817fb59c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/inbox-triage.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "4de109c2dbcbc9532cc98e71409447b0672b0c68504ff1d4c728cbb9e6fd6b77",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/planner.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "7a290a0fe6d8559715991c0c05815f90a6b62917606ce1ecfb9805cf77c47ba0",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/pm.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "6986a7b4a6b7b9c9af9fabc07f6db39f94db5a8f9518b734aad6c8d44cbc2991",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/po.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "a9faf5dbf0255885604ef6b8d796736b9c882cbf0a3677bf0e02a26eeac250f8",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/qa.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "d2c6bffb1ff629728f76f9fb45f4ba07598c6ca187602bb6487558ea61a5e719",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/regression.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "9c6b3b75c51932d1cc109b101d63c6f84bd4b3bc5f0bb2c89c16096a121cbe16",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/reply-drafter.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "ab1cfc8b84c26997cf03f78352c85591a799dcc721bf4dbacd008541b048879d",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/security-reviewer.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "0e6d4e49c1b097c26e5f36e07a54fb948c8761077400ec2ff7016d5322f1c014",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/sm.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "face26f0c99c8b4bd1cb1db6952acf4a7041bc1067c2a63d97097f9573546e3a",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/spec-reviewer.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "c31edf9c0e67ae17e276880e3a08b83a322fbd9001b0468c46af162e3a1522d4",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/agents/test-writer.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/agents",
+      "sha256": "a7b2479c5914c66556dc5a43c45f310c44d34e14aad122896ba0882db61c9c7c",
+      "source_sha256": "5a4eee06f70222ba0a8820613d14b91bf7ffba469505384511d55ec72f7f878d",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/config.toml",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/mcp.json",
+      "sha256": "f89b829263949b3e5eafcd312b7160055a6f7d163aa3927e0fb093e1c6416437",
+      "source_sha256": "05ffcf6a6cc9e7d726ae3b9620a93d3c11f66be2110ee23824cbfad9ca42a450",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/hooks/cps.json",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/hooks",
+      "sha256": "eb9e2a14196d617fcea4792500fa8bcc6b34a9d647ca3cd681f2130e16f02b30",
+      "source_sha256": "7388d3a829fab108331f4220f986a6d0a40645120595e0a706bf30dfe65a36a6",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/agent-config.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "9fcbbfbd13e66615430df57bf876cf3184e2c3f1c865fb11d9b338f3904ec2be",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/completion-protocol.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "bc6c21ee08627d278c3c4e8d9f4e317b0bdbbd33ae6fee0999d7672d7a8caa91",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/core-rules.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "72068e343c89d800452829ca4ae33d5d67d79c7a5098e099b4ee04a75917151f",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/decision-records.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "39756b3ce21bcc00b20533032c2f26910737116c8f55aac6c9f1e3a96a0e0a2e",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/delegation.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "a4feccf6a0abcaeef96daa5e233eb827483fc91b8866be0df0da6f2294553319",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/evidence.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "d88069e5b06f8a42de70a4b1d47650ec3e51b70550f2bd8cbcbdb64c0a9f99bb",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/git-workflow.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "981983dc6c24dd9d1357f0890bc3448a5c6a28cb1bade19ff5439b79990bd452",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/messaging-safety.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "2d3e102bbbb5e32ebb5875650d65ba35c7d181b655a0dcd54400fbd92935b55c",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/secrets-and-public-repo.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "e7ff3bc83734f43247c916d441bd1e97e1c487e07659beee675b333e80b1e88d",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/task-lifecycle.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "609dabddc0e62858f96af582f586e73022aebcb720c4c73aa23e2aba1dac1fb0",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/rules/testing.md",
+      "kind": "render",
+      "runtime": "grok",
+      "source": ".agents/rules",
+      "sha256": "d732ac849deddba34a91e58ccf1656b377a694c6fc29361b1ba0eea94bf595cd",
+      "source_sha256": "e63ab9c07cc501214a53cb5f9423229d63679ac4e832c85c171c5d6aecc23bbc",
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".grok/skills",
+      "kind": "link-dir",
+      "runtime": "grok",
+      "source": ".agents/skills",
+      "sha256": "3c74c93317f015d16370349a76529b6f8332c808bdd589e7640eeba6a1b1b874",
+      "source_sha256": null,
+      "runtimes": [
+        "grok"
+      ]
+    },
+    {
+      "target": ".mcp.json",
+      "kind": "link-file",
+      "runtime": "claude",
+      "source": ".agents/mcp.json",
+      "sha256": "16cdcef7206fef1b4dc9f4e63069ea9b8f80a40c93b221ff1d53174f947c854e",
+      "source_sha256": null,
+      "runtimes": [
+        "claude",
+        "copilot"
+      ]
+    },
+    {
+      "target": "AGENTS.md",
+      "kind": "link-file",
+      "runtime": "agentsmd",
+      "source": ".agents/AGENTS.md",
+      "sha256": "d2bda1b250542e168abf14ed65fb0ea85023c1879b21144d109f3695c4f4de29",
+      "source_sha256": null,
+      "runtimes": [
+        "agentsmd",
+        "codex",
+        "copilot",
+        "grok"
+      ]
+    },
+    {
+      "target": "CLAUDE.md",
+      "kind": "link-file",
+      "runtime": "claude",
+      "source": ".agents/AGENTS.md",
+      "sha256": "d2bda1b250542e168abf14ed65fb0ea85023c1879b21144d109f3695c4f4de29",
+      "source_sha256": null,
+      "runtimes": [
+        "claude"
+      ]
+    },
+    {
+      "target": "GEMINI.md",
+      "kind": "link-file",
+      "runtime": "gemini",
+      "source": ".agents/AGENTS.md",
+      "sha256": "d2bda1b250542e168abf14ed65fb0ea85023c1879b21144d109f3695c4f4de29",
+      "source_sha256": null,
+      "runtimes": [
+        "gemini"
+      ]
+    }
+  ]
+}

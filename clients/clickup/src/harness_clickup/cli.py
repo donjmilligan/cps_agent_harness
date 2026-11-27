@@ -364,7 +364,10 @@ def _preview(actions: list[dict[str, str]], approved: _Approved, args: argparse.
             out["expect_sha256"] = verdict
         _emit_json(out)
     else:
-        print("DRY RUN -- nothing was sent. Once the owner approves, re-run with --confirm to perform:")
+        print(
+            "DRY RUN -- nothing was sent. Once the owner approves, "
+            "re-run with --confirm to perform:"
+        )
         for number, action in enumerate(actions, start=1):
             print(f"\n[{number}] {action['method']} {action['description']}")
             if "text" in action:

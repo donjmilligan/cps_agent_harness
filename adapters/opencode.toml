@@ -1,0 +1,94 @@
+# OpenCode (sst/opencode). Paths checked against opencode.ai/docs, which now documents the
+# V2 config. V1 still loads, but the MCP shape below (`mcp.servers`) is V2 only: an
+# OpenCode release that predates V2 would read "servers" as a server name.
+#
+# Supported:
+#   instructions  AGENTS.md -> .agents/AGENTS.md. Global: ~/.config/opencode/AGENTS.md.
+#   agents        rendered to .opencode/agents/*.md with `mode: subagent`. The name comes
+#                 from the path. `tools` (deprecated in V2) and `model` (V2 wants
+#                 provider/model, never a tier) are dropped.
+#   commands      rendered to .opencode/commands/*.md. $ARGUMENTS works unchanged;
+#                 `argument-hint` is dropped.
+#   skills        none needed: OpenCode reads .agents/skills (project) and
+#                 ~/.agents/skills natively. Global: ~/.config/opencode/skills link.
+#   rules         partly: every `always: true` rule is listed in `instructions` in
+#                 .opencode/opencode.json (absolute paths).
+#   mcp           rendered into .opencode/opencode.json (`mcp.servers`, `type: local`,
+#                 one `command` array, `environment`). .opencode/opencode.json
+#                 overrides a root opencode.json, so a hand-written one is left alone.
+# Not supported:
+#   rules:globs   no glob-scoped rules; such rules are not loaded.
+#   hooks         OpenCode hooks are TypeScript plugins (.opencode/plugins), not config.
+#   agents:tools, agents:model   see above.
+#   global:mcp    ~/.config/opencode/opencode.json is the user's main config.
+name    = "opencode"
+display = "OpenCode"
+detect  = [".opencode", "opencode.json", "bin:opencode"]
+docs = [
+  { url = "https://opencode.ai/docs/rules/", checked = "2026-11-27" },
+  { url = "https://opencode.ai/docs/agents/", checked = "2026-11-27" },
+  { url = "https://opencode.ai/docs/commands/", checked = "2026-11-27" },
+  { url = "https://opencode.ai/docs/skills/", checked = "2026-11-27" },
+  { url = "https://opencode.ai/docs/mcp-servers/", checked = "2026-11-27" },
+  { url = "https://opencode.ai/docs/config/", checked = "2026-11-27" },
+  { url = "https://opencode.ai/docs/plugins/", checked = "2026-11-27" },
+  { url = "https://opencode.ai/docs/migrate-v1/", checked = "2026-11-27" },
+]
+unsupported = [
+  "rules:globs", "rules:on-request",
+  "hooks:PreToolUse", "hooks:PostToolUse", "hooks:UserPromptSubmit", "hooks:SessionStart",
+  "hooks:SessionEnd", "hooks:Stop", "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
+  "agents:tools", "agents:model", "global:mcp",
+]
+
+[[project]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = "AGENTS.md"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".opencode/agents"
+renderer = "opencode"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".opencode/commands"
+renderer = "opencode"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents"
+target   = ".opencode"
+renderer = "opencode"
+
+[[global]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = ".config/opencode/AGENTS.md"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".config/opencode/agents"
+renderer = "opencode"
+when     = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".config/opencode/commands"
+renderer = "opencode"
+when     = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".config/opencode/skills"
+when   = "exists"

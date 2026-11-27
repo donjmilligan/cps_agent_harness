@@ -1,0 +1,95 @@
+# Mistral Vibe (mistralai/mistral-vibe). Paths checked against docs.mistral.ai/vibe.
+# Project files under .vibe/ (and .agents/skills, AGENTS.md) load only in a folder the
+# user has trusted. Global paths assume the default VIBE_HOME (~/.vibe).
+#
+# Supported:
+#   instructions  AGENTS.md -> .agents/AGENTS.md. Global: ~/.vibe/AGENTS.md.
+#   agents        rendered to .vibe/agents/<name>.toml with `agent_type = "subagent"`,
+#                 the body inlined as `instructions`, and `enabled_tools` translated
+#                 (Bash -> bash, Read -> read_file, Write -> write_file, Edit -> edit;
+#                 other tools are dropped, which narrows the agent).
+#   skills        none needed in a project: Vibe reads .agents/skills natively.
+#                 Global: ~/.vibe/skills link (Vibe also reads ~/.agents/skills).
+#   mcp           rendered to .vibe/config.toml holding only [[mcp_servers]].
+#   hooks         rendered to .vibe/hooks.toml: PreToolUse -> pre_tool (strict, so a
+#                 non-zero exit denies the tool), PostToolUse -> post_tool, Stop ->
+#                 post_agent matched to "main", SessionStart/SessionEnd/Notification.
+#                 Vibe's richer deny protocol is JSON on stdout ({"decision": "deny"}).
+# Not supported:
+#   commands      Vibe has no command files; a skill is a slash command
+#                 (`user-invocable`).
+#   rules         no rule files.
+#   agents:model  `active_model` wants a model alias from the user's config.
+#   hooks:UserPromptSubmit, hooks:SubagentStop, hooks:PreCompact   no matching event.
+#   global:mcp    ~/.vibe/config.toml holds the user's models and keys.
+name    = "vibe"
+display = "Mistral Vibe"
+detect  = [".vibe", "bin:vibe"]
+docs = [
+  { url = "https://docs.mistral.ai/vibe/code/cli/agents", checked = "2026-11-27" },
+  { url = "https://docs.mistral.ai/vibe/code/cli/configuration", checked = "2026-11-27" },
+  { url = "https://docs.mistral.ai/vibe/code/cli/configuration-reference", checked = "2026-11-27" },
+  { url = "https://docs.mistral.ai/vibe/code/cli/mcp-servers", checked = "2026-11-27" },
+  { url = "https://docs.mistral.ai/vibe/code/cli/skills", checked = "2026-11-27" },
+  { url = "https://docs.mistral.ai/vibe/code/cli/hooks", checked = "2026-11-27" },
+  { url = "https://docs.mistral.ai/vibe/code/cli/commands-shortcuts", checked = "2026-11-27" },
+  { url = "https://docs.mistral.ai/vibe/code/safety-approvals-permissions", checked = "2026-11-27" },
+]
+unsupported = [
+  "commands", "rules", "agents:model",
+  "hooks:UserPromptSubmit", "hooks:SubagentStop", "hooks:PreCompact",
+  "global:mcp",
+]
+
+[[project]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = "AGENTS.md"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".vibe/agents"
+renderer = "vibe"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/mcp.json"
+target   = ".vibe"
+renderer = "vibe"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/hooks"
+target   = ".vibe"
+renderer = "vibe"
+when     = "exists"
+
+[[global]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = ".vibe/AGENTS.md"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".vibe/agents"
+renderer = "vibe"
+when     = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/hooks"
+target   = ".vibe"
+renderer = "vibe"
+when     = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".vibe/skills"
+when   = "exists"

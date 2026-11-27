@@ -1,0 +1,113 @@
+# Grok Build (xAI). This is xAI's OFFICIAL coding agent CLI: binary `grok`, repo
+# github.com/xai-org/grok-build, docs at docs.x.ai/build, announced 2026-05-25 as an
+# early beta for SuperGrok and X Premium Plus subscribers. It is NOT the community
+# `superagent-ai/grok-cli` (npm `grok-dev`, formerly `@vibe-kit/grok-cli`), which uses
+# a different, JSON-based ~/.grok layout; this adapter does not target that tool.
+#
+# Supported:
+#   instructions  AGENTS.md -> .agents/AGENTS.md (Grok reads AGENTS.md from the repo root
+#                 down to the working directory).
+#   agents        rendered to .grok/agents/*.md (Markdown, camelCase frontmatter).
+#                 `model` is not in Grok's agent schema and Grok's tool names are not
+#                 documented, so `model` and `tools` are dropped.
+#   skills        project: .grok/skills links to .agents/skills (Grok does not read a
+#                 project .agents/skills). Global: ~/.grok/skills link (Grok also
+#                 reads ~/.agents/skills).
+#   commands      global only: ~/.agents/commands links to the commands (documented
+#                 user-level path). There is no project command folder.
+#   rules         rendered to .grok/rules/*.md. Grok loads every rule always, so a glob
+#                 rule names its globs in its body.
+#   hooks         rendered to .grok/hooks/cps.json (Claude's shape and event names;
+#                 Grok maps Claude tool names in matchers itself). Project hooks run
+#                 only after the user runs /hooks-trust.
+#   mcp           rendered to .grok/config.toml, holding only [mcp_servers.*] (all a
+#                 project config.toml may hold).
+# Not supported:
+#   agents:model, agents:tools   see above.
+#   global:instructions, global:rules   docs say only "Global rules in ~/.grok/";
+#                         no file or folder name is given.
+#   global:mcp            ~/.grok/config.toml is the user's main config.
+# Shadowing: Grok ALSO reads CLAUDE.md, .claude/rules/, .claude/settings.json hooks,
+# .mcp.json and ~/.claude.json. If the Claude adapter writes those, Grok may load the
+# same rule or run the same hook twice. MCP servers dedupe by name (config.toml wins).
+name    = "grok"
+display = "Grok Build (xAI)"
+detect  = [".grok", "bin:grok"]
+docs = [
+  { url = "https://x.ai/news/grok-build-cli", checked = "2026-11-27" },
+  { url = "https://docs.x.ai/build/overview", checked = "2026-11-27" },
+  { url = "https://docs.x.ai/build/settings/reference", checked = "2026-11-27" },
+  { url = "https://docs.x.ai/build/features/project-rules", checked = "2026-11-27" },
+  { url = "https://docs.x.ai/build/features/skills-plugins-marketplaces", checked = "2026-11-27" },
+  { url = "https://docs.x.ai/build/features/subagents", checked = "2026-11-27" },
+  { url = "https://docs.x.ai/build/features/hooks", checked = "2026-11-27" },
+  { url = "https://docs.x.ai/build/features/mcp-servers", checked = "2026-11-27" },
+  { url = "https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-agent/README.md", checked = "2026-11-27" },
+]
+unsupported = ["agents:model", "agents:tools", "commands:project", "global:instructions", "global:rules", "global:mcp"]
+
+[[project]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = "AGENTS.md"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".grok/agents"
+renderer = "grok"
+when     = "exists"
+
+[[project]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".grok/skills"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".grok/rules"
+renderer = "grok"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/hooks"
+target   = ".grok/hooks"
+renderer = "grok"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/mcp.json"
+target   = ".grok"
+renderer = "grok"
+when     = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".grok/agents"
+renderer = "grok"
+when     = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".grok/skills"
+when   = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/commands"
+target = ".agents/commands"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/hooks"
+target   = ".grok/hooks"
+renderer = "grok"
+when     = "exists"

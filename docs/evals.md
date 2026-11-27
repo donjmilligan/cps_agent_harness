@@ -111,10 +111,12 @@ arms (`min: 0`, `max: 0`, `arm: both`).
 
 ## What the plugin carries
 
-`src/cps_harness/eval/plugin.py` builds the temporary plugin:
+`src/cps_harness/eval/plugin.py` builds the temporary plugin. Its components come
+from `cps plugin`'s emitter (`render_plugin` in `src/cps_harness/plugin/build.py`,
+`docs/plugin.md`), limited to agents, skills and commands:
 
 - `<plugin>/.claude-plugin/plugin.json`, with the name `cps-eval`;
-- `<plugin>/skills/`, copied from `.agents/skills/` (without `__pycache__`);
+- `<plugin>/skills/`, copied from `.agents/skills/` (without caches);
 - `<plugin>/agents/`, rendered by the Claude renderer, so model tiers become Claude aliases;
 - `<plugin>/commands/`, copied from `.agents/commands/`;
 - `evals/<group>/<case>/`: each case's `<case>/prompt.md` (with `name`, `runs` and

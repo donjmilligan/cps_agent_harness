@@ -5,9 +5,9 @@ Layout (code.claude.com/docs/en/plugin-evals.md and plugins reference, checked
 
     <plugin>/
       .claude-plugin/plugin.json
-      skills/<name>/...          copied from .agents/skills
-      agents/<name>.md           rendered by the Claude renderer (model tier -> alias)
-      commands/<name>.md         copied from .agents/commands
+      skills/<name>/...          copied from .agents/skills      } by cps plugin's emitter
+      agents/<name>.md           tier -> alias (Claude renderer) } (render_plugin), limited
+      commands/<name>.md         copied from .agents/commands    } to PLUGIN_PARTS
       evals/<group>/<case>/      one folder per run group (see :func:`plan_groups`)
         prompt.md                frontmatter: name, runs, model + the case's own fields
         graders/*.md             copied byte for byte
@@ -24,17 +24,20 @@ has no slot for project instructions).
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from cps_harness import __version__, frontmatter
-from cps_harness.context import RenderContext
 from cps_harness.eval.cases import Case
+from cps_harness.plugin.build import Options, render_plugin
 from cps_harness.renderers import claude as claude_renderer
 
 PLUGIN_NAME = "cps-eval"
+DESCRIPTION = "Temporary plugin rendered by cps eval from .agents/. Not for install."
+#: What the eval plugin carries. Rules, hooks and MCP servers are left out on
+#: purpose (module docstring).
+PLUGIN_PARTS = frozenset({"agents", "skills", "commands"})
 EVALS_DIR = "evals"
 SKIP_NAMES = frozenset({"__pycache__", ".DS_Store"})
 
@@ -99,15 +102,6 @@ def _tree(src: Path, prefix: PurePosixPath) -> dict[PurePosixPath, bytes]:
     return out
 
 
-def _manifest() -> bytes:
-    data = {
-        "name": PLUGIN_NAME,
-        "version": __version__,
-        "description": "Temporary plugin rendered by cps eval from .agents/. Not for install.",
-    }
-    return (json.dumps(data, indent=2) + "\n").encode()
-
-
 def _case_files(case: Case, group: Group) -> dict[PurePosixPath, bytes]:
     base = PurePosixPath(group.eval_dir, case.name)
     meta = {"name": case.name, "runs": group.runs, "model": group.model, **case.prompt_meta}
@@ -122,18 +116,16 @@ def _case_files(case: Case, group: Group) -> dict[PurePosixPath, bytes]:
 
 
 def build_plugin(repo: Path, groups: list[Group]) -> dict[PurePosixPath, bytes]:
-    """Every file of the plugin, keyed by its path under the plugin root."""
-    agents = repo / ".agents"
-    files: dict[PurePosixPath, bytes] = {PurePosixPath(".claude-plugin/plugin.json"): _manifest()}
-    if (agents / "skills").is_dir():
-        files.update(_tree(agents / "skills", PurePosixPath("skills")))
-    if (agents / "agents").is_dir():
-        ctx = RenderContext(repo_root=repo, agents_dir=agents, runtime="claude")
-        for rel, text in claude_renderer.render(agents / "agents", ctx).items():
-            files[PurePosixPath("agents") / rel] = text.encode()
-    if (agents / "commands").is_dir():
-        for path in sorted((agents / "commands").glob("*.md")):
-            files[PurePosixPath("commands", path.name)] = path.read_bytes()
+    """Every file of the plugin, keyed by its path under the plugin root.
+
+    The components come from ``cps plugin``'s emitter
+    (:func:`cps_harness.plugin.build.render_plugin`), limited to
+    :data:`PLUGIN_PARTS`; the eval cases are added under ``evals/``.
+    """
+    options = Options(
+        name=PLUGIN_NAME, version=__version__, description=DESCRIPTION, parts=PLUGIN_PARTS
+    )
+    files = dict(render_plugin(repo, options).tree.files)
     for group in groups:
         for case in group.cases:
             files.update(_case_files(case, group))

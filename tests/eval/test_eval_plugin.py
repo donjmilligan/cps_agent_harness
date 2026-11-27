@@ -11,6 +11,7 @@ from evalkit import make_case
 from cps_harness import frontmatter
 from cps_harness.eval.cases import load_cases, parse_case
 from cps_harness.eval.plugin import build_plugin, plan_groups, write_plugin
+from cps_harness.plugin.build import Options, render_plugin
 
 P = PurePosixPath
 
@@ -61,6 +62,18 @@ def test_hooks_mcp_rules_and_caches_are_left_out(built):
     tops = {p.parts[0] for p in files}
     assert tops == {".claude-plugin", "skills", "agents", "commands", "evals"}
     assert not [p for p in files if "__pycache__" in p.parts]  # absence-ok: tops pins presence
+
+
+def test_components_come_from_the_plugin_emitter_without_rule_skills(built):
+    """The eval plugin reuses `cps plugin`'s emitter for agents, skills and
+    commands, and leaves out the rule skills that emitter would add."""
+    repo, _, files = built
+    full = render_plugin(repo, Options(name="cps-eval")).tree.files
+    assert P("skills/rule-core/SKILL.md") in full  # the full emitter makes rule skills
+    shared = {p: d for p, d in files.items() if p.parts[0] in {"agents", "skills", "commands"}}
+    assert shared == {p: d for p, d in full.items() if p in shared}
+    skills = {p.parts[1] for p in files if p.parts[0] == "skills"}
+    assert skills == {d.name for d in (repo / ".agents" / "skills").iterdir() if d.is_dir()}
 
 
 def test_case_files_are_rendered_per_group(built):

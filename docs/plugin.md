@@ -50,6 +50,7 @@ Exit codes:
 | `.agents/recipes/` | Left out | goose only. |
 | `.agents/checks/` | Left out | goose only. |
 | `.agents/config/*` | Left out | Project-owned (contract §1). |
+| `.agents/evals/` | Left out | Eval cases, read only by `cps eval` (contract §1, v1.2). |
 
 Why the Claude Code rules are reshaped:
 

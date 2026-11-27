@@ -67,6 +67,28 @@ def test_layout_has_every_component(built):
     assert PurePosixPath("AGENTS.md") not in files
 
 
+def test_eval_cases_are_left_out(tmp_path, capsys):
+    """Contract v1.2: `.agents/evals/` is test data for `cps eval`, not a component."""
+    repo = fixture_repo(tmp_path)
+    case = repo / ".agents" / "evals" / "demo-case"
+    write(case / "prompt.md", "EVAL-CASE-MARKER: say hello.\n")
+    write(case / "graders" / "hello.md", "---\ntype: regex\npattern: hello\n---\n")
+    out = tmp_path / "out" / "fixture-plugin"
+    code, _, err = _build(capsys, repo, out, "--name", "fixture-plugin")
+    assert code == 0, err
+    tree = read_tree(out)
+    assert PurePosixPath("skills/demo-skill/SKILL.md") in tree  # the build ran
+    assert [rel for rel in tree if "evals" in rel.parts or "demo-case" in rel.parts] == []
+    assert [rel for rel, text in tree.items() if "EVAL-CASE-MARKER" in text] == []
+
+
+def test_unknown_plugin_part_is_refused(tmp_path):
+    with pytest.raises(build.PluginError, match="unknown plugin part"):
+        build.render_plugin(
+            fixture_repo(tmp_path), build.Options(name="x", parts=frozenset({"evals"}))
+        )
+
+
 def test_hook_scripts_keep_their_executable_bit(built):
     assert os.access(built / "hooks" / "guard.py", os.X_OK)
     assert not os.access(built / "hooks" / "hooks.json", os.X_OK)

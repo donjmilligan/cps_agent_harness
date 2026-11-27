@@ -98,18 +98,22 @@ def walk_files(root: Path) -> list[Path]:
 
 #: ``.agents/config/`` is project-owned (contract v1.1 i): never read, linked or pruned.
 PROJECT_CONFIG = "config"
+#: ``.agents/evals/`` is read only by ``cps eval`` (contract v1.2): no adapter sources it.
+EVALS = "evals"
+#: Top-level ``.agents/`` folders no render reads, so they never make one stale.
+UNHASHED = frozenset({PROJECT_CONFIG, EVALS})
 
 
 def tree_sha(path: Path) -> str:
     """sha256 of a file, or of a folder's (relative path, file sha) listing.
 
-    For the whole ``.agents`` folder, ``config/`` is left out: editing project
-    config does not make a render stale."""
+    For the whole ``.agents`` folder, ``config/`` and ``evals/`` are left out:
+    editing project config or an eval case does not make a render stale."""
     if path.is_file():
         return sha256_bytes(path.read_bytes())
     files = walk_files(path)
     if path.name == ".agents":
-        files = [f for f in files if f.relative_to(path).parts[0] != PROJECT_CONFIG]
+        files = [f for f in files if f.relative_to(path).parts[0] not in UNHASHED]
     lines = [f"{f.relative_to(path).as_posix()}\0{sha256_bytes(f.read_bytes())}" for f in files]
     return sha256_text("\n".join(lines))
 

@@ -16,6 +16,7 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from cps_harness import adapters as adapters_mod
+from cps_harness import cli
 from cps_harness.context import RenderContext
 from cps_harness.manifest import Manifest, repo_manifest_path
 
@@ -378,6 +379,47 @@ def test_project_config_never_makes_a_render_stale(repo: Path, adapters_dir: Pat
     config.mkdir()
     (config / "fan-out.toml").write_text('backend = "none"\n')
     assert cps("doctor", repo, "--only", "whole").code == 0
+
+
+def test_an_eval_edit_never_stales_the_gemini_or_goose_render(
+    repo: Path, home: Path, capsys: pytest.CaptureFixture[str]
+):
+    """Contract v1.2: `.agents/evals/` is read only by `cps eval`, so the
+    folder-source renders (gemini's project settings, goose's global plugin)
+    leave it out of their staleness hash, as they do `.agents/config/`."""
+    real = ["--adapters", str(adapters_mod.default_adapters_dir())]
+    assert cli.main(["sync", str(repo), "--only", "gemini", *real]) == 0
+    assert cli.main(["install", "--only", "goose", "--from", str(repo), *real]) == 0
+    capsys.readouterr()
+
+    def stale() -> set[str]:
+        cli.main(["doctor", str(repo), "--only", "gemini,goose", "--global", "--json", *real])
+        found = json.loads(capsys.readouterr().out)["findings"]
+        return {f["target"] for f in found if f["category"] == "stale"}
+
+    folder_renders = {".gemini/settings.json", "~/.agents/plugins/cps/plugin.json"}
+    before = stale()
+    assert not before & folder_renders, before
+    case = repo / ".agents" / "evals" / "demo-case"
+    (case / "graders").mkdir(parents=True)
+    (case / "prompt.md").write_text("Say hello.\n")
+    (case / "graders" / "hello.md").write_text("---\ntype: regex\npattern: hello\n---\n")
+    assert stale() == before
+    (case / "prompt.md").write_text("Say hello twice.\n")
+    assert stale() == before
+    # positive control: any other edit under .agents/ stales both renders
+    (repo / ".agents" / "agents" / "reviewer.md").write_text("---\nname: reviewer\n---\nv2\n")
+    assert folder_renders <= stale()
+
+
+def test_adapter_may_not_source_eval_cases(adapters_dir: Path):
+    path = adapters_dir / "bad.toml"
+    path.write_text(
+        'name = "bad"\ndisplay = "Bad"\n'
+        '[[project]]\nkind = "link-dir"\nsource = ".agents/evals"\ntarget = ".bad/evals"\n'
+    )
+    with pytest.raises(adapters_mod.AdapterError, match="only cps eval reads them"):
+        adapters_mod.parse_adapter(path)
 
 
 def test_adapter_may_not_source_project_config(adapters_dir: Path):

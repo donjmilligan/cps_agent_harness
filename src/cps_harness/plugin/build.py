@@ -50,12 +50,19 @@ class PluginError(ValueError):
     """The source can't be rendered into a valid plugin."""
 
 
+#: The components ``render_plugin`` can emit. ``.agents/evals/`` is never one:
+#: eval cases are test data that only ``cps eval`` reads (contract v1.2).
+PARTS = frozenset({"agents", "skills", "rules", "commands", "hooks", "mcp"})
+
+
 @dataclass(frozen=True)
 class Options:
     name: str
     version: str | None = None
     description: str | None = None
     author: str | None = None
+    #: a subset of ``PARTS``; ``cps eval`` leaves out rules, hooks and MCP
+    parts: frozenset[str] = PARTS
 
 
 @dataclass
@@ -252,16 +259,26 @@ def render_plugin(repo: Path, options: Options) -> Result:
     if not agents_dir.is_dir():
         raise PluginError(f"no .agents/ folder in {repo}")
     name = names.check_plugin(options.name)
+    unknown = options.parts - PARTS
+    if unknown:
+        raise PluginError(f"unknown plugin part(s): {', '.join(sorted(unknown))}")
+    parts = options.parts
     ctx = PluginContext(repo_root=repo, agents_dir=agents_dir, runtime="claude-plugin")
     tree = Tree()
     notes: list[str] = []
+    user_config: dict[str, Any] = {}
     try:
-        _agents(agents_dir, ctx, tree)
-        skill_names = _skills(agents_dir, repo, tree)
-        _rules(agents_dir, ctx, tree, skill_names)
-        _commands(agents_dir, repo, tree)
-        _hooks(agents_dir, repo, tree, name, _server_names(agents_dir))
-        user_config, _servers = _mcp(agents_dir, repo, tree, notes)
+        if "agents" in parts:
+            _agents(agents_dir, ctx, tree)
+        skill_names = _skills(agents_dir, repo, tree) if "skills" in parts else set()
+        if "rules" in parts:
+            _rules(agents_dir, ctx, tree, skill_names)
+        if "commands" in parts:
+            _commands(agents_dir, repo, tree)
+        if "hooks" in parts:
+            _hooks(agents_dir, repo, tree, name, _server_names(agents_dir))
+        if "mcp" in parts:
+            user_config, _servers = _mcp(agents_dir, repo, tree, notes)
     except (TreeError, ValueError, KeyError) as exc:
         if isinstance(exc, PluginError):
             raise

@@ -161,6 +161,10 @@ def _parse_entry(raw: Any, adapter: str, scope: str, index: int) -> EntrySpec:
         raise AdapterError(
             f"{where}: source {source!r} is project-owned config; cps never reads it"
         )
+    if source == ".agents/evals" or source.startswith(".agents/evals/"):
+        raise AdapterError(
+            f"{where}: source {source!r} holds eval cases; only cps eval reads them"
+        )
     target = _clean_rel(raw["target"], where, "target", root_ok=kind in ROOT_TARGET_KINDS)
     if scope == "project" and target != ROOT_TARGET and PurePosixPath(target).parts[0] == ".agents":
         raise AdapterError(f"{where}: target {target!r} is inside .agents/, the source tree")

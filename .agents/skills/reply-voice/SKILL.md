@@ -22,6 +22,7 @@ Sending is the `reply` skill, and only after the human approves.
 
 Read `docs/voice/VOICE.md` first, every time. The human may have edited it since you last
 read it.
+If the project has no `docs/voice/VOICE.md` yet, start one from cps's `templates/VOICE.md`.
 
 - **If it still contains the line `STATUS: TEMPLATE`, it has not been filled in.** Say
   so in the presentation, in one line ("VOICE.md is still the template, so this is

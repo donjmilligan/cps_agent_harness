@@ -393,9 +393,10 @@ def test_an_eval_edit_never_stales_the_gemini_or_goose_render(
     capsys.readouterr()
 
     def stale() -> set[str]:
+        """Stale files; a merge finding names a sub-entry (``file#key.name``)."""
         cli.main(["doctor", str(repo), "--only", "gemini,goose", "--global", "--json", *real])
         found = json.loads(capsys.readouterr().out)["findings"]
-        return {f["target"] for f in found if f["category"] == "stale"}
+        return {f["target"].split("#", 1)[0] for f in found if f["category"] == "stale"}
 
     folder_renders = {".gemini/settings.json", "~/.agents/plugins/cps/plugin.json"}
     before = stale()
@@ -407,8 +408,13 @@ def test_an_eval_edit_never_stales_the_gemini_or_goose_render(
     assert stale() == before
     (case / "prompt.md").write_text("Say hello twice.\n")
     assert stale() == before
-    # positive control: any other edit under .agents/ stales both renders
-    (repo / ".agents" / "agents" / "reviewer.md").write_text("---\nname: reviewer\n---\nv2\n")
+    # positive control: an edit both read (a new MCP server) stales both. The
+    # gemini file is a merge (v1.2), stale per sub-entry; goose's plugin is a
+    # folder-source render, stale by the folder hash.
+    mcp_json = repo / ".agents" / "mcp.json"
+    data = json.loads(mcp_json.read_text())
+    data["mcpServers"]["extra"] = {"command": "uv", "args": ["run", "extra-mcp"]}
+    mcp_json.write_text(json.dumps(data))
     assert folder_renders <= stale()
 
 

@@ -21,6 +21,7 @@ from typing import Any
 
 from cps_harness import frontmatter
 from cps_harness.context import RenderContext
+from cps_harness.mcp import servers as mcp_servers
 
 SCHEMA = "https://opencode.ai/config.json"
 
@@ -97,7 +98,7 @@ def _config(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
             config["instructions"] = always
     mcp = src / "mcp.json"
     if mcp.is_file():
-        servers = json.loads(mcp.read_text(encoding="utf-8")).get("mcpServers", {})
+        servers = mcp_servers(mcp, ctx)
         if servers:
             config["mcp"] = {"servers": {n: _server(s) for n, s in servers.items()}}
     if not config:

@@ -1,4 +1,4 @@
-"""The ``merge-json`` and ``merge-toml`` kinds (docs/contract-changes/merge-kind.md).
+"""The ``merge-json`` and ``merge-toml`` kinds (docs/adapter-contract.md section 2, v1.2).
 
 A merge entry writes into a file the user also owns (``~/.codex/config.toml``,
 ``.gemini/settings.json``, ``~/.claude.json`` ...). cps owns only named

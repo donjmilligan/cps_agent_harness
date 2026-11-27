@@ -15,20 +15,20 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from cps_harness.context import RenderContext
+from cps_harness.mcp import servers as mcp_servers
 
 KEYS = ("command", "args", "env", "url", "headers")
 
 
 def render(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
     """Return {path under target: text} for one source of the Amp adapter."""
-    del ctx  # JSON gets no header (contract section 3)
     if src.name == "mcp.json":
-        return _settings(src)
+        return _settings(src, ctx)
     raise ValueError(f"amp renderer has no mapping for {src.name!r}")
 
 
-def _settings(src: Path) -> dict[PurePosixPath, str]:
-    servers = json.loads(src.read_text(encoding="utf-8")).get("mcpServers", {})
+def _settings(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    servers = mcp_servers(src, ctx)
     if not servers:
         return {}
     shaped: dict[str, dict[str, Any]] = {

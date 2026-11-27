@@ -21,6 +21,7 @@ from typing import Any
 
 from cps_harness import frontmatter
 from cps_harness.context import RenderContext
+from cps_harness.mcp import servers as mcp_servers
 
 # docs/users/features/sub-agents.md and hooks.md (qwen-code main).
 TOOLS: dict[str, str] = {
@@ -166,7 +167,7 @@ def _settings(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
     settings: dict[str, Any] = {}
     mcp = src / "mcp.json"
     if mcp.is_file():
-        servers = json.loads(mcp.read_text(encoding="utf-8")).get("mcpServers", {})
+        servers = mcp_servers(mcp, ctx)
         settings["mcpServers"] = {name: _server(server) for name, server in servers.items()}
     hooks_json = src / "hooks" / "hooks.json"
     if hooks_json.is_file():

@@ -1,8 +1,8 @@
 # Adapter contract
 
-**Version 1.1** (2026-11-27). v1 was frozen at bootstrap and every wave-1 slice
-built against it; v1.1 is the integration revision (see the
-[changelog](#changelog)). To change the contract, report the need to the
+**Version 1.2** (2026-11-27). v1 was frozen at bootstrap and every wave-1 slice
+built against it; v1.1 is the integration revision of wave 1, and v1.2 that of
+wave 3 (see the [changelog](#changelog)). To change the contract, report the need to the
 orchestrator. Don't edit it in a slice branch.
 
 ## 1. `.agents/` is the only source of truth
@@ -18,6 +18,7 @@ orchestrator. Don't edit it in a slice branch.
 ├── recipes/<name>.yaml  # goose recipes (other runtimes ignore them)
 ├── checks/<name>.md     # review checks (goose `review`, and qa)
 ├── mcp.json             # MCP servers, in the `{"mcpServers": {...}}` shape
+├── evals/<case>/        # eval cases for `cps eval` (v1.2); no adapter links or renders them
 └── config/              # project-owned config (see below); cps never touches it
 ```
 
@@ -26,6 +27,37 @@ orchestrator. Don't edit it in a slice branch.
 adapter entry may name it as a source. Personal overrides go in
 `*.local.toml` beside them, which `.gitignore` excludes
 (`.agents/config/*.local.toml`).
+
+### `.agents/evals/` (v1.2)
+
+`.agents/evals/<case>/` holds eval cases read only by `cps eval`
+(`docs/evals.md`). **No adapter entry may name `.agents/evals` as a source**
+(`cps` refuses one on load), and the plugin emitter (`cps plugin`) leaves it
+out. `cps eval` builds a temporary plugin of its own, outside the repo, from
+the plugin emitter's agents, skills and commands plus the cases. A case is a
+folder whose name is kebab-case, holding:
+
+| File | Required | Meaning |
+|---|---|---|
+| `<case>/prompt.md` | yes | The prompt (body). Optional frontmatter, limited to `description`, `tags`, `expected_outcome`, `max_turns`, `timeout_seconds`, `allowed_tools`, `disallowed_tools`, `append_system_prompt`, `env`. Unknown keys are errors. |
+| `<case>/graders/*.md` | yes, at least one | One grader per file, in the `claude plugin eval` grader format: `type` (`regex`, `tool_used`, `tool_order`, `file_exists`, `llm`, `baseline`), optional `weight`, optional `arm` (`with-only`, `both`), plus the type's options. Copied byte for byte. |
+| `<case>/fixtures/` | no | Files the agent may read during a run. The case must list `Read` in `allowed_tools`. |
+| `<case>/case.toml` | no | `runs` (1 to 50, default 3), `model` (a tier: `fast`, `balanced` or `deep`, default `balanced`; never `inherit` or a vendor ID), `ablation` (`with-without` or `none`), `source` (provenance), and `[expect]` with `with` and `without`, each `pass`, `fail` or `any`. Unknown keys are errors. |
+
+**`cps-include`.** A body line `{{cps-include: <repo-relative path>}}` in a
+case's `<case>/prompt.md` is replaced by that file's text when `cps eval` runs. The
+path must resolve to a file inside the repo; anything else is an error. It
+lets a case quote source data kept outside `.agents/` (which every runtime
+loads and the leak scan reads), so `.agents/` never holds ID-shaped data.
+Only `cps eval` expands it.
+
+### `.agents/mcp.json` (v1.2)
+
+Besides `mcpServers`, `.agents/mcp.json` may carry `x-env-passthrough`: a
+list of environment variable **names**, never values, each matching
+`^[A-Za-z_][A-Za-z0-9_]*$`. `cps plugin` turns them into plugin `userConfig`
+options. A renderer that doesn't use the field ignores it; one that writes the
+file into a runtime drops it.
 
 ### Frontmatter
 
@@ -62,6 +94,17 @@ Event names use Claude Code spelling (`PreToolUse`, `PostToolUse`,
 `UserPromptSubmit`, `SessionStart`, `Stop`, `SubagentStop`, `Notification`,
 `PreCompact`, `SessionEnd`). An adapter that can't express an event leaves it
 out and lists it under `unsupported` in its TOML.
+
+A matcher names an MCP tool (v1.2) in one of two ways:
+
+- `mcp__<server>__<tool>`, with the server spelled out literally, not inside
+  an alternation group, so that a renderer can map it (a Claude Code plugin
+  renames it to `mcp__plugin_<plugin>_<server>__`);
+- a wildcard form that also matches each runtime's own prefixes, such as
+  `^mcp__.*slack.*__`.
+
+A matcher such as `mcp__(slack|clickup)__` hides the server names and is not
+mapped: in a plugin it never fires.
 
 An entry may carry extra keys, for example `"onFailure": "block"` (v1.1). A
 renderer whose runtime understands a key passes it through (the Claude
@@ -145,12 +188,90 @@ on) is intended, and is neither double-load nor shadowing.
 | `link-file` | The same, for one file. Example: `CLAUDE.md -> .agents/AGENTS.md`. |
 | `render` | Call `renderer.render(source_path, ctx)`. Write every returned file under `target`, with the generated header. Record each file in the manifest. |
 | `copy` | Copy files byte for byte, with no header when the runtime parses the file strictly. Record each file in the manifest. Used where a runtime refuses symlinks (goose opens files with `O_NOFOLLOW`). |
+| `merge-json` | (v1.2) Merge named sub-entries into a JSON file the user also owns. cps owns only the sub-entries it added, never the file. See "Merge entries". |
+| `merge-toml` | (v1.2) The same, for a TOML file. |
 
 Optional keys on any entry:
 
 - `when = "exists"`: apply the entry only if `source` exists.
 - `mode = "dir-per-item"`: for `copy` and `link-dir`, link or copy each child
   rather than the folder itself.
+
+#### Merge entries (v1.2)
+
+```toml
+[[global]]
+kind     = "merge-toml"
+source   = ".agents/mcp.json"
+target   = ".codex/config.toml"   # the file itself, never a folder or "."
+renderer = "codex"                # optional for merge-json, see below
+keys     = ["mcp_servers"]        # required: one or more key specs
+when     = "exists"
+```
+
+- **`keys`** is required on a merge entry and invalid on any other kind. Each
+  item is a **key spec**: a dotted path of `[A-Za-z0-9_-]` segments to a table
+  or object (`"mcpServers"`, `"mcp_servers"`, `"mcp.servers"`, `"hooks"`), whose
+  **sub-entries** are its keys; or a dotted path ending in `[<field>]`
+  (`"mcp_servers[name]"`) to an array of tables or objects, whose sub-entries
+  are identified by that field. A sub-entry is the unit of ownership: an MCP
+  server, or a hook event with all its handlers.
+- **What cps wants.** With a `renderer`, the engine calls the same
+  `render(src, ctx)` as for a `render` entry. It must return at most one file,
+  whose name is ignored. The engine parses that file in the target's format and
+  takes the sub-entries under each key spec. Without a renderer, the source file
+  itself is the document, parsed in the target's format (`.agents/mcp.json` is
+  already Claude's shape; its servers still go through the scope rule in §3,
+  "MCP launch paths"). A key the document lacks wants nothing.
+- **Ownership.** cps owns only the sub-entries it wrote, recorded by name and
+  hash in the manifest (§4). On every run, for each sub-entry:
+
+  | Recorded by cps | In the target now | Wanted | Result |
+  |---|---|---|---|
+  | no | absent | yes | added |
+  | no | equal to what cps wants | yes | left alone, not adopted ("same") |
+  | no | different | yes | **collision**: reported, never overwritten |
+  | no | any | no | the user's: never read for ownership, never touched |
+  | yes | as cps wrote it | yes, changed | replaced in place |
+  | yes | as cps wrote it | no | removed |
+  | yes | changed since cps wrote it | either | **edited**: reported, kept |
+  | yes | absent | yes / no | written again / forgotten |
+
+  Every other key, value, table, comment and line in the file belongs to the
+  user. cps never deletes a merge target, even when it owns nothing in it any
+  more.
+- **Refusal, never reset.** A target that is missing is created with only cps's
+  sub-entries: mode 0644 in a project, 0600 under `$HOME`; an existing file
+  keeps its mode. cps reports an **error**, writes nothing and leaves the
+  manifest as it was when the target:
+  - does not parse (including JSON with comments);
+  - isn't a regular file, or is a symlink;
+  - has a container that isn't a table, object or array where a key spec points;
+  - would need an edit that cps can't make exactly (below);
+  - changed between cps reading it and writing it.
+- **Writes are atomic**: a temp file in the same folder, then a rename.
+- **What formatting is kept.**
+  - JSON: key order (a replaced sub-entry keeps its place, a new one goes last),
+    the detected indent, one-line files, non-ASCII text and the final newline.
+    Hand alignment and `\uXXXX` escapes are not kept.
+  - TOML: every byte outside the tables cps adds, replaces or removes, including
+    comments, order, quoting and blank lines. cps edits the text table by table,
+    re-parses the result with `tomllib` and compares it with the intended data;
+    if they differ, the write is refused. A sub-entry that the user wrote as an
+    inline table or as dotted keys can't be edited this way, so it is an error,
+    never a guess. No TOML writer dependency is taken.
+- **Migration.** A target recorded in the manifest as an unedited `render` or
+  `copy` was entirely cps's. On the first merge run, every sub-entry under the
+  keys is adopted as cps-owned, so there are no false collisions. An edited one
+  is not adopted: its entries count as the user's, and `sync` warns.
+
+`unsupported` keeps `mcp:global` and `hooks:global` as valid entries. An adapter
+that now merges drops them; they stay where no merge target exists or merging
+isn't safe. Claude Code project hooks stay in `.claude/settings.cps.json`, not
+merged into `.claude/settings.json`: a merge owns a whole hook event, so a
+team's own handlers for that event would collide and block cps's, and other
+runtimes that read `.claude/settings.json` would run merged hooks twice. Global
+Claude hooks stay `hooks:global` until a merge can own single handlers.
 
 Targets (v1.1):
 
@@ -163,6 +284,8 @@ Targets (v1.1):
   folder (Kiro renders rules and commands into `.kiro/steering`). Two entries
   writing the same file is an error, and so is any other entry at the target
   of a link.
+- **Merge targets** (v1.2) name one file. A merge entry may not target `.`,
+  and two entries may not target the same file.
 - **Nothing under `.agents/`.** A `[[project]]` target may not lie under
   `.agents/`, the source tree. This is why goose's project hooks and MCP (which
   goose reads only from `<repo>/.agents/plugins/`) stay `unsupported`.
@@ -174,9 +297,10 @@ Targets (v1.1):
 Sources (v1.1): `source = ".agents"`, the whole folder, is allowed for a
 renderer that reads several parts of it at once (`.gemini/settings.json`,
 `.qwen/settings.json`, `.opencode/opencode.json`, the goose plugin). Staleness for
-a folder source hashes every file under it (except the project-owned
-`.agents/config/`), so any other change under `.agents/`
-marks such a render stale.
+a folder source hashes every file under it except the project-owned
+`.agents/config/` and (v1.2) the eval cases in `.agents/evals/`, so any other
+change under `.agents/` marks such a render stale. No entry may source
+`.agents/config` or `.agents/evals`, or anything under them.
 
 ## 3. Renderers
 
@@ -217,9 +341,33 @@ Paths inside rendered output (v1.1):
 `header` returns the generated-file banner. Example:
 `<!-- generated by cps from .agents/rules/testing.md. Edit the source, then run cps sync. -->`
 
+A merge entry (v1.2) calls the same `render(src, ctx)`. The renderer therefore
+does **transport translation** for both kinds, and the project render and the
+global merge of one runtime share the same code, so they can't drift: Gemini
+and Qwen drop `type` and map `http` to `httpUrl`; Codex forwards `"${VAR}"` env
+values through `env_vars`, maps `Authorization: Bearer ${VAR}` to
+`bearer_token_env_var` and skips SSE servers; OpenCode turns servers into
+`local` and `remote` entries with a `command` array; Vibe writes
+`[[mcp_servers]]` with a `transport` field. A renderer that serves a merge
+entry returns at most one file. A renderer must never invent a transport
+fallback that runs unpinned code (such as `npx -y mcp-remote@latest`).
+
 Renderers find each other by module name only. **There is no shared
 registry.** A renderer must not import another renderer. Shared helpers go in
-`src/cps_harness/frontmatter.py`, which ships at bootstrap.
+`src/cps_harness/frontmatter.py`, which ships at bootstrap, and (v1.2)
+`src/cps_harness/mcp.py`. A module that is not a renderer and that no adapter
+names (`cps_harness.plugin`, `cps_harness.eval`) may import a renderer's public
+functions, so that it reuses a runtime's mapping instead of forking it.
+
+**MCP launch paths** (v1.2). Every renderer that writes MCP servers reads them
+with `cps_harness.mcp.servers(path, ctx)`, and the engine does the same for a
+merge entry without a renderer. In a **global** render or merge, a relative
+path after `--project` or `--directory` (also `--project=<path>`) becomes
+absolute under the source checkout (`ctx.repo_root`), since a global file
+such as `~/.claude.json` or `~/.codex/config.toml` is read from any folder. A
+**project** render or merge keeps the paths as written: committed output never
+holds an absolute path. An absolute path, or one starting with `~` or `$`, is
+never changed.
 
 A renderer puts the header where the target format allows a comment:
 
@@ -234,6 +382,12 @@ A renderer puts the header where the target format allows a comment:
 
 `{"target": "<rel path>", "kind": "...", "runtime": "...", "source": "<rel path>", "sha256": "<of written bytes>", "source_sha256": "<of source at write time>"}`
 
+A merge entry (v1.2) also has
+`"owned": {"<key spec>": {"<name>": "<sha256 of the value>"}}`. Its `sha256` is
+a digest of `owned`, not of the file. A value's hash is of its canonical JSON
+(sorted keys, no whitespace), so reformatting doesn't count as an edit.
+`owned` is absent from every other kind.
+
 `cps doctor` reports:
 
 - **stale**: the source's sha has changed since the last write;
@@ -243,7 +397,17 @@ A renderer puts the header where the target format allows a comment:
 - **shadowed**: the same agent, skill or command name appears in two discovery
   folders of one runtime;
 - **double-load** (v1.1, a warning that doesn't change the exit code): one
-  source reaches a runtime twice through `also_reads`.
+  source reaches a runtime twice through `also_reads`;
+- **collision** (v1.2, a failure): a merge target holds a user entry with the
+  name cps wants and different content;
+- **error**: a renderer is missing or failed, or a merge target does not parse
+  or can't be edited safely.
+
+For a merge target each finding names one sub-entry
+(`~/.codex/config.toml#mcp_servers.coord`). **stale** then means: not merged
+yet, the source changed, no source wants it now, deleted from the target since
+cps wrote it, or still recorded as a whole-file render. **edited** means an
+owned sub-entry changed since cps wrote it.
 
 ### Committed output (v1.1)
 
@@ -264,6 +428,30 @@ are never committed; their manifest lives in `~/.local/state/cps/`.
   `tests/fixtures/agents_tree/` (shipped at bootstrap).
 
 ## Changelog
+
+### v1.2 (2026-11-27, integration of wave 3)
+
+Decided by the orchestrator when wave 3 merged; the three proposals
+(eval, merge kinds, plugin emitter) were accepted with the rulings below.
+Record: `docs/decisions/2026-11-27-3y8i-contract-v12.md`.
+
+- **(a) `.agents/evals/`** (§1): eval cases read only by `cps eval`.
+  `cps-include` is contract vocabulary. No adapter may source `.agents/evals`
+  (refused on load), the plugin emitter leaves it out, and the folder-source
+  staleness hash excludes it, as it does `.agents/config/` (§2 Sources).
+- **(b) Merge kinds** `merge-json` and `merge-toml` with `keys` (§2), owning
+  named sub-entries inside user-owned files; renderers double as the MCP
+  transport hook for merge entries (§3); manifest `owned` and doctor
+  `collision` (§4). Switched to merge: Claude, Codex, Gemini, Qwen, OpenCode,
+  Vibe and Grok global MCP; Gemini and Qwen global hooks; the project files for
+  Codex, Gemini, Qwen and Vibe. Grok's project `.grok/config.toml` and
+  OpenCode's project `.opencode/opencode.json` stay whole-file renders.
+- **(c) MCP launch paths by scope** (§3): `cps_harness.mcp` makes relative
+  `--project`/`--directory` paths absolute in global renders and merges, and
+  keeps them relative in project output.
+- **(d) Plugin emitter.** `x-env-passthrough` in `.agents/mcp.json` (§1, P1); MCP tool
+  matchers in hooks.json (§1, P2); a non-renderer module may import a
+  renderer's public functions (§3, P3).
 
 ### v1.1 (2026-11-27, integration of wave 1)
 

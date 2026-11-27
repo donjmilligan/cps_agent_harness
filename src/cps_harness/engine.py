@@ -33,7 +33,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from cps_harness import merge
+from cps_harness import mcp, merge
 from cps_harness.adapters import LINK_KINDS, MERGE_KINDS, ROOT_TARGET, Adapter, EntrySpec
 from cps_harness.context import RenderContext
 from cps_harness.manifest import (
@@ -376,7 +376,8 @@ def _desired(spec: EntrySpec, src: Path, ctx: RenderContext) -> merge.Desired:
     With a renderer, its one output file is parsed in the target's format: the
     renderer that writes a runtime's project file also translates the MCP
     transports for the merge, so the two can't drift. Without one, the source
-    file itself is the document (``.agents/mcp.json`` is already Claude's shape)."""
+    file itself is the document (``.agents/mcp.json`` is already Claude's shape),
+    with its servers scoped by :func:`cps_harness.mcp.document`."""
     fmt = merge.FORMATS[spec.kind]
     keys = tuple(merge.parse_keyspec(k) for k in spec.keys)
     if spec.renderer is not None:
@@ -389,7 +390,12 @@ def _desired(spec: EntrySpec, src: Path, ctx: RenderContext) -> merge.Desired:
         text = next(iter(outputs.values())) if outputs else None
         origin = f"renderer {spec.renderer!r} output"
     elif src.is_file():
-        text = src.read_text(encoding="utf-8")
+        # an mcp.json goes through the same scope rule as a renderer's servers:
+        # relative launch paths become absolute in a global merge (cps_harness.mcp)
+        if src.name == "mcp.json" and fmt == "json":
+            text = mcp.document(src, ctx)
+        else:
+            text = src.read_text(encoding="utf-8")
         origin = spec.source
     else:
         raise RendererError(f"{spec.kind} source {spec.source} is not a file and has no renderer")

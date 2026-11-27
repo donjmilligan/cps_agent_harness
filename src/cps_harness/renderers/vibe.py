@@ -20,6 +20,7 @@ from pathlib import Path, PurePosixPath
 
 from cps_harness import frontmatter
 from cps_harness.context import RenderContext
+from cps_harness.mcp import servers as mcp_servers
 
 # docs.mistral.ai/vibe/code/cli/agents and /hooks name these tools.
 TOOLS: dict[str, str] = {
@@ -99,7 +100,7 @@ def _agents(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
 
 
 def _config(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
-    servers = json.loads(src.read_text(encoding="utf-8")).get("mcpServers", {})
+    servers = mcp_servers(src, ctx)
     if not servers:
         return {}
     lines = [ctx.header(_rel(src, ctx), "# {}")]

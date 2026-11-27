@@ -23,6 +23,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
 from cps_harness import frontmatter
+from cps_harness.mcp import servers as mcp_servers
 
 if TYPE_CHECKING:
     from cps_harness.context import RenderContext
@@ -70,7 +71,7 @@ def render(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
     if src.name == "hooks.json":
         return {PurePosixPath("hooks.json"): _hooks(src, ctx)}
     if src.name == "mcp.json":
-        return {PurePosixPath("mcp.json"): _mcp(src)}
+        return {PurePosixPath("mcp.json"): _mcp(src, ctx)}
     raise ValueError(f"cursor renderer has no format for {src}")
 
 
@@ -165,10 +166,9 @@ def _hooks(src: Path, ctx: RenderContext) -> str:
     return json.dumps({"version": 1, "hooks": events}, indent=2) + "\n"
 
 
-def _mcp(src: Path) -> str:
-    data = json.loads(src.read_text(encoding="utf-8"))
+def _mcp(src: Path, ctx: RenderContext) -> str:
     servers: dict[str, Any] = {}
-    for name, server in data.get("mcpServers", {}).items():
+    for name, server in mcp_servers(src, ctx).items():
         entry = dict(server)
         if "type" not in entry and "command" in entry:
             # Cursor documents `type` as required for stdio servers. Remote

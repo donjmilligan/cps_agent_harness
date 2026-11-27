@@ -29,7 +29,7 @@
 #                 .claude/settings.json: merge owns whole hook events, so a team's own
 #                 PreToolUse hooks would collide and block cps's, and Copilot CLI and Devin
 #                 also read .claude/settings.json, so merged hooks would run twice there
-#                 (docs/contract-changes/merge-kind.md, "Claude hooks").
+#                 (docs/adapter-contract.md section 2, "Merge entries").
 # Not supported:
 #   global hooks  ~/.claude/settings.json is user-owned. A merge-json entry could write
 #                 its `hooks`, but per-event ownership collides with the user's own

@@ -25,6 +25,7 @@ from typing import Any
 
 from cps_harness import frontmatter
 from cps_harness.context import RenderContext
+from cps_harness.mcp import servers as mcp_servers
 
 # The plugin's name is also the prefix of every MCP tool it serves: goose names
 # a plugin's server `<plugin>:<server>` (plugins/mcp_servers.rs:150), and
@@ -130,7 +131,7 @@ def _plugin(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
             files[PurePosixPath("hooks/hooks.json")] = text
     mcp = src / "mcp.json"
     if mcp.is_file():
-        servers = json.loads(mcp.read_text(encoding="utf-8")).get("mcpServers", {})
+        servers = mcp_servers(mcp, ctx)
         if servers:
             text = json.dumps({"mcpServers": servers}, indent=2) + "\n"
             files[PurePosixPath(".mcp.json")] = text

@@ -21,6 +21,7 @@ from typing import Any
 
 from cps_harness import frontmatter
 from cps_harness.context import RenderContext
+from cps_harness.mcp import servers as mcp_servers
 
 # https://learn.chatgpt.com/docs/agent-configuration/subagents: model_reasoning_effort
 # takes low, medium, high, xhigh, max or ultra when the model supports it.
@@ -210,7 +211,7 @@ def _server_table(name: str, server: dict[str, Any]) -> list[str]:
 
 def _mcp(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
     # https://learn.chatgpt.com/docs/extend/mcp: [mcp_servers.<name>] in config.toml.
-    servers = json.loads(src.read_text(encoding="utf-8")).get("mcpServers", {})
+    servers = mcp_servers(src, ctx)
     lines = [ctx.header(_rel(src, ctx), "# {}")]
     for name, server in servers.items():
         lines.append("")

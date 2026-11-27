@@ -556,14 +556,21 @@
     },
     {
       "target": ".codex/config.toml",
-      "kind": "render",
+      "kind": "merge-toml",
       "runtime": "codex",
       "source": ".agents/mcp.json",
-      "sha256": "f89b829263949b3e5eafcd312b7160055a6f7d163aa3927e0fb093e1c6416437",
+      "sha256": "6bf015970f46d5d9f96d8d650290738e0f82affeeda6b339e3e522162933e7b3",
       "source_sha256": "05ffcf6a6cc9e7d726ae3b9620a93d3c11f66be2110ee23824cbfad9ca42a450",
       "runtimes": [
         "codex"
-      ]
+      ],
+      "owned": {
+        "mcp_servers": {
+          "slack": "bb8a2df019ecb6df19f7fcad53e5819248e0febd646e65ff8915d306c7703b3c",
+          "clickup": "01ec8c7d009674bf2c0a73644f28ece7f51907255a8ee738c06561fc250d33df",
+          "coord": "2822fb013a88c0165842b5eba10ebb1051e8aab205a34af8a73fa40f5d1bd300"
+        }
+      }
     },
     {
       "target": ".codex/hooks.json",
@@ -1315,14 +1322,28 @@
     },
     {
       "target": ".gemini/settings.json",
-      "kind": "render",
+      "kind": "merge-json",
       "runtime": "gemini",
       "source": ".agents",
-      "sha256": "88461fb991991637d978241d25466b58bc9c891fa4d7c9e4a53775e634cf6229",
+      "sha256": "960fe357a86de6beb3b538156699444f567f92028daed01359b9e23745e1d42c",
       "source_sha256": "798aa8aac59c51b091477e050386bd18a2fdc477358d0d412b355a1599698524",
       "runtimes": [
         "gemini"
-      ]
+      ],
+      "owned": {
+        "mcpServers": {
+          "slack": "bb8a2df019ecb6df19f7fcad53e5819248e0febd646e65ff8915d306c7703b3c",
+          "clickup": "01ec8c7d009674bf2c0a73644f28ece7f51907255a8ee738c06561fc250d33df",
+          "coord": "2822fb013a88c0165842b5eba10ebb1051e8aab205a34af8a73fa40f5d1bd300"
+        },
+        "hooks": {
+          "SessionStart": "f082e504522930e378228c70ebec1d2514f1eff89353fa585d48100cc6eef50d",
+          "BeforeTool": "026db87b96a11f4376a10dd7325c6611a06d0070f0b54f52902f771391d33845",
+          "AfterTool": "9bd3abeb494d2bc8e5161724c131c60d57eae9a2e1a577b9b3ff54e5ca112f63",
+          "AfterAgent": "38f8981e6bc7b540d03a3ec4b4af5bc576b167f71b13a383be18db6b9a67669c",
+          "SessionEnd": "6a00f699471c0b7ed7daabd800461067d07bc31335b5ad77074d3e831e8e8174"
+        }
+      }
     },
     {
       "target": ".github/agents/analyst.agent.md",

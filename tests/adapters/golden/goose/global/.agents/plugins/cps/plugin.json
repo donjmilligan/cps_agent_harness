@@ -1,0 +1,5 @@
+{
+  "name": "cps",
+  "version": "0.1.0",
+  "description": "Hooks and MCP servers rendered by cps from .agents/."
+}

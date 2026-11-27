@@ -1,0 +1,66 @@
+# Amp (ampcode.com). Paths checked against ampcode.com/docs and ampcode.com/news.
+#
+# Amp reads the .agents/ convention natively for skills, and AGENTS.md at the project
+# root, so most of this adapter is "nothing to do".
+#
+# Supported:
+#   instructions  AGENTS.md -> .agents/AGENTS.md. Global: ~/.config/amp/AGENTS.md.
+#   skills        none needed: Amp reads .agents/skills (project and parents) natively.
+#                 Global: ~/.config/amp/skills link (Amp also reads ~/.config/agents/skills
+#                 and ~/.agents/skills, which come first; the first skill with a given
+#                 name wins).
+#   mcp           rendered to .amp/settings.json as `amp.mcpServers`. Amp asks the user
+#                 to approve workspace servers once (`amp mcp approve <name>`).
+# Not supported:
+#   commands      removed from Amp on 2026-01-29 in favour of skills
+#                 (.agents/commands -> .agents/skills/<name>/SKILL.md).
+#   agents        Amp has no file-based subagents; plugins define them in code.
+#   hooks         Amp hooks are TypeScript plugins (.amp/plugins), not config.
+#   rules         Amp honours `globs` frontmatter only in files @-mentioned from
+#                 AGENTS.md. cps links AGENTS.md as-is, so add `@.agents/rules/*.md` to
+#                 .agents/AGENTS.md yourself if you want them; the contract's `globs`
+#                 key is the same one Amp reads.
+#   global:mcp    ~/.config/amp/settings.json is the user's main settings file.
+name    = "amp"
+display = "Amp"
+detect  = [".amp", ".config/amp", "bin:amp"]
+docs = [
+  { url = "https://ampcode.com/docs/customize/agents-md", checked = "2026-11-27" },
+  { url = "https://ampcode.com/docs/customize/skills", checked = "2026-11-27" },
+  { url = "https://ampcode.com/docs/customize/mcp", checked = "2026-11-27" },
+  { url = "https://ampcode.com/docs/cli/settings", checked = "2026-11-27" },
+  { url = "https://ampcode.com/docs/customize/plugins", checked = "2026-11-27" },
+  { url = "https://ampcode.com/docs/models-and-subagents", checked = "2026-11-27" },
+  { url = "https://ampcode.com/news/slashing-custom-commands", checked = "2026-11-27" },
+]
+unsupported = [
+  "commands", "agents", "rules",
+  "hooks:PreToolUse", "hooks:PostToolUse", "hooks:UserPromptSubmit", "hooks:SessionStart",
+  "hooks:SessionEnd", "hooks:Stop", "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
+  "global:mcp",
+]
+
+[[project]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = "AGENTS.md"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/mcp.json"
+target   = ".amp"
+renderer = "amp"
+when     = "exists"
+
+[[global]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = ".config/amp/AGENTS.md"
+when   = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".config/amp/skills"
+when   = "exists"

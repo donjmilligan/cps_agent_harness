@@ -1,0 +1,101 @@
+# Qwen Code (QwenLM/qwen-code). Paths checked against the repo's docs/users on main.
+#
+# Supported:
+#   instructions  AGENTS.md -> .agents/AGENTS.md. Qwen reads AGENTS.md beside QWEN.md, so
+#                 no QWEN.md is made in a project (it would load the text twice).
+#                 Global: ~/.qwen/QWEN.md.
+#   agents        rendered to .qwen/agents/*.md. Tools become Qwen names (Bash ->
+#                 run_shell_command, Grep -> grep_search, ...). Tier `fast` stays `fast`
+#                 (Qwen accepts it); `balanced`, `deep` and `inherit` inherit.
+#   commands      rendered to .qwen/commands/*.md (Markdown is current; TOML is
+#                 deprecated). $ARGUMENTS -> {{args}}.
+#   rules         rendered to .qwen/rules/*.md. `globs` -> `paths`; a rule without
+#                 globs is a baseline rule and is always loaded.
+#   skills        none needed in a project: Qwen reads .agents/skills natively (but a
+#                 same-named skill in .qwen/skills wins). Global: ~/.qwen/skills link.
+#   mcp, hooks    rendered into .qwen/settings.json. Qwen uses Claude's event names and
+#                 seconds for timeouts; tool matchers are translated to Qwen names.
+# Not supported:
+#   rules:on-request  Qwen has no "on request" rule; such a rule becomes a baseline rule.
+#   global settings   ~/.qwen/settings.json holds auth and model choice; cps cannot merge
+#                     into it, so global MCP and hooks are left to the user.
+name    = "qwen"
+display = "Qwen Code"
+detect  = [".qwen", "bin:qwen"]
+docs = [
+  { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/memory.md", checked = "2026-11-27" },
+  { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/configuration/settings.md", checked = "2026-11-27" },
+  { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/commands.md", checked = "2026-11-27" },
+  { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/sub-agents.md", checked = "2026-11-27" },
+  { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/skills.md", checked = "2026-11-27" },
+  { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/rules.md", checked = "2026-11-27" },
+  { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/hooks.md", checked = "2026-11-27" },
+  { url = "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md", checked = "2026-11-27" },
+]
+unsupported = ["rules:on-request", "agents:model:balanced", "agents:model:deep", "global:mcp", "global:hooks"]
+
+[[project]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = "AGENTS.md"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".qwen/agents"
+renderer = "qwen"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".qwen/commands"
+renderer = "qwen"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".qwen/rules"
+renderer = "qwen"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents"
+target   = ".qwen"
+renderer = "qwen"
+
+[[global]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = ".qwen/QWEN.md"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".qwen/agents"
+renderer = "qwen"
+when     = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".qwen/commands"
+renderer = "qwen"
+when     = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".qwen/skills"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/rules"
+target   = ".qwen/rules"
+renderer = "qwen"
+when     = "exists"

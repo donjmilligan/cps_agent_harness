@@ -1,0 +1,120 @@
+# goose (aaif-goose/goose, formerly block/goose). Discovery paths are code facts from
+# goose source (crates/goose/src at the goose_agent fork point; see
+# docs/import-map/goose-runtime.md), cross-checked with goose-docs.ai.
+#
+# Two goose facts shape every entry:
+#   * goose opens agent, recipe, check and skill files with O_NOFOLLOW
+#     (skills/supporting_files.rs read_confined_file_with_hook), and `goose review`
+#     skips any check that is not a regular file (checks/mod.rs). So NO entry here is
+#     link-file. Files are `copy` or `render` (both write regular files).
+#   * goose canonicalizes a discovery folder before reading it, so a symlinked
+#     FOLDER works (checks/mod.rs test allows_symlinked_global_check_directories).
+#     link-dir is used only for a whole goose-only folder (~/.config/goose/skills),
+#     never per item: a per-item skill link canonicalizes outside every skill root and
+#     goose then refuses its supporting files (skills/mod.rs
+#     inferred_discoverable_skill_root).
+#
+# Supported:
+#   instructions  project: nothing to do. goose's default CONTEXT_FILE_NAMES is
+#                 [".goosehints", "AGENTS.md"] (hints/load_hints.rs), so it reads the
+#                 root AGENTS.md that the other adapters link; a symlinked AGENTS.md is
+#                 followed because it canonicalizes inside the git root. If you set
+#                 CONTEXT_FILE_NAMES without AGENTS.md, it stops loading.
+#                 global: COPY to ~/.config/goose/AGENTS.md. A global hint file must
+#                 canonicalize inside the config dir, so a link would be dropped.
+#   agents        project: render to .goose/agents. goose already reads .agents/agents,
+#                 but passes frontmatter `model` to the provider as a model ID, so a
+#                 tier such as `deep` breaks the delegate. .goose/agents is searched
+#                 first (summon.rs: .goose/agents -> .claude/agents -> .agents/agents),
+#                 so the rendered copies (name and description only) shadow the raw
+#                 files on purpose. global: render to ~/.agents/agents (install.sh's
+#                 target), as regular files.
+#   skills        project: nothing to do (.agents/skills is goose's first project skill
+#                 folder). global: ~/.config/goose/skills links to the skills folder.
+#   recipes       project: nothing to do (.agents/recipes is read by `goose run
+#                 --recipe` and by summon). global: COPY each item to ~/.agents/recipes
+#                 (install.sh's target).
+#   checks        project: nothing to do (.agents/checks). global: COPY each item to
+#                 ~/.config/goose/checks (hard-coded in checks/mod.rs; install.sh's target).
+#   hooks, mcp    global: render a goose plugin to ~/.agents/plugins/cps
+#                 (plugin.json, hooks/hooks.json, .mcp.json). Hook commands are absolute
+#                 paths to the .agents/hooks scripts; tool matchers are translated
+#                 (Bash -> ^(developer__)?(shell)$).
+# Not supported:
+#   commands      goose slash commands are `slash_commands:` entries in config.yaml,
+#                 which is the user's main config.
+#   rules         no rule files (only nested .goosehints / AGENTS.md).
+#   project:hooks, project:mcp   goose reads project plugins only from
+#                 <repo>/.agents/plugins, inside the source of truth. See the report.
+#   hooks:SubagentStop, hooks:Notification, hooks:PreCompact   no goose event.
+#   agents:model, agents:tools   dropped (see agents).
+#
+# Shadowing risks (cps doctor "shadowed"): the first agent name found wins. A same-named
+# agent in .claude/agents is found before .agents/agents, but after .goose/agents. A
+# stale ~/.goose/agents file beats ~/.agents/agents. In ~/.config/goose/checks the
+# first folder wins over ~/.config/agents/checks.
+# Paths under ~/.config/goose assume GOOSE_PATH_ROOT and XDG_CONFIG_HOME are unset.
+name    = "goose"
+display = "goose"
+detect  = [".goose", ".goosehints", ".config/goose", "bin:goose"]
+docs = [
+  { url = "https://goose-docs.ai/docs/guides/context-engineering/using-goosehints", checked = "2026-11-27" },
+  { url = "https://goose-docs.ai/docs/guides/context-engineering/custom-agents", checked = "2026-11-27" },
+  { url = "https://goose-docs.ai/docs/guides/context-engineering/using-skills", checked = "2026-11-27" },
+  { url = "https://goose-docs.ai/docs/guides/recipes/storing-recipes", checked = "2026-11-27" },
+  { url = "https://goose-docs.ai/docs/guides/context-engineering/plugins", checked = "2026-11-27" },
+  { url = "https://goose-docs.ai/docs/guides/context-engineering/hooks", checked = "2026-11-27" },
+  { url = "https://goose-docs.ai/docs/guides/context-engineering/slash-commands", checked = "2026-11-27" },
+  { url = "https://goose-docs.ai/docs/guides/config-files", checked = "2026-11-27" },
+]
+unsupported = [
+  "commands", "rules", "project:hooks", "project:mcp",
+  "hooks:SubagentStop", "hooks:Notification", "hooks:PreCompact",
+  "agents:model", "agents:tools",
+]
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".goose/agents"
+renderer = "goose"
+when     = "exists"
+
+[[global]]
+kind   = "copy"
+source = ".agents/AGENTS.md"
+target = ".config/goose/AGENTS.md"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".agents/agents"
+renderer = "goose"
+when     = "exists"
+
+[[global]]
+kind   = "copy"
+source = ".agents/recipes"
+target = ".agents/recipes"
+mode   = "dir-per-item"
+when   = "exists"
+
+[[global]]
+kind   = "copy"
+source = ".agents/checks"
+target = ".config/goose/checks"
+mode   = "dir-per-item"
+when   = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".config/goose/skills"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents"
+target   = ".agents/plugins/cps"
+renderer = "goose"

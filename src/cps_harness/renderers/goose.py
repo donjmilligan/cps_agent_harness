@@ -1,0 +1,131 @@
+"""goose renderer (docs/adapter-contract.md section 3).
+
+goose opens agent, recipe and check files with ``O_NOFOLLOW``, so nothing here
+is ever a symlinked file: rendered output is written as regular files.
+
+One ``render`` serves every ``kind = "render"`` entry in adapters/goose.toml and
+dispatches on the source name:
+
+- ``.agents/agents``: persona files for ``summon``. goose passes frontmatter
+  ``model`` straight to the provider as a model ID (summon.rs AgentMetadata), so
+  a contract tier such as ``deep`` would break the delegate. Only ``name`` and
+  ``description`` are kept.
+- ``.agents`` (the folder itself): a goose plugin (``plugin.json``,
+  ``hooks/hooks.json``, ``.mcp.json``) for ``~/.agents/plugins/cps``. goose reads
+  plugin folders with plain std::fs, and hook commands point back at the
+  ``.agents/hooks`` scripts, so hooks stay live.
+"""
+
+from __future__ import annotations
+
+import json
+import shlex
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from cps_harness import frontmatter
+from cps_harness.context import RenderContext
+
+PLUGIN = {
+    "name": "cps",
+    "version": "0.1.0",
+    "description": "Hooks and MCP servers rendered by cps from .agents/.",
+}
+
+# goose developer extension tools (platform_extensions/developer/mod.rs):
+# write, edit, shell, tree, read_image. Hook matchers see "developer__<tool>".
+TOOLS: dict[str, str] = {
+    "Bash": "shell",
+    "Edit": "edit",
+    "MultiEdit": "edit",
+    "Write": "write",
+}
+
+# hooks/mod.rs HookEvent. SubagentStop, Notification and PreCompact have none.
+EVENTS = frozenset(
+    {
+        "PreToolUse",
+        "PostToolUse",
+        "UserPromptSubmit",
+        "SessionStart",
+        "SessionEnd",
+        "Stop",
+    }
+)
+TOOL_EVENTS = frozenset({"PreToolUse", "PostToolUse"})
+
+
+def render(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    """Return {path under target: text} for one source of the goose adapter."""
+    if src.name == "agents":
+        return _agents(src, ctx)
+    if src.name == ".agents":
+        return _plugin(src, ctx)
+    raise ValueError(f"goose renderer has no mapping for {src.name!r}")
+
+
+def _rel(path: Path, ctx: RenderContext) -> str:
+    try:
+        return path.relative_to(ctx.repo_root).as_posix()
+    except ValueError:
+        return PurePosixPath(".agents", path.relative_to(ctx.agents_dir).as_posix()).as_posix()
+
+
+def _agents(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    out: dict[PurePosixPath, str] = {}
+    for path in sorted(src.glob("*.md")):
+        meta, body = frontmatter.split(path.read_text(encoding="utf-8"))
+        if not meta:
+            continue
+        new = {"name": meta["name"], "description": meta["description"]}
+        header = ctx.header(_rel(path, ctx))
+        out[PurePosixPath(path.name)] = frontmatter.join(new, f"{header}\n{body}")
+    return out
+
+
+def _matcher(matcher: str) -> str:
+    """Translate a plain ``A|B`` list of Claude tool names. Anything else passes through."""
+    parts = matcher.split("|")
+    if all(p in TOOLS for p in parts):
+        names = "|".join(dict.fromkeys(TOOLS[p] for p in parts))
+        return f"^(developer__)?({names})$"
+    return matcher
+
+
+def _hooks(hooks_json: Path, ctx: RenderContext) -> dict[str, list[dict[str, Any]]]:
+    spec = json.loads(hooks_json.read_text(encoding="utf-8"))
+    out: dict[str, list[dict[str, Any]]] = {}
+    for hook in spec.get("hooks", []):
+        event = hook["event"]
+        if event not in EVENTS:
+            continue
+        command = shlex.quote(str(ctx.agents_dir / "hooks" / hook["command"]))
+        action: dict[str, Any] = {"type": "command", "command": command}
+        if "timeout" in hook:
+            action["timeout"] = hook["timeout"]
+        group: dict[str, Any] = {}
+        if "matcher" in hook and event in TOOL_EVENTS:
+            group["matcher"] = _matcher(hook["matcher"])
+        group["hooks"] = [action]
+        out.setdefault(event, []).append(group)
+    return out
+
+
+def _plugin(src: Path, ctx: RenderContext) -> dict[PurePosixPath, str]:
+    files: dict[PurePosixPath, str] = {}
+    hooks_json = src / "hooks" / "hooks.json"
+    if hooks_json.is_file():
+        hooks = _hooks(hooks_json, ctx)
+        if hooks:
+            text = json.dumps({"hooks": hooks}, indent=2) + "\n"
+            files[PurePosixPath("hooks/hooks.json")] = text
+    mcp = src / "mcp.json"
+    if mcp.is_file():
+        servers = json.loads(mcp.read_text(encoding="utf-8")).get("mcpServers", {})
+        if servers:
+            text = json.dumps({"mcpServers": servers}, indent=2) + "\n"
+            files[PurePosixPath(".mcp.json")] = text
+    if not files:
+        return {}
+    files[PurePosixPath("plugin.json")] = json.dumps(PLUGIN, indent=2) + "\n"
+    return files

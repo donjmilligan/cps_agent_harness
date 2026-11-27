@@ -1,0 +1,87 @@
+# Gemini CLI (google-gemini/gemini-cli). Paths checked against the repo's docs/ on main.
+#
+# Supported:
+#   instructions  GEMINI.md -> .agents/AGENTS.md (Gemini's default context file name,
+#                 so no settings change is needed and a root AGENTS.md is not read twice)
+#   agents        rendered to .gemini/agents/*.md. Claude tool names become Gemini's
+#                 (Bash -> run_shell_command, Edit -> replace, ...); unknown ones are
+#                 dropped. `model` is dropped, so every agent inherits the session model.
+#   commands      rendered to .gemini/commands/*.toml (`description`, `prompt`);
+#                 $ARGUMENTS -> {{args}}.
+#   skills        none needed in a project: Gemini reads .agents/skills natively (and it
+#                 wins over .gemini/skills). Global: ~/.gemini/skills links to the skills.
+#   mcp, hooks    rendered into .gemini/settings.json (`mcpServers` without "type";
+#                 `hooks` with Gemini event names and timeouts in milliseconds). Hook
+#                 commands are absolute paths to .agents/hooks scripts.
+# Not supported:
+#   rules              Gemini has no glob-scoped rule files.
+#   hooks:SubagentStop no Gemini event.
+#   global settings    ~/.gemini/settings.json also holds auth and model choice; cps
+#                      cannot merge into it (no merge kind), so global MCP and hooks
+#                      are left to the user.
+name    = "gemini"
+display = "Gemini CLI"
+detect  = [".gemini", "bin:gemini"]
+docs = [
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md", checked = "2026-11-27" },
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/configuration.md", checked = "2026-11-27" },
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/custom-commands.md", checked = "2026-11-27" },
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/core/subagents.md", checked = "2026-11-27" },
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md", checked = "2026-11-27" },
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/index.md", checked = "2026-11-27" },
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md", checked = "2026-11-27" },
+  { url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/file-system.md", checked = "2026-11-27" },
+]
+unsupported = ["rules", "hooks:SubagentStop", "agents:model", "global:mcp", "global:hooks"]
+
+[[project]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = "GEMINI.md"
+when   = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".gemini/agents"
+renderer = "gemini"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".gemini/commands"
+renderer = "gemini"
+when     = "exists"
+
+[[project]]
+kind     = "render"
+source   = ".agents"
+target   = ".gemini"
+renderer = "gemini"
+
+[[global]]
+kind   = "link-file"
+source = ".agents/AGENTS.md"
+target = ".gemini/GEMINI.md"
+when   = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/agents"
+target   = ".gemini/agents"
+renderer = "gemini"
+when     = "exists"
+
+[[global]]
+kind     = "render"
+source   = ".agents/commands"
+target   = ".gemini/commands"
+renderer = "gemini"
+when     = "exists"
+
+[[global]]
+kind   = "link-dir"
+source = ".agents/skills"
+target = ".gemini/skills"
+when   = "exists"

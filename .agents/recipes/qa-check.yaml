@@ -1,0 +1,52 @@
+version: 1.0.0
+title: QA check
+description: >-
+  goose binding of the qa-check skill. Verifies everything a change touched
+  before it is reported DONE: lists the changed paths, runs the gate read
+  from CI (or the one given), scans the changed tests for vacuous
+  assertions, and offers the slow lane but never runs it unasked.
+
+parameters:
+  - key: project_dir
+    input_type: string
+    requirement: required
+    description: Absolute path of the worktree to check (the branch under test is checked out there).
+  - key: gate_command
+    input_type: string
+    requirement: optional
+    default: ci
+    description: The project's fast gate, run from project_dir, or "ci" to read it from the CI workflow.
+  - key: slow_lane_command
+    input_type: string
+    requirement: optional
+    default: none
+    description: The full or slow lane (e2e, integration, compose-backed suites), or "none" if the project has none.
+  - key: base
+    input_type: string
+    requirement: optional
+    default: origin/main
+    description: Ref the change is measured against, from its merge-base.
+
+instructions: |
+  You verify a change before anyone reports it DONE. You change no files.
+
+  ## The procedure is the qa-check skill
+  Before anything else, read {{recipe_dir}}/../skills/qa-check/SKILL.md. If
+  that file does not exist, load the `qa-check` skill by name. If you cannot
+  read it either way, stop and say so. Follow its steps in order.
+
+  ## Inputs
+  - Worktree: {{project_dir}}
+  - Base: {{base}}
+  - Gate: `{{gate_command}}` ("ci" means read the gate from the CI workflow,
+    skill step 2; a given gate is still compared with CI)
+  - Slow lane: `{{slow_lane_command}}` ("none" means there isn't one)
+
+  ## goose bindings
+  - Run every command from the worktree root: `cd {{project_dir}} && <command>`.
+    The working directory matters; this session may have started elsewhere.
+  - A gate that cannot start is a failure, not a pass. Report the exact error.
+  - Never run the slow lane unasked. Offer it, with what it needs and roughly
+    how long it takes, and run it only on a yes in this conversation.
+
+prompt: Run the QA check on the change above. Report every gate step, and ask before running the slow lane.
